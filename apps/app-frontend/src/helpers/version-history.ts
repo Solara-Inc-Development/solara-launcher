@@ -11,11 +11,29 @@ export interface VersionChangelog {
 
 export const VERIFIED_VERSION_HISTORY: VersionChangelog[] = [
 	{
+		version: 'V-0.0.108',
+		title: 'Clean Borderless Left Sidebar Rail & Refined Recent Instances',
+		date: 'December 7, 2026',
+		channel: 'Testing Preview',
+		isLatest: true,
+		featuresAdded: [
+			'Redesigned the left navigation rail into a clean, borderless 68px desktop icon rail without boxed borders, neon gradients, drop-shadow glows, or Discord wall pips.',
+			'Updated Recent Instances in the sidebar to crisp 32px icons with a clean static running badge, hairline dividers, and a subtle resize handle.',
+		],
+		issuesFixed: [
+			'Removed heavy AI-style visual clutter from sidebar navigation buttons while keeping the V-0.0.107 top bar, Ctrl+K Quick Search, and 4-sided curved OLED frame intact.',
+		],
+		futureUpdates: [
+			'Wire packages/solara-core modules live into Solara Launcher step-by-step (JRE probing -> Mojang/Fabric/Quilt -> Forge/NeoForge -> direct JVM launch -> SQLite instance store).',
+			'Custom Solara Theme Studio integration with personalized accent controls.',
+			'Enhanced offline world backups and automatic snapshot recovery.',
+		],
+	},
+	{
 		version: 'V-0.0.107',
 		title: 'Discord-Style Pure Icon Squircle Rail, Live Ctrl+K Quick Search & 4-Sided Curved OLED Frame',
 		date: 'November 28, 2026',
 		channel: 'Testing Preview',
-		isLatest: true,
 		featuresAdded: [
 			'Introduced a familiar gamer-friendly 68px Discord-style left squircle icon rail featuring recessed dark-glass rounded-square tiles, left-wall glowing cyan indicator pips, vertical Recent Instances with live emerald running badges, and a glowing cyan + Create squircle.',
 			'Replaced Modrinth breadcrumbs in the top bar with a live Quick Search bar (Ctrl+K) that searches Modrinth & CurseForge modpacks, filters your installed instances with instant Play/Stop buttons, and triggers quick launcher actions.',

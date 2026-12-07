@@ -1,5 +1,5 @@
 name: Build Windows testing candidate
-# Solara V-0.0.107: Discord-style 68px pure icon squircle rail + left cyan glow pip + live Ctrl+K Quick Search bar + 4-sided curved recessed OLED frame.
+# Solara V-0.0.108: Clean borderless left navigation rail + refined recent instances + V-0.0.107 Quick Search bar & 4-sided curved OLED frame.
 on:
   workflow_dispatch:
   push:

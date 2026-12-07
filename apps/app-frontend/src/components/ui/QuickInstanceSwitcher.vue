@@ -30,7 +30,7 @@ import { get_all } from '@/helpers/process'
 import { showInstanceInFolder } from '@/helpers/utils'
 import { instanceListQueryOptions } from '@/pages/instance/query-options'
 
-const ITEM_SIZE = 50
+const ITEM_SIZE = 44
 const SYNC_DEBOUNCE_MS = 1000
 const { handleError } = injectNotificationManager()
 const auth = injectAuth()
@@ -99,7 +99,7 @@ const updateMaxAuto = () => {
 	maxAuto.value = Math.max(
 		0,
 		Math.floor(
-			(container.value.clientHeight - footerHeight - 2 * dividerHeight - gap) / (2.75 * rem + gap),
+			(container.value.clientHeight - footerHeight - 2 * dividerHeight - gap) / (2.5 * rem + gap),
 		),
 	)
 }
@@ -364,7 +364,7 @@ function openContextMenu(event, instance) {
 				v-if="recentInstances.length > 0"
 				class="top-divider shrink-0 flex items-center justify-center overflow-hidden w-full"
 			>
-				<div class="h-[3px] w-5 rounded-full bg-surface-5/80 shrink-0"></div>
+				<div class="h-px w-6 bg-surface-5/70 shrink-0"></div>
 			</div>
 		</Transition>
 		<div :aria-label="formatMessage(messages.title)" class="w-full flex flex-col items-center">
@@ -380,18 +380,18 @@ function openContextMenu(event, instance) {
 				>
 					<Avatar
 						:src="getInstanceIconUrl(instance.icon_path)"
-						size="26px"
+						size="32px"
 						:tint-by="instance.id"
-						:class="`rounded-[8px] transition-all duration-200 ${
+						:class="`rounded-[9px] transition-transform duration-150 ${
 							instance.install_stage !== 'installed'
 								? 'brightness-[0.28] scale-[0.86]'
-								: 'group-hover:scale-105'
+								: ''
 						}`"
 						pad-transparent-corners
 					/>
 					<span
 						v-if="isInstanceRunning(instance.id)"
-						class="absolute -bottom-0.5 -right-0.5 size-3 rounded-full bg-emerald-400 ring-2 ring-[var(--color-raised-bg)] animate-pulse z-10 pointer-events-none"
+						class="absolute bottom-0.5 right-0.5 size-2.5 rounded-full bg-emerald-400 ring-2 ring-[var(--color-raised-bg)] z-10 pointer-events-none"
 					/>
 					<div
 						v-else-if="instance.install_stage !== 'installed'"
@@ -421,17 +421,17 @@ function openContextMenu(event, instance) {
 			@keydown.down.prevent="nudgeLimit(1)"
 		>
 			<div
-				class="h-[3px] w-5 rounded-full transition-all duration-200"
+				class="h-[2px] w-5 rounded-full transition-all duration-150"
 				:class="
 					showOverdrag
-						? 'bg-red w-7'
+						? 'bg-red w-6'
 						: canDrag
-							? 'bg-surface-5/80 group-hover:bg-brand group-hover:w-7 group-focus-visible:bg-brand'
-							: 'bg-surface-5/70'
+							? 'bg-surface-5/70 group-hover:bg-brand group-hover:w-6 group-focus-visible:bg-brand'
+							: 'bg-surface-5/50'
 				"
 			></div>
 		</div>
-		<div ref="footer" class="flex shrink-0 flex-col items-center gap-1.5">
+		<div ref="footer" class="flex shrink-0 flex-col items-center gap-1">
 			<slot />
 		</div>
 	</div>
@@ -456,10 +456,10 @@ function openContextMenu(event, instance) {
 }
 
 .quick-instance-item {
-	height: 2.75rem;
+	height: 2.5rem;
 
 	& + & {
-		margin-top: 0.375rem;
+		margin-top: 0.25rem;
 	}
 }
 
@@ -498,7 +498,7 @@ function openContextMenu(event, instance) {
 	.quick-instance-leave-to {
 		opacity: 1;
 		transform: none;
-		height: 2.75rem;
+		height: 2.5rem;
 		margin-top: unset !important;
 	}
 }

@@ -1874,7 +1874,7 @@ provideAppUpdateDownloadProgress(appUpdateDownload)
 		<SharedInstanceModals ref="sharedInstanceModals" />
 		<aside
 			aria-label="Primary navigation"
-			class="app-grid-navbar bg-bg-raised flex flex-col items-center px-3 pt-1 pb-2 gap-1.5 w-[--left-bar-width]"
+			class="app-grid-navbar bg-bg-raised flex flex-col items-center px-3 pt-1.5 pb-2.5 gap-1 w-[--left-bar-width]"
 		>
 			<NavButton
 				v-tooltip.right="formatMessage(messages.home)"
