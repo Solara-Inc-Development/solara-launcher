@@ -95,9 +95,20 @@ export const SYSTEM_REQUIREMENTS = [
 
 export const CHANGELOG_HIGHLIGHTS = [
   {
+    version: 'V-0.0.108',
+    date: 'December 7, 2026',
+    tag: 'Latest Preview',
+    title: 'Clean Borderless Left Sidebar Rail & Refined Recent Instances',
+    highlights: [
+      'Replaced heavy boxed squircles, neon gradients, drop-shadow glows, and Discord wall pips with clean borderless navigation buttons, quiet resting icons, subtle hover tints, and flat soft-brand active pills.',
+      'Upgraded Recent Instances in the left rail to crisp 32px icons with a static emerald running badge, hairline dividers, and a subtle drag-to-resize handle.',
+      'Kept the V-0.0.107 top bar with live Ctrl+K Quick Search, Back/Forward history capsule, and 4-sided curved pure-OLED frame intact.',
+    ],
+  },
+  {
     version: 'V-0.0.107',
     date: 'November 28, 2026',
-    tag: 'Latest Preview',
+    tag: 'Feature Release',
     title: 'Discord-Style Pure Icon Squircle Rail, Live Ctrl+K Quick Search & 4-Sided Curved OLED Frame',
     highlights: [
       'Introduced a gamer-friendly 68px Discord-style left squircle icon rail with recessed dark-glass rounded-square tiles, left-wall glowing cyan indicator pips, vertical Recent Instances with live emerald running dots, and a glowing cyan + Create squircle.',

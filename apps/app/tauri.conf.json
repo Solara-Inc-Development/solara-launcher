@@ -10,7 +10,9 @@
 		"active": true,
 		"category": "Game",
 		"copyright": "Copyright (C) Solara-Inc.in — GPL-3.0-only",
-		"targets": ["nsis"],
+		"targets": [
+			"nsis"
+		],
 		"externalBin": [],
 		"createUpdaterArtifacts": false,
 		"publisher": "Solara Inc.",
@@ -41,19 +43,24 @@
 		"shortDescription": "Solara Launcher",
 		"fileAssociations": [
 			{
-				"ext": ["mrpack"],
+				"ext": [
+					"mrpack"
+				],
 				"mimeType": "application/x-modrinth-modpack+zip"
 			}
 		]
 	},
 	"productName": "Solara Launcher",
-	"version": "0.0.107",
+	"version": "0.0.108",
 	"mainBinaryName": "solaralauncher",
 	"identifier": "in.solara.launcher",
 	"plugins": {
 		"deep-link": {
 			"desktop": {
-				"schemes": ["solara", "modrinth"]
+				"schemes": [
+					"solara",
+					"modrinth"
+				]
 			},
 			"mobile": []
 		}
@@ -90,7 +97,10 @@
 				],
 				"enable": true
 			},
-			"capabilities": ["core", "plugins"],
+			"capabilities": [
+				"core",
+				"plugins"
+			],
 			"csp": "default-src 'self' customprotocol: asset:; connect-src 'self' ipc: http://ipc.localhost https://api.solara-inc.in https://app.solara-inc.in https://api.modrinth.com https://cdn.modrinth.com https://api.mclo.gs http://textures.minecraft.net https://textures.minecraft.net https://fill.papermc.io https://api.purpurmc.org https://github.com https://objects.githubusercontent.com https://release-assets.githubusercontent.com data: blob:; img-src 'self' data: blob: asset: http://asset.localhost https://asset.localhost https: http://textures.minecraft.net; style-src 'self' 'unsafe-inline'; font-src 'self' data:; script-src 'self'; object-src 'none'; frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com; media-src 'self' https://*.githubusercontent.com; base-uri 'none'"
 		}
 	}

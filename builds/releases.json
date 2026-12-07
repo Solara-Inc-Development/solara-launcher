@@ -3723,6 +3723,50 @@
       "notes": "# Changelog\n\n## Discord-Style Pure Icon Squircle Rail, Live Ctrl+K Quick Search & 4-Sided Curved OLED Frame\n- **Discord-Style 68px Pure Icon Squircle Rail:** Brought back left-side muscle memory for Minecraft players using recessed dark-glass rounded-square tiles (`44px × 44px`), Discord-style left-wall glowing cyan indicator pips, vertical Recent Instances with live emerald running badges & right-click Play/Stop menus, and a glowing cyan `+` Create squircle — with zero Modrinth circles.\n- **Live Top Quick Search Bar (`Ctrl+K`):** Replaced Modrinth's breadcrumb trail in the top bar with a live Quick Search bar that searches Modrinth & CurseForge modpacks, filters your installed instances with instant Play/Stop buttons, and triggers quick launcher actions.\n- **4-Sided Curved Recessed OLED Frame:** Surrounded the pure-`#000000` OLED inner stage with smooth rounded corners on all four sides inside the elevated outer bezel.\n",
       "url": "https://github.com/Solara-Inc-Development/solara-launcher/releases/download/V-0.0.107/solaralauncher.exe",
       "channel": "testing-preview"
+    },
+    {
+      "buildId": "131ecd01-7187-4df6-b001-39b2a65699c2",
+      "publicVersion": "V-0.0.108",
+      "internalVersion": "0.0.108",
+      "filename": "solaralauncher.exe",
+      "artifactPath": "V-0.0.108/solaralauncher.exe",
+      "commit": "26d253cddab141f9bd30655370e266f4e8857891",
+      "allocatedAt": "2026-12-07T18:27:40.748Z",
+      "state": "published",
+      "applicationSha256": "e2306eaf6cddbb7dad18a6cddf8bb34b0947a9bddc84e7b554055501e50271df",
+      "applicationSize": 75357696,
+      "sourceTree": "d0019af7d1ac8c4c10816b02e99aa6c101e37b1c",
+      "acceptance": false,
+      "distributionMode": "standalone-x64",
+      "artifacts": {
+        "solaralauncher.exe": {
+          "size": 75357696,
+          "sha256": "e2306eaf6cddbb7dad18a6cddf8bb34b0947a9bddc84e7b554055501e50271df"
+        },
+        "application/solaralauncher.exe": {
+          "size": 75357696,
+          "sha256": "e2306eaf6cddbb7dad18a6cddf8bb34b0947a9bddc84e7b554055501e50271df"
+        },
+        "source.zip": {
+          "size": 36262857,
+          "sha256": "2ee4dd7092bdcda9aea2659735e13e86a0ab108e0bb8c88159dde39bebd83589"
+        }
+      },
+      "bundledNotices": {
+        "packages": 719,
+        "files": 1283,
+        "verified": true
+      },
+      "size": 75357696,
+      "sha256": "e2306eaf6cddbb7dad18a6cddf8bb34b0947a9bddc84e7b554055501e50271df",
+      "platform": "windows",
+      "arch": "x86_64",
+      "publishedAt": "2026-12-07T18:49:12.577Z",
+      "verifiedAt": "2026-12-07T18:48:43.688Z",
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRM2xoRlMrM3FaaC9ETUdJU1Y4NVVkT1BSbTFyQXdLOHNHTUR5dElvY2dXUytoVTZqZXhEbUJpb0dncjN4Uy9YV1VNbzEzcmtSZXV4bW81V2lGWk4rUm1jRFJoZ1JvWHdNPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2NjY5MzAzCWZpbGU6c29sYXJhbGF1bmNoZXIuZXhlCXZlcnNpb246MC4wLjEwOAowWjlMQmE0dUpmb1g0cjcvK2NUV1h0S205N3ZnQnBpNnVrdE1rY1ZPeGY5RFlsK2JPQW4vU1puSkZWeXdHa1JNVndhWmY3QlUrd3pkOXhSanZBYkhBdz09Cg==",
+      "notes": "# Changelog\n\n## Clean Borderless Left Sidebar Rail & Refined Recent Instances\n- **Clean Borderless Sidebar Rail:** Replaced heavy boxed squircles, neon gradients, drop-shadow glows, and Discord wall pips with clean borderless navigation buttons, quiet resting icons, subtle hover tints, and flat soft-brand active pills.\n- **Refined Recent Instances:** Upgraded sidebar instance icons to `32px` with a crisp static emerald running badge, hairline dividers, and a subtle drag-to-resize handle.\n- **Top Bar Preserved:** Keeps the `V-0.0.107` top bar with `Ctrl+K` Quick Search, Back/Forward history capsule, and 4-sided curved pure-OLED frame intact.\n",
+      "url": "https://github.com/Solara-Inc-Development/solara-launcher/releases/download/V-0.0.108/solaralauncher.exe",
+      "channel": "testing-preview"
     }
   ]
 }
