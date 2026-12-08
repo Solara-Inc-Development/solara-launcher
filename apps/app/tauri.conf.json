@@ -51,7 +51,7 @@
 		]
 	},
 	"productName": "Solara Launcher",
-	"version": "0.0.108",
+	"version": "0.0.109",
 	"mainBinaryName": "solaralauncher",
 	"identifier": "in.solara.launcher",
 	"plugins": {

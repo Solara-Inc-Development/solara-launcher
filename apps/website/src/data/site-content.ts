@@ -95,9 +95,20 @@ export const SYSTEM_REQUIREMENTS = [
 
 export const CHANGELOG_HIGHLIGHTS = [
   {
+    version: 'V-0.0.109',
+    date: 'December 8, 2026',
+    tag: 'Latest Preview',
+    title: 'Sidebar Dividers & Create Fix, Crisp Taskbar Icon, Windows Apps Registration & Resources Tab Fix',
+    highlights: [
+      'Separated sidebar navigation, Recent Instances, Create Instance (+), and Settings with clear horizontal divider lines and a distinct outlined Create Instance button.',
+      'Rebuilt the Windows app icon with 10 vector-rendered DPI frames (16px through 256px) for razor-sharp taskbar and Start Menu clarity.',
+      'Added automatic Windows Start Menu shortcut and App registration so Solara Launcher appears cleanly under Apps in Windows Search, and fixed the Settings Resources tab loading bug.',
+    ],
+  },
+  {
     version: 'V-0.0.108',
     date: 'December 7, 2026',
-    tag: 'Latest Preview',
+    tag: 'Feature Release',
     title: 'Clean Borderless Left Sidebar Rail & Refined Recent Instances',
     highlights: [
       'Replaced heavy boxed squircles, neon gradients, drop-shadow glows, and Discord wall pips with clean borderless navigation buttons, quiet resting icons, subtle hover tints, and flat soft-brand active pills.',

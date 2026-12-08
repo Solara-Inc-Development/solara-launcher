@@ -46,13 +46,13 @@
     "result": "passed"
   },
   "windowsInstallerBuild": {
-    "run": 47890218149,
+    "run": 48102378007,
     "result": "passed",
-    "publicVersion": "V-0.0.108",
-    "sourceCommit": "26d253cddab141f9bd30655370e266f4e8857891",
+    "publicVersion": "V-0.0.109",
+    "sourceCommit": "9644295bf523c4a585ac18688a888e917e6d44ed",
     "staticVerification": "Genuine CI-built unstripped direct standalone x64 PE32+ executable (zero NSIS wrapper, standard DIB icon.ico); 8 MiB stack; embedded GPL/dependency licence notices; artifact/source SHA-256 and exact-source privacy checks; persistent Minisign signature and signed version verified. Physical Windows acceptance remains pending.",
-    "installerSha256": "e2306eaf6cddbb7dad18a6cddf8bb34b0947a9bddc84e7b554055501e50271df",
-    "sourceArchiveSha256": "2ee4dd7092bdcda9aea2659735e13e86a0ab108e0bb8c88159dde39bebd83589",
+    "installerSha256": "927a40913dee77c9775cb9bee0cd49af9e97e032fcb2ce72bfdbb0855e001c60",
+    "sourceArchiveSha256": "6781fb6b6061aef9b3bbd3bb9e04ebe166af1f07429e39609c4cf3bff3d430b7",
     "windowsDeviceAcceptance": false
   },
   "distributionStatus": "testing-preview-live",

@@ -3767,6 +3767,50 @@
       "notes": "# Changelog\n\n## Clean Borderless Left Sidebar Rail & Refined Recent Instances\n- **Clean Borderless Sidebar Rail:** Replaced heavy boxed squircles, neon gradients, drop-shadow glows, and Discord wall pips with clean borderless navigation buttons, quiet resting icons, subtle hover tints, and flat soft-brand active pills.\n- **Refined Recent Instances:** Upgraded sidebar instance icons to `32px` with a crisp static emerald running badge, hairline dividers, and a subtle drag-to-resize handle.\n- **Top Bar Preserved:** Keeps the `V-0.0.107` top bar with `Ctrl+K` Quick Search, Back/Forward history capsule, and 4-sided curved pure-OLED frame intact.\n",
       "url": "https://github.com/Solara-Inc-Development/solara-launcher/releases/download/V-0.0.108/solaralauncher.exe",
       "channel": "testing-preview"
+    },
+    {
+      "buildId": "7d7cb362-ffa9-4fbf-abcf-4af9aeeb10b4",
+      "publicVersion": "V-0.0.109",
+      "internalVersion": "0.0.109",
+      "filename": "solaralauncher.exe",
+      "artifactPath": "V-0.0.109/solaralauncher.exe",
+      "commit": "9644295bf523c4a585ac18688a888e917e6d44ed",
+      "allocatedAt": "2026-12-08T16:13:45.278Z",
+      "state": "published",
+      "applicationSha256": "927a40913dee77c9775cb9bee0cd49af9e97e032fcb2ce72bfdbb0855e001c60",
+      "applicationSize": 75487744,
+      "sourceTree": "33b2d9f5fb14f2314165c53ab78738aa58e34c1a",
+      "acceptance": false,
+      "distributionMode": "standalone-x64",
+      "artifacts": {
+        "solaralauncher.exe": {
+          "size": 75487744,
+          "sha256": "927a40913dee77c9775cb9bee0cd49af9e97e032fcb2ce72bfdbb0855e001c60"
+        },
+        "application/solaralauncher.exe": {
+          "size": 75487744,
+          "sha256": "927a40913dee77c9775cb9bee0cd49af9e97e032fcb2ce72bfdbb0855e001c60"
+        },
+        "source.zip": {
+          "size": 36156607,
+          "sha256": "6781fb6b6061aef9b3bbd3bb9e04ebe166af1f07429e39609c4cf3bff3d430b7"
+        }
+      },
+      "bundledNotices": {
+        "packages": 719,
+        "files": 1283,
+        "verified": true
+      },
+      "size": 75487744,
+      "sha256": "927a40913dee77c9775cb9bee0cd49af9e97e032fcb2ce72bfdbb0855e001c60",
+      "platform": "windows",
+      "arch": "x86_64",
+      "publishedAt": "2026-12-08T16:30:49.335Z",
+      "verifiedAt": "2026-12-08T16:30:18.734Z",
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRM2xoRlMrM3FaaDF4Ujh0a0l5c2VnaE1reXNvUmgwdytLNmVFYnJKZlFTR1pkQm5UWnVKK25EK21pWTdodUJuMWxDSTcrbjNRVmZwNGtnZUd5YVlScGtUaDNJTkhPbFFVPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2NzQ3MzkyCWZpbGU6c29sYXJhbGF1bmNoZXIuZXhlCXZlcnNpb246MC4wLjEwOQpHNTlwL3NleFVySHNXUU1CNWZXWHhCZHVUNzh4UExyUEVRZStrQ25rcERTY1A2WSt1dkFpcGNqOEJxV2s5RG9wK3NBNVVNSGlhNS9IemFUckhXdCtEZz09Cg==",
+      "notes": "# Changelog\n\n## Sidebar Dividers & Create Fix, Crisp Taskbar Icon, Windows Apps Registration & Resources Tab Fix\n- **Sidebar Section Dividers & Create Instance Fix:** Added crisp horizontal divider lines separating primary navigation, Recent Instances, `+ Create Instance`, and `Settings`, moved `+ Create Instance` out of async suspense, and gave it a clear cyan outline.\n- **Crisp Multi-DPI Taskbar & Start Menu Icon:** Re-rendered `icon.ico` directly from vector geometry with 10 Windows DPI frames (`16px` through `256px`, including `20px`, `40px`, and `96px`) so taskbar and Start Menu icons stay razor sharp.\n- **Windows Start Menu Apps Registration:** Automatically creates the `Solara Launcher` Start Menu shortcut and Windows App metadata on launch so Windows Search lists Solara Launcher cleanly under Apps instead of raw `.exe` filenames.\n- **Settings Resources Tab Fix:** Added `<Suspense>` boundary and removed blocking top-level `await` in Settings `Resources` and `Feature Flags` tabs so Resources loads immediately without corrupting subsequent tab switches.\n",
+      "url": "https://github.com/Solara-Inc-Development/solara-launcher/releases/download/V-0.0.109/solaralauncher.exe",
+      "channel": "testing-preview"
     }
   ]
 }
