@@ -409,7 +409,14 @@ const messages = defineMessages({
 					</header>
 
 					<div ref="contentScrollRef" class="solara-app-settings-content">
-						<component :is="activeTab.content" />
+						<Suspense>
+							<component :is="activeTab.content" :key="activeTab.id" />
+							<template #fallback>
+								<div class="flex items-center justify-center py-12 text-sm text-secondary">
+									Loading settings...
+								</div>
+							</template>
+						</Suspense>
 					</div>
 
 					<div v-if="hasUnsavedChanges" class="solara-unsaved-dock">

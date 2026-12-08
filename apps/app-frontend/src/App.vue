@@ -1910,18 +1910,27 @@ provideAppUpdateDownloadProgress(appUpdateDownload)
 			>
 				<LibraryIcon />
 			</NavButton>
+			<div
+				role="separator"
+				aria-orientation="horizontal"
+				class="w-7 h-px my-1 shrink-0 rounded-full bg-[color-mix(in_srgb,var(--color-contrast)_16%,transparent)]"
+			/>
 			<suspense>
-				<QuickInstanceSwitcher>
-					<NavButton
-						variant="cta"
-						v-tooltip.right="formatMessage(messages.createNewInstance)"
-						:to="() => installationModal?.show()"
-						:disabled="offline"
-					>
-						<PlusIcon />
-					</NavButton>
-				</QuickInstanceSwitcher>
+				<QuickInstanceSwitcher />
 			</suspense>
+			<NavButton
+				variant="cta"
+				v-tooltip.right="formatMessage(messages.createNewInstance)"
+				:to="() => void installationModal?.show()"
+				:disabled="offline"
+			>
+				<PlusIcon />
+			</NavButton>
+			<div
+				role="separator"
+				aria-orientation="horizontal"
+				class="w-7 h-px my-0.5 shrink-0 rounded-full bg-[color-mix(in_srgb,var(--color-contrast)_16%,transparent)]"
+			/>
 			<NavButton
 				v-tooltip.right="formatMessage(commonMessages.settingsLabel)"
 				:to="settingsActions.openSettings"

@@ -1,5 +1,5 @@
 name: Build Windows testing candidate
-# Solara V-0.0.108: Clean borderless left navigation rail + refined recent instances + V-0.0.107 Quick Search bar & 4-sided curved OLED frame.
+# Solara V-0.0.109: Sidebar dividers & + Create Instance fix, crisp 10-DPI icon.ico, Windows Start Menu Apps registration & Settings Resources tab fix.
 on:
   workflow_dispatch:
   push:

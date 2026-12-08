@@ -22,6 +22,9 @@ pub mod update_policy;
 #[cfg(target_os = "macos")]
 mod macos;
 
+#[cfg(target_os = "windows")]
+mod windows_shell;
+
 pub mod updater_impl;
 pub mod updater_impl_noop;
 
@@ -205,6 +208,9 @@ pub const BUNDLED_THIRD_PARTY_NOTICES: &str = include_str!("../../../THIRD_PARTY
 
 fn main() {
     #[cfg(target_os = "windows")]
+    windows_shell::set_explicit_app_user_model_id();
+
+    #[cfg(target_os = "windows")]
     if app_updates::try_handle_legacy_update_handoff() {
         return;
     }
@@ -322,6 +328,9 @@ fn main() {
                 .build(),
         )
         .setup(|app| {
+            #[cfg(target_os = "windows")]
+            windows_shell::register_windows_app_async();
+
             app_updates::start(app.handle().clone());
 
             #[cfg(target_os = "macos")]

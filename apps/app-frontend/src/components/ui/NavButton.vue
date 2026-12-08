@@ -98,12 +98,14 @@ defineOptions({
 }
 
 .solara-nav-cta {
-	color: var(--color-secondary);
-	background-color: color-mix(in srgb, var(--color-contrast) 6%, transparent);
+	color: var(--color-brand);
+	background-color: color-mix(in srgb, var(--color-brand) 11%, transparent);
+	border: 1px solid color-mix(in srgb, var(--color-brand) 36%, transparent);
 
 	&:hover {
 		color: var(--color-brand);
-		background-color: color-mix(in srgb, var(--color-brand) 14%, transparent);
+		background-color: color-mix(in srgb, var(--color-brand) 20%, transparent);
+		border-color: color-mix(in srgb, var(--color-brand) 65%, transparent);
 	}
 
 	&:active {

@@ -45,7 +45,6 @@ const runningInstances = ref([])
 const { formatMessage } = useVIntl()
 
 const container = ref()
-const footer = ref()
 let resizeObserver
 const maxAuto = ref(0)
 const { hiddenIds } = useHiddenInstances()
@@ -94,12 +93,11 @@ const updateMaxAuto = () => {
 	if (!container.value) return
 	const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize)
 	const dividerHeight = rem + 2
-	const gap = rem * 0.375
-	const footerHeight = (footer.value?.clientHeight ?? 0) + gap
+	const gap = rem * 0.25
 	maxAuto.value = Math.max(
 		0,
 		Math.floor(
-			(container.value.clientHeight - footerHeight - 2 * dividerHeight - gap) / (2.5 * rem + gap),
+			(container.value.clientHeight - dividerHeight - gap) / (2.5 * rem + gap),
 		),
 	)
 }
@@ -247,7 +245,6 @@ useAppEvent('process', checkProcesses)
 onMounted(() => {
 	resizeObserver = new ResizeObserver(updateMaxAuto)
 	resizeObserver.observe(container.value)
-	resizeObserver.observe(footer.value)
 	updateMaxAuto()
 	checkProcesses()
 })
@@ -358,15 +355,7 @@ function openContextMenu(event, instance) {
 </script>
 
 <template>
-	<div ref="container" class="flex min-h-0 flex-1 flex-col items-center gap-1.5 w-full">
-		<Transition name="top-divider">
-			<div
-				v-if="recentInstances.length > 0"
-				class="top-divider shrink-0 flex items-center justify-center overflow-hidden w-full"
-			>
-				<div class="h-px w-6 bg-surface-5/70 shrink-0"></div>
-			</div>
-		</Transition>
+	<div ref="container" class="flex min-h-0 flex-1 flex-col items-center gap-1 w-full">
 		<div :aria-label="formatMessage(messages.title)" class="w-full flex flex-col items-center">
 			<TransitionGroup name="quick-instance" tag="div" class="flex shrink-0 flex-col items-center">
 				<NavButton
@@ -411,7 +400,7 @@ function openContextMenu(event, instance) {
 			:aria-valuemin="canDrag ? 0 : undefined"
 			:aria-valuemax="canDrag ? maxVisible : undefined"
 			:aria-valuenow="canDrag ? visibleCount : undefined"
-			class="mt-auto flex shrink-0 items-center justify-center py-1.5 select-none w-full"
+			class="mt-auto flex shrink-0 items-center justify-center py-1 select-none w-full"
 			:class="canDrag ? 'cursor-ns-resize touch-none group' : ''"
 			@pointerdown="onDividerPointerDown"
 			@pointermove="onDividerPointerMove"
@@ -421,18 +410,15 @@ function openContextMenu(event, instance) {
 			@keydown.down.prevent="nudgeLimit(1)"
 		>
 			<div
-				class="h-[2px] w-5 rounded-full transition-all duration-150"
+				class="w-7 rounded-full transition-all duration-150"
 				:class="
 					showOverdrag
-						? 'bg-red w-6'
+						? 'h-[2px] bg-red w-8'
 						: canDrag
-							? 'bg-surface-5/70 group-hover:bg-brand group-hover:w-6 group-focus-visible:bg-brand'
-							: 'bg-surface-5/50'
+							? 'h-[2px] bg-[color-mix(in_srgb,var(--color-contrast)_20%,transparent)] group-hover:bg-brand group-hover:w-8 group-focus-visible:bg-brand'
+							: 'h-px bg-[color-mix(in_srgb,var(--color-contrast)_16%,transparent)]'
 				"
 			></div>
-		</div>
-		<div ref="footer" class="flex shrink-0 flex-col items-center gap-1">
-			<slot />
 		</div>
 	</div>
 </template>

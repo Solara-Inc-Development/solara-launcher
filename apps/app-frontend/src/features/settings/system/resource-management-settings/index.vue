@@ -1,9 +1,9 @@
 <script setup>
 import { defineMessages, injectNotificationManager, Slider, useVIntl } from '@modrinth/ui'
-import { useMutation, useQueryClient } from '@tanstack/vue-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { ref, watch } from 'vue'
 
-import { appSettingsKeys, get, set } from '@/helpers/settings.ts'
+import { appSettingsKeys, appSettingsQueryOptions, get, set } from '@/helpers/settings.ts'
 
 import AppDirectorySettings from './app-directory/index.vue'
 import ContentStorageSettings from './content-storage.vue'
@@ -11,7 +11,20 @@ import ContentStorageSettings from './content-storage.vue'
 const { formatMessage } = useVIntl()
 const { handleError } = injectNotificationManager()
 const queryClient = useQueryClient()
-const settings = ref(await get())
+const settingsQuery = useQuery(appSettingsQueryOptions())
+
+const maxConcurrentDownloads = ref(10)
+const maxConcurrentWrites = ref(10)
+
+watch(
+	() => settingsQuery.data.value,
+	(data) => {
+		if (!data) return
+		maxConcurrentDownloads.value = data.max_concurrent_downloads
+		maxConcurrentWrites.value = data.max_concurrent_writes
+	},
+	{ immediate: true },
+)
 
 const messages = defineMessages({
 	maximumConcurrentDownloadsTitle: {
@@ -43,13 +56,12 @@ const limitsMutation = useMutation({
 	onSettled: () => queryClient.invalidateQueries({ queryKey: appSettingsKeys.all }),
 })
 
-watch(
-	() => ({
-		max_concurrent_downloads: settings.value.max_concurrent_downloads,
-		max_concurrent_writes: settings.value.max_concurrent_writes,
-	}),
-	(limits) => limitsMutation.mutate(limits),
-)
+function saveLimits() {
+	limitsMutation.mutate({
+		max_concurrent_downloads: maxConcurrentDownloads.value,
+		max_concurrent_writes: maxConcurrentWrites.value,
+	})
+}
 </script>
 
 <template>
@@ -63,10 +75,11 @@ watch(
 			</h2>
 			<Slider
 				id="max-downloads"
-				v-model="settings.max_concurrent_downloads"
+				v-model="maxConcurrentDownloads"
 				:min="1"
 				:max="10"
 				:step="1"
+				@update:model-value="saveLimits"
 			/>
 			<p class="m-0 leading-tight text-secondary">
 				{{ formatMessage(messages.maximumConcurrentDownloadsDescription) }}
@@ -79,10 +92,11 @@ watch(
 			</h2>
 			<Slider
 				id="max-writes"
-				v-model="settings.max_concurrent_writes"
+				v-model="maxConcurrentWrites"
 				:min="1"
 				:max="50"
 				:step="1"
+				@update:model-value="saveLimits"
 			/>
 			<p class="m-0 leading-tight text-secondary">
 				{{ formatMessage(messages.maximumConcurrentWritesDescription) }}

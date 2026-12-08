@@ -11,11 +11,31 @@ export interface VersionChangelog {
 
 export const VERIFIED_VERSION_HISTORY: VersionChangelog[] = [
 	{
+		version: 'V-0.0.109',
+		title: 'Sidebar Dividers & Create Fix, Crisp Taskbar Icon, Windows Apps Registration & Resources Tab Fix',
+		date: 'December 8, 2026',
+		channel: 'Testing Preview',
+		isLatest: true,
+		featuresAdded: [
+			'Separated sidebar navigation, Recent Instances, Create Instance (+), and Settings with crisp horizontal divider lines and a clearly outlined Create Instance button.',
+			'Regenerated the Windows app icon with 10 vector-rendered DPI frames (16px through 256px, including 20px, 40px, and 96px) for razor-sharp taskbar and Start Menu clarity.',
+			'Added automatic Windows Start Menu shortcut and App registration so Windows Search lists Solara Launcher cleanly under Apps instead of raw .exe paths.',
+		],
+		issuesFixed: [
+			'Fixed the Settings Resources tab failing to load and corrupting subsequent tab switches until Settings was reopened.',
+			'Decoupled the + Create Instance button from Recent Instances suspense loading so it is always immediately accessible.',
+		],
+		futureUpdates: [
+			'Wire packages/solara-core modules live into Solara Launcher step-by-step (JRE probing -> Mojang/Fabric/Quilt -> Forge/NeoForge -> direct JVM launch -> SQLite instance store).',
+			'Custom Solara Theme Studio integration with personalized accent controls.',
+			'Enhanced offline world backups and automatic snapshot recovery.',
+		],
+	},
+	{
 		version: 'V-0.0.108',
 		title: 'Clean Borderless Left Sidebar Rail & Refined Recent Instances',
 		date: 'December 7, 2026',
 		channel: 'Testing Preview',
-		isLatest: true,
 		featuresAdded: [
 			'Redesigned the left navigation rail into a clean, borderless 68px desktop icon rail without boxed borders, neon gradients, drop-shadow glows, or Discord wall pips.',
 			'Updated Recent Instances in the sidebar to crisp 32px icons with a clean static running badge, hairline dividers, and a subtle resize handle.',

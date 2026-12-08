@@ -1,19 +1,20 @@
 <script setup lang="ts">
 import { SearchIcon } from '@modrinth/assets'
-import { Button, Input, Toggle } from '@modrinth/ui'
+import { Button, injectNotificationManager, Input, Toggle } from '@modrinth/ui'
+import { useMutation, useQueryClient } from '@tanstack/vue-query'
 import Fuse from 'fuse.js'
-import { computed, ref, watch } from 'vue'
+import { computed, ref } from 'vue'
 
 import {
 	DEFAULT_FEATURE_FLAGS,
 	type FeatureFlag,
 	useAppSettings,
 } from '@/composables/use-app-settings.ts'
-import { get as getSettings, set as setSettings } from '@/helpers/settings.ts'
+import { appSettingsKeys, get as getSettings, set as setSettings } from '@/helpers/settings.ts'
 
 const appSettings = useAppSettings()
-
-const settings = ref(await getSettings())
+const { handleError } = injectNotificationManager()
+const queryClient = useQueryClient()
 const searchQuery = ref('')
 const allFlags = computed(() => Object.keys(DEFAULT_FEATURE_FLAGS) as FeatureFlag[])
 
@@ -31,18 +32,28 @@ const filteredFlags = computed(() => {
 	return fuse.value.search(searchQuery.value).map((result) => result.item)
 })
 
+const flagMutation = useMutation({
+	networkMode: 'always',
+	mutationKey: appSettingsKeys.update,
+	scope: { id: 'app-settings' },
+	mutationFn: async ({ key, value }: { key: FeatureFlag; value: boolean }) => {
+		const current = await getSettings()
+		return setSettings({
+			...current,
+			feature_flags: {
+				...current.feature_flags,
+				[key]: value,
+			},
+		})
+	},
+	onError: handleError,
+	onSettled: () => queryClient.invalidateQueries({ queryKey: appSettingsKeys.all }),
+})
+
 function setFeatureFlag(key: FeatureFlag, value: boolean) {
 	appSettings.featureFlags[key] = value
-	settings.value.feature_flags[key] = value
+	flagMutation.mutate({ key, value })
 }
-
-watch(
-	settings,
-	async () => {
-		await setSettings(settings.value)
-	},
-	{ deep: true },
-)
 </script>
 <template>
 	<div class="flex flex-col gap-2.5">
