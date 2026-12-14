@@ -3811,6 +3811,50 @@
       "notes": "# Changelog\n\n## Sidebar Dividers & Create Fix, Crisp Taskbar Icon, Windows Apps Registration & Resources Tab Fix\n- **Sidebar Section Dividers & Create Instance Fix:** Added crisp horizontal divider lines separating primary navigation, Recent Instances, `+ Create Instance`, and `Settings`, moved `+ Create Instance` out of async suspense, and gave it a clear cyan outline.\n- **Crisp Multi-DPI Taskbar & Start Menu Icon:** Re-rendered `icon.ico` directly from vector geometry with 10 Windows DPI frames (`16px` through `256px`, including `20px`, `40px`, and `96px`) so taskbar and Start Menu icons stay razor sharp.\n- **Windows Start Menu Apps Registration:** Automatically creates the `Solara Launcher` Start Menu shortcut and Windows App metadata on launch so Windows Search lists Solara Launcher cleanly under Apps instead of raw `.exe` filenames.\n- **Settings Resources Tab Fix:** Added `<Suspense>` boundary and removed blocking top-level `await` in Settings `Resources` and `Feature Flags` tabs so Resources loads immediately without corrupting subsequent tab switches.\n",
       "url": "https://github.com/Solara-Inc-Development/solara-launcher/releases/download/V-0.0.109/solaralauncher.exe",
       "channel": "testing-preview"
+    },
+    {
+      "buildId": "2606be9f-c267-4c45-b5ed-0971f59441c7",
+      "publicVersion": "V-0.0.110",
+      "internalVersion": "0.0.110",
+      "filename": "solaralauncher.exe",
+      "artifactPath": "V-0.0.110/solaralauncher.exe",
+      "commit": "68a93ee6b60e1e6bd8a02381875e973d28c3e3c6",
+      "allocatedAt": "2026-12-14T18:53:25.480Z",
+      "state": "published",
+      "applicationSha256": "db6b0364de7af0e664ce098bc8288139f7e3980ed3a41403aa783d7b61f26134",
+      "applicationSize": 75574272,
+      "sourceTree": "d930a7a6c4cb42cb5d2cbc0c15f5510c1f11bc9b",
+      "acceptance": false,
+      "distributionMode": "standalone-x64",
+      "artifacts": {
+        "solaralauncher.exe": {
+          "size": 75574272,
+          "sha256": "db6b0364de7af0e664ce098bc8288139f7e3980ed3a41403aa783d7b61f26134"
+        },
+        "application/solaralauncher.exe": {
+          "size": 75574272,
+          "sha256": "db6b0364de7af0e664ce098bc8288139f7e3980ed3a41403aa783d7b61f26134"
+        },
+        "source.zip": {
+          "size": 36168508,
+          "sha256": "80fdd65c05e317d6270a371a23decc024bbd432340da2e059fa2922bb9c76efb"
+        }
+      },
+      "bundledNotices": {
+        "packages": 719,
+        "files": 1283,
+        "verified": true
+      },
+      "size": 75574272,
+      "sha256": "db6b0364de7af0e664ce098bc8288139f7e3980ed3a41403aa783d7b61f26134",
+      "platform": "windows",
+      "arch": "x86_64",
+      "publishedAt": "2026-12-14T19:10:38.397Z",
+      "verifiedAt": "2026-12-14T19:09:59.052Z",
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRM2xoRlMrM3FaaDBPcjI2M3lGZWtSVktXVUlMREJrVGtES21PRXFTQ1ordW84R0FiSGZEYjgxeFdYWXQxdnoxY3BEWllOcjhBd3o1NDQ4YUk4bmVGN2hvNmtJajFucXdVPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk3Mjc1Mzg4CWZpbGU6c29sYXJhbGF1bmNoZXIuZXhlCXZlcnNpb246MC4wLjExMApGVEd6L2VCSlFoL3B6Y005NkRyYnV5bmwycUNaUmJ3aHZFU3h1Vm5tbVNPam5IQTVYZ3RKUTZPYW5xczhuUGVOcS9WWXVybk5VM0l4OEhzeUUrZHNBUT09Cg==",
+      "notes": "# Changelog\n\n## White Theme Settings Fix, Weak-Internet Login Hardening & Homepage Jump Back In\n- **White Theme Fix Across Settings & Shell:** Replaced hardcoded OLED black/dark surfaces, borders, and hover states in the main Settings modal, sidebar, project header, window settings divider, update modal, and Home username gradient so White theme renders cleanly in light mode.\n- **Weak-Internet Login & Network Hardening:** Removed blocking network token refreshes from local account reads and IPC serialization, added bounded timeouts (`12s` connect / `15s` read / `25s` total; `8s` reachability; `20s` API; `10s` news feed) with jittered backoff, added live sign-in progress stages + instant **Cancel** button (`cancel_login`), fixed slow-network profile timeouts falsely showing missing ownership errors, and replaced Skins 250ms polling with reactive account watching.\n- **Homepage Jump Back In & Quick Launchpad:** Added a **Jump Back In** quick-play grid (recent/running instances with Play/Stop & Open controls, loader pills, and playtime) and a 4-tile **Quick Launchpad** shortcut strip between the Welcome hero and News/Updates.\n",
+      "url": "https://github.com/Solara-Inc-Development/solara-launcher/releases/download/V-0.0.110/solaralauncher.exe",
+      "channel": "testing-preview"
     }
   ]
 }

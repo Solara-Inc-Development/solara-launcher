@@ -95,9 +95,20 @@ export const SYSTEM_REQUIREMENTS = [
 
 export const CHANGELOG_HIGHLIGHTS = [
   {
+    version: 'V-0.0.110',
+    date: 'December 15, 2026',
+    tag: 'Latest Preview',
+    title: 'White Theme Settings Fix, Weak-Internet Login Hardening & Homepage Jump Back In',
+    highlights: [
+      'Fixed the main Settings modal and shell surfaces staying dark black in White theme so light mode renders cleanly across every settings panel.',
+      'Hardened Microsoft sign-in and network requests for weak internet: removed blocking credential refreshes, added bounded timeouts and backoff, live login stage status, and an instant Cancel button.',
+      'Added Jump Back In quick-play instances and a 4-tile Quick Launchpad on the Homepage between the Welcome hero and News/Updates.',
+    ],
+  },
+  {
     version: 'V-0.0.109',
     date: 'December 8, 2026',
-    tag: 'Latest Preview',
+    tag: 'Feature Release',
     title: 'Sidebar Dividers & Create Fix, Crisp Taskbar Icon, Windows Apps Registration & Resources Tab Fix',
     highlights: [
       'Separated sidebar navigation, Recent Instances, Create Instance (+), and Settings with clear horizontal divider lines and a distinct outlined Create Instance button.',

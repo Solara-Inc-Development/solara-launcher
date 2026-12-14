@@ -41,18 +41,18 @@
     "scripts/third-party.mjs"
   ],
   "windowsSourceCheck": {
-    "run": 44929223312,
-    "sourceCommit": "5adc947052915f1c3f26163e554c7412360ae06f",
+    "run": 49364801959,
+    "sourceCommit": "68a93ee6b60e1e6bd8a02381875e973d28c3e3c6",
     "result": "passed"
   },
   "windowsInstallerBuild": {
-    "run": 48102378007,
+    "run": 49364802010,
     "result": "passed",
-    "publicVersion": "V-0.0.109",
-    "sourceCommit": "9644295bf523c4a585ac18688a888e917e6d44ed",
+    "publicVersion": "V-0.0.110",
+    "sourceCommit": "68a93ee6b60e1e6bd8a02381875e973d28c3e3c6",
     "staticVerification": "Genuine CI-built unstripped direct standalone x64 PE32+ executable (zero NSIS wrapper, standard DIB icon.ico); 8 MiB stack; embedded GPL/dependency licence notices; artifact/source SHA-256 and exact-source privacy checks; persistent Minisign signature and signed version verified. Physical Windows acceptance remains pending.",
-    "installerSha256": "927a40913dee77c9775cb9bee0cd49af9e97e032fcb2ce72bfdbb0855e001c60",
-    "sourceArchiveSha256": "6781fb6b6061aef9b3bbd3bb9e04ebe166af1f07429e39609c4cf3bff3d430b7",
+    "installerSha256": "db6b0364de7af0e664ce098bc8288139f7e3980ed3a41403aa783d7b61f26134",
+    "sourceArchiveSha256": "80fdd65c05e317d6270a371a23decc024bbd432340da2e059fa2922bb9c76efb",
     "windowsDeviceAcceptance": false
   },
   "distributionStatus": "testing-preview-live",
