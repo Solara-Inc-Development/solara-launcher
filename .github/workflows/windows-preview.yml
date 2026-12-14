@@ -1,5 +1,5 @@
 name: Build Windows testing candidate
-# Solara V-0.0.109: Sidebar dividers & + Create Instance fix, crisp 10-DPI icon.ico, Windows Start Menu Apps registration & Settings Resources tab fix.
+# Solara V-0.0.110: White theme Settings/shell fix, weak-internet login/timeout hardening with instant Cancel, and Homepage Jump Back In + Quick Launchpad.
 on:
   workflow_dispatch:
   push:

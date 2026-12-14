@@ -11,11 +11,32 @@ export interface VersionChangelog {
 
 export const VERIFIED_VERSION_HISTORY: VersionChangelog[] = [
 	{
+		version: 'V-0.0.110',
+		title: 'White Theme Settings Fix, Weak-Internet Login Hardening & Homepage Jump Back In',
+		date: 'December 15, 2026',
+		channel: 'Testing Preview',
+		isLatest: true,
+		featuresAdded: [
+			'Added Jump Back In quick-play instances and a 4-tile Quick Launchpad strip on the Homepage right between the Welcome hero and News/Updates.',
+			'Added live sign-in progress stages, an instant Cancel button, and a slow-internet hint during Microsoft login.',
+			'Adapted the main Settings modal, sidebar, project header, window settings divider, update modal, and Home username gradient cleanly to the White theme.',
+		],
+		issuesFixed: [
+			'Fixed the main Settings modal and shell menus staying dark black when switching to White theme.',
+			'Fixed multi-minute startup, login, and skin-page stalls on weak or unstable internet connections by removing blocking credential refreshes and adding bounded timeouts and backoff.',
+			'Fixed slow-network profile fetch timeouts falsely reporting missing Minecraft ownership instead of a retryable network/timeout error.',
+		],
+		futureUpdates: [
+			'Wire packages/solara-core modules live into Solara Launcher step-by-step (JRE probing -> Mojang/Fabric/Quilt -> Forge/NeoForge -> direct JVM launch -> SQLite instance store).',
+			'Custom Solara Theme Studio integration with personalized accent controls.',
+			'Enhanced offline world backups and automatic snapshot recovery.',
+		],
+	},
+	{
 		version: 'V-0.0.109',
 		title: 'Sidebar Dividers & Create Fix, Crisp Taskbar Icon, Windows Apps Registration & Resources Tab Fix',
 		date: 'December 8, 2026',
 		channel: 'Testing Preview',
-		isLatest: true,
 		featuresAdded: [
 			'Separated sidebar navigation, Recent Instances, Create Instance (+), and Settings with crisp horizontal divider lines and a clearly outlined Create Instance button.',
 			'Regenerated the Windows app icon with 10 vector-rendered DPI frames (16px through 256px, including 20px, 40px, and 96px) for razor-sharp taskbar and Start Menu clarity.',
