@@ -34,6 +34,14 @@ export async function login() {
 }
 
 /**
+ * Cancels an in-progress Microsoft sign-in flow immediately.
+ * @returns {Promise<boolean>}
+ */
+export async function cancel_login() {
+	return await invoke('plugin:auth|cancel_login')
+}
+
+/**
  * Retrieves the default user
  * @return {Promise<UUID | undefined>}
  */

@@ -14,6 +14,9 @@ const errorState = reactive({
 		this.minecraftRequiredModal = ref
 	},
 	showError(error, context, closable = true, source = null) {
+		if (error?.code === 'minecraft_auth_cancelled') {
+			return
+		}
 		if (error.code === 'not_logged_in' && this.minecraftRequiredModal) {
 			this.minecraftRequiredModal.show()
 			return

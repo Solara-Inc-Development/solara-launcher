@@ -15,7 +15,19 @@ const networkError: MinecraftAuthError = {
 	],
 }
 
+const timeoutError: MinecraftAuthError = {
+	whatHappened:
+		'The sign-in request timed out because the internet connection was too slow or unstable while talking to Microsoft, Xbox, or Minecraft servers.',
+	stepsToFix: [
+		'Wait a few seconds for your connection to stabilize and click "Sign in again"',
+		'Make sure your browser finished the Microsoft sign-in page and redirected back to Solara Launcher',
+		'Pause heavy downloads or try switching to a steadier Wi-Fi or mobile hotspot',
+		'If your ISP or router drops connections to Microsoft/Xbox, try changing DNS (e.g. 1.1.1.1) or disabling VPN/proxy software',
+	],
+}
+
 export const minecraftAuthErrors: Record<string, MinecraftAuthError> = {
+	minecraft_auth_timeout: timeoutError,
 	minecraft_auth_token_expired: {
 		whatHappened:
 			'Your saved Microsoft sign-in token has expired or was revoked, so Solara Launcher cannot refresh your Minecraft session.',

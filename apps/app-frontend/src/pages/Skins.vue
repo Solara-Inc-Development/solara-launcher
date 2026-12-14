@@ -42,8 +42,8 @@ import EditSkinModal from '@/components/ui/skin/EditSkinModal.vue'
 import { useAppSettings } from '@/composables/use-app-settings.ts'
 import { handleSevereError } from '@/composables/use-error.js'
 import { injectMinecraftAccounts } from '@/features/minecraft-accounts/context'
-import { trackEvent } from '@/helpers/analytics'
-import { check_reachable, get_default_user, login as login_flow, users } from '@/helpers/auth'
+import { useMinecraftAccounts } from '@/features/minecraft-accounts/use-minecraft-accounts'
+import { check_reachable, get_default_user, users } from '@/helpers/auth'
 import { listenNativeDragDrop, type NativeDragDropEvent } from '@/helpers/native-drag-drop'
 import { cleanupUnusedPreviews } from '@/helpers/rendering/skin-previews'
 import type { Cape, Skin, SkinTextureUrl } from '@/helpers/skins.ts'
@@ -245,6 +245,7 @@ const capes = ref<Cape[]>([])
 const offline = ref(!navigator.onLine)
 
 const minecraftAccounts = injectMinecraftAccounts()
+const mc = useMinecraftAccounts()
 const currentUser = ref(undefined)
 const currentUserId = ref<string | undefined>(undefined)
 
@@ -388,7 +389,7 @@ const hasPendingSkinChange = computed(
 	() => !skinsMatch(selectedSkin.value, originalSelectedSkin.value),
 )
 
-let userCheckInterval: number | null = null
+let isCheckingUser = false
 let pendingSkinRefreshTimeout: number | null = null
 let unlistenAddSkinDragDrop: UnlistenFn | null = null
 let isUnmounted = false
@@ -864,15 +865,8 @@ async function loadCurrentUser() {
 }
 
 async function login() {
-	minecraftAccounts.value?.setLoginDisabled(true)
-	const loggedIn = await login_flow().catch(handleSevereError)
-
-	if (loggedIn && minecraftAccounts.value) {
-		await minecraftAccounts.value.refreshValues()
-	}
-
-	trackEvent('AccountLogIn')
-	minecraftAccounts.value?.setLoginDisabled(false)
+	await mc.login()
+	await checkUserChanges()
 }
 
 function openAddSkinFileBrowser() {
@@ -1053,10 +1047,18 @@ watch(isSkinManagementReadOnly, (readOnly) => {
 	}
 })
 
+watch(
+	() => mc.defaultUser.value,
+	(nextId) => {
+		if (nextId !== currentUserId.value) {
+			void checkUserChanges()
+		}
+	},
+)
+
 onMounted(() => {
 	window.addEventListener('offline', onOffline)
 	window.addEventListener('online', onOnline)
-	userCheckInterval = window.setInterval(checkUserChanges, 250)
 	void setupAddSkinDragDropListener()
 })
 
@@ -1064,10 +1066,6 @@ onUnmounted(() => {
 	isUnmounted = true
 	window.removeEventListener('offline', onOffline)
 	window.removeEventListener('online', onOnline)
-
-	if (userCheckInterval !== null) {
-		window.clearInterval(userCheckInterval)
-	}
 
 	if (pendingSkinRefreshTimeout !== null) {
 		window.clearTimeout(pendingSkinRefreshTimeout)
@@ -1090,6 +1088,8 @@ function onOnline() {
 }
 
 async function checkUserChanges() {
+	if (isCheckingUser) return
+	isCheckingUser = true
 	try {
 		const defaultId = await get_default_user()
 		if (defaultId !== currentUserId.value) {
@@ -1102,6 +1102,8 @@ async function checkUserChanges() {
 		if (currentUser.value && error instanceof Error) {
 			handleError(error)
 		}
+	} finally {
+		isCheckingUser = false
 	}
 }
 
@@ -1707,18 +1709,31 @@ await loadSkins()
 					</p>
 				</div>
 			</div>
-			<Button
-				v-show="minecraftAccounts"
-				type="colored"
-				color="brand"
-				size="md"
-				:disabled="minecraftAccounts?.loginDisabled"
-				@click="login"
-			>
-				<SpinnerIcon v-if="minecraftAccounts?.loginDisabled" class="size-4 animate-spin" />
-				<LogInIcon v-else class="size-4" />
-				<span>Sign In</span>
-			</Button>
+			<div class="flex flex-wrap items-center gap-2">
+				<Button
+					type="colored"
+					color="brand"
+					size="md"
+					:disabled="mc.loginDisabled.value"
+					@click="login"
+				>
+					<SpinnerIcon v-if="mc.loginDisabled.value" class="size-4 animate-spin" />
+					<LogInIcon v-else class="size-4" />
+					<span>{{
+						mc.loginDisabled.value ? mc.loginStageMessage.value || 'Signing In...' : 'Sign In'
+					}}</span>
+				</Button>
+				<Button
+					v-if="mc.loginDisabled.value"
+					type="outlined"
+					color="red"
+					size="md"
+					@click="mc.cancelLogin()"
+				>
+					<XIcon class="size-4" />
+					<span>Cancel</span>
+				</Button>
+			</div>
 		</div>
 	</div>
 </template>

@@ -11,19 +11,35 @@ import { Admonition, Button, ButtonLink, Collapsible, IconButton, NewModal } fro
 import { computed, ref } from 'vue'
 
 import { handleSevereError } from '@/composables/use-error.js'
+import { useMinecraftAccounts } from '@/features/minecraft-accounts/use-minecraft-accounts'
 import { login as login_flow, set_default_user } from '@/helpers/auth.js'
 
 import { type MinecraftAuthError, minecraftAuthErrors } from './minecraft-auth-errors'
 
+const mc = useMinecraftAccounts()
 const modal = ref<InstanceType<typeof NewModal>>()
 const rawError = ref<string>('')
+const errorCode = ref<string>('')
 const matchedError = ref<MinecraftAuthError | null>(null)
 const debugCollapsed = ref(true)
 const copied = ref(false)
 const loadingSignIn = ref(false)
 
+const isNetworkLikeError = computed(() =>
+	['minecraft_auth_timeout', 'minecraft_auth_network', 'minecraft_auth_connection_refused'].includes(
+		errorCode.value,
+	),
+)
+
+const admonitionBody = computed(() =>
+	isNetworkLikeError.value
+		? "We couldn't complete Microsoft sign-in because the connection was slow, interrupted, or blocked. You can retry right away."
+		: "We couldn't sign you into your Microsoft account. This may be due to account restrictions or regional limitations.",
+)
+
 function show(errorVal: { message?: string; code?: string }) {
 	rawError.value = errorVal?.message ?? String(errorVal)
+	errorCode.value = errorVal?.code ?? ''
 
 	matchedError.value = (errorVal?.code && minecraftAuthErrors[errorVal.code]) || null
 
@@ -46,11 +62,15 @@ async function signInAgain() {
 		const loggedIn = await login_flow()
 		if (loggedIn) {
 			await set_default_user(loggedIn.profile.id)
+			await mc.refreshValues()
 		}
 		loadingSignIn.value = false
 		modal.value?.hide()
-	} catch (err) {
+	} catch (err: any) {
 		loadingSignIn.value = false
+		if (err?.code === 'minecraft_auth_cancelled') {
+			return
+		}
 		handleSevereError(err)
 	}
 }
@@ -69,11 +89,7 @@ async function copyToClipboard(text: string) {
 <template>
 	<NewModal ref="modal" header="Sign in Failed" :max-width="'548px'">
 		<div class="flex flex-col gap-6">
-			<Admonition
-				type="warning"
-				body="	We couldn't sign you into your Microsoft account. This may be due to account restrictions or
-				regional limitations."
-			>
+			<Admonition type="warning" :body="admonitionBody">
 			</Admonition>
 
 			<!-- Matched error details -->

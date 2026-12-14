@@ -67,12 +67,37 @@ export class TauriModrinthClient extends XHRUploadClient {
 
 			const body = toFetchBody(options.body)
 			const fullUrl = appendRequestParams(url, options.params)
+			const timeoutMs = options.timeout ?? 20_000
+			const controller = new AbortController()
+			const timeoutId =
+				timeoutMs > 0
+					? setTimeout(
+							() => controller.abort(new Error(`Request timed out after ${timeoutMs}ms`)),
+							timeoutMs,
+						)
+					: undefined
+			const onExternalAbort = () => controller.abort(options.signal?.reason)
+			if (options.signal) {
+				if (options.signal.aborted) {
+					if (timeoutId) clearTimeout(timeoutId)
+					controller.abort(options.signal.reason)
+				} else {
+					options.signal.addEventListener('abort', onExternalAbort, { once: true })
+				}
+			}
 
-			const response = await tauriFetch(fullUrl, {
-				method: options.method ?? 'GET',
-				headers: options.headers,
-				body,
-			})
+			let response: Response
+			try {
+				response = await tauriFetch(fullUrl, {
+					method: options.method ?? 'GET',
+					headers: options.headers,
+					body,
+					signal: controller.signal,
+				})
+			} finally {
+				if (timeoutId) clearTimeout(timeoutId)
+				options.signal?.removeEventListener('abort', onExternalAbort)
+			}
 
 			if (!response.ok) {
 				let responseData: unknown

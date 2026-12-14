@@ -7,7 +7,10 @@
 		<Button type="colored" color="brand" :disabled="loginDisabled" @click="login()">
 			<LogInIcon v-if="!loginDisabled" />
 			<SpinnerIcon v-else class="animate-spin" />
-			{{ formatMessage(messages.signInToMinecraft) }}
+			{{ loginDisabled ? loginStageMessage || formatMessage(messages.signInToMinecraft) : formatMessage(messages.signInToMinecraft) }}
+		</Button>
+		<Button v-if="loginDisabled" type="outlined" color="red" @click="cancelLogin()">
+			Cancel sign-in
 		</Button>
 	</div>
 	<Accordion
@@ -115,12 +118,14 @@ const mc = useMinecraftAccounts()
 const {
 	accounts,
 	loginDisabled,
+	loginStageMessage,
 	selectedAccount,
 	avatarUrl,
 	getAccountAvatarUrl,
 	refreshValues,
 	setEquippedSkin,
 	setLoginDisabled,
+	cancelLogin,
 } = mc
 
 async function setAccount(account: any) {

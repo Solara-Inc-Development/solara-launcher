@@ -1,8 +1,10 @@
-import { computed, onUnmounted, ref } from 'vue'
+import { listen } from '@tauri-apps/api/event'
+import { computed, ref } from 'vue'
 
 import { handleSevereError } from '@/composables/use-error.js'
 import { trackEvent } from '@/helpers/analytics'
 import {
+	cancel_login,
 	get_default_user,
 	login as login_flow,
 	remove_user,
@@ -27,6 +29,8 @@ export type MinecraftCredential = {
 
 const accounts = ref<MinecraftCredential[]>([])
 const loginDisabled = ref(false)
+const loginStageMessage = ref('')
+const loginSlowWarning = ref(false)
 const defaultUser = ref<string | undefined>()
 const equippedSkin = ref<Skin | null>(null)
 const equippedSkinTexture = ref<string>('')
@@ -36,6 +40,16 @@ const equippedHeadUrl = ref<string | undefined>()
 let headRequest = 0
 let skinTextureRequest = 0
 let initialized = false
+let activeRefreshPromise: Promise<void> | null = null
+let loginSlowTimer: ReturnType<typeof setTimeout> | null = null
+let loginSessionId = 0
+
+function clearLoginSlowTimer() {
+	if (loginSlowTimer !== null) {
+		clearTimeout(loginSlowTimer)
+		loginSlowTimer = null
+	}
+}
 
 async function updateSkinPreviewTexture(skin: Skin | null) {
 	const request = ++skinTextureRequest
@@ -82,28 +96,42 @@ async function updateHeadUrl(skin: Skin | null) {
 }
 
 async function refreshValues() {
-	try {
-		defaultUser.value = await get_default_user().catch(() => undefined)
-		const userList = await users().catch(() => [])
-		accounts.value = Array.isArray(userList) ? [...userList] : []
-		accounts.value.sort((a, b) => (a.profile?.name ?? '').localeCompare(b.profile?.name ?? ''))
-
-		const [skins, capes] = await Promise.all([
-			get_available_skins().catch(() => [] as Skin[]),
-			get_available_capes().catch(() => [] as Cape[]),
-		])
-		const skinList = Array.isArray(skins) ? skins : []
-		const capeList = Array.isArray(capes) ? capes : []
-		availableCapes.value = capeList
-		equippedSkin.value = skinList.find((skin) => skin.is_equipped) ?? skinList[0] ?? null
-		equippedCapeTexture.value = resolveEquippedCapeTexture(equippedSkin.value, capeList)
-		await Promise.all([
-			updateHeadUrl(equippedSkin.value),
-			updateSkinPreviewTexture(equippedSkin.value),
-		])
-	} catch (error) {
-		console.warn('Failed to refresh Minecraft account values:', error)
+	if (activeRefreshPromise) {
+		return activeRefreshPromise
 	}
+
+	activeRefreshPromise = (async () => {
+		try {
+			// Load local account state first so the UI updates immediately even on weak internet.
+			const [defUser, userList] = await Promise.all([
+				get_default_user().catch(() => undefined),
+				users().catch(() => []),
+			])
+			defaultUser.value = defUser
+			accounts.value = Array.isArray(userList) ? [...userList] : []
+			accounts.value.sort((a, b) => (a.profile?.name ?? '').localeCompare(b.profile?.name ?? ''))
+
+			const [skins, capes] = await Promise.all([
+				get_available_skins().catch(() => [] as Skin[]),
+				get_available_capes().catch(() => [] as Cape[]),
+			])
+			const skinList = Array.isArray(skins) ? skins : []
+			const capeList = Array.isArray(capes) ? capes : []
+			availableCapes.value = capeList
+			equippedSkin.value = skinList.find((skin) => skin.is_equipped) ?? skinList[0] ?? null
+			equippedCapeTexture.value = resolveEquippedCapeTexture(equippedSkin.value, capeList)
+			await Promise.all([
+				updateHeadUrl(equippedSkin.value),
+				updateSkinPreviewTexture(equippedSkin.value),
+			])
+		} catch (error) {
+			console.warn('Failed to refresh Minecraft account values:', error)
+		} finally {
+			activeRefreshPromise = null
+		}
+	})()
+
+	return activeRefreshPromise
 }
 
 async function setEquippedSkin(skin: Skin) {
@@ -114,6 +142,11 @@ async function setEquippedSkin(skin: Skin) {
 
 function setLoginDisabled(value: boolean) {
 	loginDisabled.value = value
+	if (!value) {
+		clearLoginSlowTimer()
+		loginStageMessage.value = ''
+		loginSlowWarning.value = false
+	}
 }
 
 async function setAccount(account: MinecraftCredential) {
@@ -122,16 +155,47 @@ async function setAccount(account: MinecraftCredential) {
 	await refreshValues()
 }
 
+async function cancelLogin() {
+	clearLoginSlowTimer()
+	loginSessionId++
+	loginStageMessage.value = ''
+	loginSlowWarning.value = false
+	loginDisabled.value = false
+	await cancel_login().catch(() => false)
+}
+
 async function login() {
+	if (loginDisabled.value) return
+	const session = ++loginSessionId
 	loginDisabled.value = true
+	loginStageMessage.value = 'Opening Microsoft sign-in...'
+	loginSlowWarning.value = false
+	clearLoginSlowTimer()
+	loginSlowTimer = setTimeout(() => {
+		if (loginSessionId === session && loginDisabled.value) {
+			loginSlowWarning.value = true
+		}
+	}, 10_000)
+
 	try {
-		const loggedIn = await login_flow().catch(handleSevereError)
+		const loggedIn = await login_flow().catch((err) => {
+			if (err?.code === 'minecraft_auth_cancelled') {
+				return null
+			}
+			handleSevereError(err)
+			return null
+		})
 		if (loggedIn) {
 			await setAccount(loggedIn)
+			trackEvent('AccountLogIn')
 		}
-		trackEvent('AccountLogIn')
 	} finally {
-		loginDisabled.value = false
+		if (loginSessionId === session) {
+			clearLoginSlowTimer()
+			loginDisabled.value = false
+			loginStageMessage.value = ''
+			loginSlowWarning.value = false
+		}
 	}
 }
 
@@ -178,6 +242,15 @@ export function useMinecraftAccounts(customEvents?: AppEvents | null) {
 		initialized = true
 		void refreshValues()
 
+		void listen<{ stage?: string; message?: string }>('solara-auth-status', (event) => {
+			if (!loginDisabled.value) return
+			if (event.payload?.message) {
+				loginStageMessage.value = event.payload.message
+			}
+		}).catch(() => {
+			// Non-Tauri browser preview context
+		})
+
 		const events = customEvents ?? injectAppEvents(null)
 		if (events) {
 			events.on('process', async (e) => {
@@ -194,6 +267,8 @@ export function useMinecraftAccounts(customEvents?: AppEvents | null) {
 		selectedAccount,
 		username,
 		loginDisabled,
+		loginStageMessage,
+		loginSlowWarning,
 		equippedSkin,
 		equippedSkinTexture,
 		equippedCapeTexture,
@@ -205,6 +280,7 @@ export function useMinecraftAccounts(customEvents?: AppEvents | null) {
 		setLoginDisabled,
 		setAccount,
 		login,
+		cancelLogin,
 		logout,
 	}
 }
