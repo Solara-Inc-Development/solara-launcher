@@ -1071,6 +1071,12 @@ async fn fetch_advanced_with_target(
                     }
 
                     if attempt <= FETCH_ATTEMPTS {
+                        crate::install::control::download_step(
+                            tokio::time::sleep(Duration::from_millis(
+                                500 * attempt as u64,
+                            )),
+                        )
+                        .await?;
                         continue;
                     }
                 }
@@ -1139,12 +1145,24 @@ async fn fetch_advanced_with_target(
 
                     return Ok(bytes);
                 } else if attempt <= FETCH_ATTEMPTS {
+                    crate::install::control::download_step(
+                        tokio::time::sleep(Duration::from_millis(
+                            500 * attempt as u64,
+                        )),
+                    )
+                    .await?;
                     continue;
                 } else {
                     bytes?;
                 }
             }
-            Err(_) if attempt <= FETCH_ATTEMPTS => continue,
+            Err(_) if attempt <= FETCH_ATTEMPTS => {
+                crate::install::control::download_step(tokio::time::sleep(
+                    Duration::from_millis(500 * attempt as u64),
+                ))
+                .await?;
+                continue;
+            }
             Err(err) => {
                 return Err(err.into());
             }

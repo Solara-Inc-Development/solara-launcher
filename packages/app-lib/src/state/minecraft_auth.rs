@@ -1,5 +1,4 @@
 use crate::ErrorKind;
-use crate::util::fetch::INSECURE_REQWEST_CLIENT;
 use anyhow::Context;
 use base64::Engine;
 use base64::prelude::BASE64_URL_SAFE_NO_PAD;
@@ -26,9 +25,7 @@ use std::time::Instant;
 use std::{io, iter};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream};
-use tokio::runtime::{Handle, RuntimeFlavor};
-use tokio::sync::Mutex;
-use tokio::task;
+use tokio::sync::{Mutex, watch};
 use url::Url;
 use uuid::Uuid;
 
@@ -39,8 +36,52 @@ pub const MINECRAFT_SERVICES_USER_AGENT: &str =
     "Solara Launcher (https://app.solara-inc.in)";
 const MICROSOFT_OAUTH_SCOPE: &str = "XboxLive.signin offline_access";
 
+static AUTH_REQWEST_CLIENT: LazyLock<reqwest::Client> = LazyLock::new(|| {
+    reqwest::Client::builder()
+        .connect_timeout(std::time::Duration::from_secs(12))
+        .read_timeout(std::time::Duration::from_secs(15))
+        .timeout(std::time::Duration::from_secs(25))
+        .tcp_keepalive(Some(std::time::Duration::from_secs(10)))
+        .pool_idle_timeout(Some(std::time::Duration::from_secs(30)))
+        .user_agent(MINECRAFT_SERVICES_USER_AGENT)
+        .build()
+        .expect("auth HTTP client configuration should be valid")
+});
+
 static MEMORY_TOKEN_CACHE: LazyLock<DashMap<String, String>> =
     LazyLock::new(DashMap::new);
+
+static ACTIVE_LOGIN_CANCEL: Mutex<Option<watch::Sender<bool>>> =
+    Mutex::const_new(None);
+static REFRESH_LOCK: Mutex<()> = Mutex::const_new(());
+static REFRESH_NETWORK_BACKOFF: LazyLock<DashMap<Uuid, Instant>> =
+    LazyLock::new(DashMap::new);
+const REFRESH_NETWORK_BACKOFF_DURATION: std::time::Duration =
+    std::time::Duration::from_secs(30);
+const ONLINE_PROFILE_NETWORK_BACKOFF: std::time::Duration =
+    std::time::Duration::from_secs(20);
+
+/// Cancels any in-progress Microsoft loopback login immediately.
+pub async fn cancel_active_login() -> bool {
+    let mut guard = ACTIVE_LOGIN_CANCEL.lock().await;
+    if let Some(tx) = guard.take() {
+        let _ = tx.send(true);
+        true
+    } else {
+        false
+    }
+}
+
+async fn wait_for_cancel(cancel_rx: &mut watch::Receiver<bool>) {
+    if *cancel_rx.borrow() {
+        return;
+    }
+    while cancel_rx.changed().await.is_ok() {
+        if *cancel_rx.borrow() {
+            return;
+        }
+    }
+}
 
 pub fn solara_microsoft_client_id() -> String {
     if let Ok(val) = std::env::var("SOLARA_MICROSOFT_CLIENT_ID") {
@@ -147,6 +188,10 @@ pub enum MinecraftAuthenticationError {
     NoUserHash,
     #[error("Microsoft sign-in failed: {0}")]
     OAuthLoopback(String),
+    #[error("Microsoft sign-in timed out: {0}")]
+    OAuthTimeout(String),
+    #[error("Microsoft sign-in was cancelled")]
+    OAuthCancelled,
 }
 
 #[derive(Deserialize)]
@@ -183,7 +228,16 @@ impl MinecraftAuthenticationError {
             } if status_code.is_server_error() => {
                 "minecraft_auth_service_unavailable"
             }
-            Self::Request { source, .. } if source.is_request() => {
+            Self::OAuthCancelled => "minecraft_auth_cancelled",
+            Self::OAuthTimeout(_) => "minecraft_auth_timeout",
+            Self::Request { source, .. } if source.is_timeout() => {
+                "minecraft_auth_timeout"
+            }
+            Self::Request { source, .. }
+                if source.is_connect()
+                    || source.is_request()
+                    || source.is_body() =>
+            {
                 let connection_refused = iter::successors(
                     Some(source as &(dyn Error + 'static)),
                     |&error| error.source(),
@@ -312,7 +366,7 @@ pub async fn login_finish(
         flow.redirect_uri.as_str()
     };
     let oauth_token = oauth_token(code, &flow.verifier, redirect_uri).await?;
-    complete_login_from_oauth(oauth_token, exec).await
+    complete_login_from_oauth(oauth_token, exec, &mut |_, _| {}).await
 }
 
 /// Performs Solara's loopback PKCE Microsoft OAuth 2.0 login flow (`127.0.0.1:0` + `[::1]:port`),
@@ -324,45 +378,115 @@ pub async fn login_with_loopback<F>(
 where
     F: FnOnce(&str),
 {
-    let listener_v4 = TcpListener::bind("127.0.0.1:0")
-        .await
-        .map_err(|e| MinecraftAuthenticationError::OAuthLoopback(e.to_string()))?;
-    let port = listener_v4
-        .local_addr()
-        .map_err(|e| MinecraftAuthenticationError::OAuthLoopback(e.to_string()))?
-        .port();
-    let listener_v6 = TcpListener::bind(format!("[::1]:{port}")).await.ok();
-    let redirect_uri = format!("http://localhost:{port}/callback");
-    let (verifier, challenge, state) = generate_pkce_pair();
-    let client_id = solara_microsoft_client_id();
-    let authorize_url =
-        build_authorize_url(&client_id, &redirect_uri, &state, &challenge)?;
-
-    open_url(&authorize_url);
-
-    let code = tokio::time::timeout(
-        std::time::Duration::from_secs(180),
-        wait_for_loopback_code(listener_v4, listener_v6, &state),
-    )
-    .await
-    .map_err(|_| {
-        MinecraftAuthenticationError::OAuthLoopback(
-            "Timed out waiting for Microsoft sign-in in your browser".into(),
-        )
-    })??;
-
-    let oauth_token = oauth_token(&code, &verifier, &redirect_uri).await?;
-    complete_login_from_oauth(oauth_token, exec).await
+    login_with_loopback_progress(open_url, |_, _| {}, exec).await
 }
 
-async fn complete_login_from_oauth(
+/// Same as [`login_with_loopback`], with live stage progress reporting and instant cancellation via [`cancel_active_login`].
+pub async fn login_with_loopback_progress<F, P>(
+    open_url: F,
+    mut on_stage: P,
+    exec: impl sqlx::Executor<'_, Database = sqlx::Sqlite> + Copy,
+) -> crate::Result<Credentials>
+where
+    F: FnOnce(&str),
+    P: FnMut(&'static str, &'static str),
+{
+    let (cancel_tx, mut cancel_rx) = watch::channel(false);
+    {
+        let mut guard = ACTIVE_LOGIN_CANCEL.lock().await;
+        if let Some(prev) = guard.replace(cancel_tx.clone()) {
+            let _ = prev.send(true);
+        }
+    }
+
+    let result = async {
+        on_stage("opening_browser", "Opening Microsoft sign-in in your browser...");
+
+        let listener_v4 = TcpListener::bind("127.0.0.1:0")
+            .await
+            .map_err(|e| MinecraftAuthenticationError::OAuthLoopback(e.to_string()))?;
+        let port = listener_v4
+            .local_addr()
+            .map_err(|e| MinecraftAuthenticationError::OAuthLoopback(e.to_string()))?
+            .port();
+        let listener_v6 = TcpListener::bind(format!("[::1]:{port}")).await.ok();
+        let redirect_uri = format!("http://localhost:{port}/callback");
+        let (verifier, challenge, state) = generate_pkce_pair();
+        let client_id = solara_microsoft_client_id();
+        let authorize_url =
+            build_authorize_url(&client_id, &redirect_uri, &state, &challenge)?;
+
+        open_url(&authorize_url);
+        on_stage("waiting_browser", "Waiting for Microsoft sign-in in your browser...");
+
+        let code = tokio::select! {
+            biased;
+            _ = wait_for_cancel(&mut cancel_rx) => {
+                return Err(MinecraftAuthenticationError::OAuthCancelled.into());
+            }
+            res = tokio::time::timeout(
+                std::time::Duration::from_secs(180),
+                wait_for_loopback_code(listener_v4, listener_v6, &state),
+            ) => {
+                res.map_err(|_| {
+                    MinecraftAuthenticationError::OAuthTimeout(
+                        "Timed out waiting for Microsoft sign-in in your browser. Please try again.".into(),
+                    )
+                })??
+            }
+        };
+
+        on_stage("exchanging_token", "Signing in with Microsoft...");
+        let oauth_token = tokio::select! {
+            biased;
+            _ = wait_for_cancel(&mut cancel_rx) => {
+                return Err(MinecraftAuthenticationError::OAuthCancelled.into());
+            }
+            res = oauth_token(&code, &verifier, &redirect_uri) => res?,
+        };
+
+        tokio::select! {
+            biased;
+            _ = wait_for_cancel(&mut cancel_rx) => {
+                Err(MinecraftAuthenticationError::OAuthCancelled.into())
+            }
+            res = complete_login_from_oauth(oauth_token, exec, &mut on_stage) => res,
+        }
+    }
+    .await;
+
+    {
+        let mut guard = ACTIVE_LOGIN_CANCEL.lock().await;
+        if guard.as_ref().is_some_and(|tx| tx.same_channel(&cancel_tx)) {
+            guard.take();
+        }
+    }
+
+    if result.is_ok() {
+        on_stage("completed", "Signed in to Minecraft!");
+    }
+
+    result
+}
+
+async fn complete_login_from_oauth<P>(
     oauth_token: RequestWithDate<OAuthToken>,
     exec: impl sqlx::Executor<'_, Database = sqlx::Sqlite> + Copy,
-) -> crate::Result<Credentials> {
+    on_stage: &mut P,
+) -> crate::Result<Credentials>
+where
+    P: FnMut(&'static str, &'static str),
+{
+    on_stage("xbox_auth", "Connecting to Xbox Live...");
     let xbl = xbox_user_authenticate(&oauth_token.value.access_token).await?;
+
+    on_stage("xsts_auth", "Authorizing Xbox session...");
     let xsts = xsts_authorize(&xbl.token).await?;
+
+    on_stage("minecraft_auth", "Signing in to Minecraft services...");
     let minecraft_token = minecraft_token(xsts).await?;
 
+    on_stage("checking_entitlements", "Verifying Minecraft ownership...");
     minecraft_entitlements(&minecraft_token.access_token).await?;
 
     let refresh_token = oauth_token
@@ -380,10 +504,30 @@ async fn complete_login_from_oauth(
         active: true,
     };
 
-    let online_profile = credentials
-        .online_profile()
-        .await
-        .ok_or(ErrorKind::NoMinecraftProfile)?;
+    on_stage("fetching_profile", "Loading your Minecraft profile...");
+    let online_profile = match minecraft_profile(&credentials.access_token).await {
+        Ok(profile) => Arc::new(profile),
+        Err(MinecraftAuthenticationError::DeserializeResponse {
+            status_code: StatusCode::NOT_FOUND,
+            ..
+        }) => {
+            return Err(ErrorKind::NoMinecraftProfile.into());
+        }
+        Err(err) => {
+            return Err(err.into());
+        }
+    };
+
+    {
+        let mut profile_cache = PROFILE_CACHE.lock().await;
+        profile_cache.insert(
+            online_profile.id,
+            ProfileCacheEntry::Hit(Arc::clone(&online_profile)),
+        );
+    }
+
+    REFRESH_NETWORK_BACKOFF.remove(&online_profile.id);
+
     credentials.offline_profile = MinecraftProfile {
         id: online_profile.id,
         name: online_profile.name.clone(),
@@ -406,19 +550,31 @@ async fn wait_for_loopback_code(
             .map_err(|e| {
                 MinecraftAuthenticationError::OAuthLoopback(e.to_string())
             })?;
-        let mut buf = vec![0u8; 8192];
-        let read = tokio::time::timeout(
-            std::time::Duration::from_secs(5),
-            stream.read(&mut buf),
-        )
-        .await;
-        let Ok(Ok(n)) = read else {
-            continue;
-        };
-        if n == 0 {
+        let mut buf = Vec::with_capacity(2048);
+        let mut chunk = [0u8; 2048];
+        let deadline = Instant::now() + std::time::Duration::from_secs(5);
+        loop {
+            let remaining = deadline.saturating_duration_since(Instant::now());
+            if remaining.is_zero() || buf.len() >= 8192 {
+                break;
+            }
+            match tokio::time::timeout(remaining, stream.read(&mut chunk)).await {
+                Ok(Ok(0)) => break,
+                Ok(Ok(n)) => {
+                    buf.extend_from_slice(&chunk[..n]);
+                    if buf.windows(4).any(|w| w == b"\r\n\r\n")
+                        || buf.windows(2).any(|w| w == b"\n\n")
+                    {
+                        break;
+                    }
+                }
+                _ => break,
+            }
+        }
+        if buf.is_empty() {
             continue;
         }
-        let req = String::from_utf8_lossy(&buf[..n]);
+        let req = String::from_utf8_lossy(&buf);
         let Some(first_line) = req.lines().next() else {
             continue;
         };
@@ -593,6 +749,10 @@ pub(super) enum ProfileCacheEntry {
         likely_expired_token: String,
         last_attempt: Instant,
     },
+    NetworkErrorBackoff {
+        stale_profile: Option<Arc<MinecraftProfile>>,
+        last_attempt: Instant,
+    },
 }
 
 pub(super) static PROFILE_CACHE: Mutex<
@@ -755,6 +915,26 @@ impl Credentials {
                     ProfileCacheEntry::AuthErrorBackoff { .. } => {
                         return None;
                     }
+                    ProfileCacheEntry::NetworkErrorBackoff {
+                        stale_profile,
+                        last_attempt,
+                    } => {
+                        let expired = Instant::now()
+                            .saturating_duration_since(*last_attempt)
+                            > ONLINE_PROFILE_NETWORK_BACKOFF;
+                        if expired
+                            || matches!(
+                                cache_intent,
+                                OnlineProfileCacheIntent::RefreshFromMojang
+                            )
+                        {
+                            let saved = stale_profile.clone();
+                            remove_cached_entry = true;
+                            saved
+                        } else {
+                            return stale_profile.clone();
+                        }
+                    }
                 }
             } else {
                 None
@@ -808,7 +988,20 @@ impl Credentials {
                     self.offline_profile.id
                 );
 
-                if cache_intent.can_use_stale_on_fetch_error() {
+                {
+                    let mut profile_cache = PROFILE_CACHE.lock().await;
+                    profile_cache.insert(
+                        self.offline_profile.id,
+                        ProfileCacheEntry::NetworkErrorBackoff {
+                            stale_profile: stale_profile.clone(),
+                            last_attempt: Instant::now(),
+                        },
+                    );
+                }
+
+                if cache_intent.can_use_stale_on_fetch_error()
+                    || stale_profile.is_some()
+                {
                     stale_profile
                 } else {
                     None
@@ -834,10 +1027,39 @@ impl Credentials {
         let credentials = Self::get_active(exec).await?;
 
         if let Some(mut creds) = credentials {
+            if !creds.access_token.is_empty()
+                && creds.expires > Utc::now() + Duration::minutes(5)
+            {
+                return Ok(Some(creds));
+            }
+
+            let user_id = creds.offline_profile.id;
+            if let Some(last_fail) = REFRESH_NETWORK_BACKOFF.get(&user_id)
+                && Instant::now().saturating_duration_since(*last_fail)
+                    < REFRESH_NETWORK_BACKOFF_DURATION
+            {
+                return Ok(Some(creds));
+            }
+
+            let _refresh_guard = REFRESH_LOCK.lock().await;
+            // Re-read after acquiring the refresh lock in case a concurrent caller already refreshed.
+            if let Some(fresh_creds) = Self::get_active(exec).await? {
+                creds = fresh_creds;
+                if !creds.access_token.is_empty()
+                    && creds.expires > Utc::now() + Duration::minutes(5)
+                {
+                    REFRESH_NETWORK_BACKOFF.remove(&user_id);
+                    return Ok(Some(creds));
+                }
+            }
+
             let res = creds.refresh(exec).await;
 
             match res {
-                Ok(_) => Ok(Some(creds)),
+                Ok(_) => {
+                    REFRESH_NETWORK_BACKOFF.remove(&user_id);
+                    Ok(Some(creds))
+                }
                 Err(err) => {
                     let auth_error =
                         err.downcast_ref::<MinecraftAuthenticationError>();
@@ -846,13 +1068,18 @@ impl Credentials {
                         source,
                         ..
                     }) = auth_error
-                        && (source.is_connect() || source.is_timeout())
+                        && (source.is_connect()
+                            || source.is_timeout()
+                            || source.is_request()
+                            || source.is_body())
                     {
+                        REFRESH_NETWORK_BACKOFF.insert(user_id, Instant::now());
                         return Ok(Some(creds));
                     }
 
                     if auth_error.is_some_and(|error| error.is_invalid_grant())
                     {
+                        REFRESH_NETWORK_BACKOFF.remove(&user_id);
                         Self::remove(creds.offline_profile.id, exec).await?;
 
                         if let Some((_, mut user)) =
@@ -867,6 +1094,7 @@ impl Credentials {
 
                     // If offline or refresh token not yet populated in test/offline mode, return existing profile
                     if !creds.offline_profile.name.is_empty() {
+                        REFRESH_NETWORK_BACKOFF.insert(user_id, Instant::now());
                         return Ok(Some(creds));
                     }
 
@@ -909,7 +1137,6 @@ impl Credentials {
                     active: x.active == 1,
                 };
                 credentials.hydrate_tokens_from_keyring();
-                credentials.refresh(exec).await.ok();
                 Some(credentials)
             }
             None => None,
@@ -946,7 +1173,6 @@ impl Credentials {
 
             async move {
                 credentials.hydrate_tokens_from_keyring();
-                credentials.refresh(exec).await.ok();
                 acc.insert(uuid, credentials);
 
                 Ok(acc)
@@ -1044,26 +1270,23 @@ impl Serialize for Credentials {
         &self,
         serializer: S,
     ) -> Result<S::Ok, S::Error> {
-        let profile = match Handle::try_current().ok() {
-            Some(runtime)
-                if runtime.runtime_flavor() == RuntimeFlavor::MultiThread =>
-            {
-                task::block_in_place(|| {
-                    runtime.block_on(self.maybe_online_profile())
-                })
+        // Never block IPC serialization on live network calls; use cached online profile if
+        // immediately available, otherwise serialize the stored offline profile cleanly.
+        let cached_profile = PROFILE_CACHE.try_lock().ok().and_then(|cache| {
+            match cache.get(&self.offline_profile.id) {
+                Some(ProfileCacheEntry::Hit(profile)) => {
+                    Some(Arc::clone(profile))
+                }
+                Some(ProfileCacheEntry::NetworkErrorBackoff {
+                    stale_profile: Some(profile),
+                    ..
+                }) => Some(Arc::clone(profile)),
+                _ => None,
             }
-            Some(_) => MaybeOnlineMinecraftProfile::Offline(&self.offline_profile),
-            None => tokio::runtime::Builder::new_current_thread()
-                .enable_all()
-                .build()
-                .map_or_else(
-                    |_| {
-                        MaybeOnlineMinecraftProfile::Offline(
-                            &self.offline_profile,
-                        )
-                    },
-                    |runtime| runtime.block_on(self.maybe_online_profile()),
-                ),
+        });
+        let profile = match cached_profile {
+            Some(online) => MaybeOnlineMinecraftProfile::Online(online),
+            None => MaybeOnlineMinecraftProfile::Offline(&self.offline_profile),
         };
 
         // Never serialize plaintext tokens over IPC to the frontend.
@@ -1106,27 +1329,18 @@ async fn oauth_token(
     query.insert("redirect_uri", redirect_uri);
     query.insert("scope", MICROSOFT_OAUTH_SCOPE);
 
-    let res = auth_retry(|| {
-        INSECURE_REQWEST_CLIENT
-            .post("https://login.microsoftonline.com/consumers/oauth2/v2.0/token")
-            .header("Accept", "application/json")
-            .form(&query)
-            .send()
-    })
-    .await
-    .map_err(|source| MinecraftAuthenticationError::Request {
-        source,
-        step: MinecraftAuthStep::GetOAuthToken,
-    })?;
+    let (status, headers, text) =
+        send_auth_text(MinecraftAuthStep::GetOAuthToken, false, || {
+            AUTH_REQWEST_CLIENT
+                .post("https://login.microsoftonline.com/consumers/oauth2/v2.0/token")
+                .header("Accept", "application/json")
+                .timeout(std::time::Duration::from_secs(30))
+                .form(&query)
+                .send()
+        })
+        .await?;
 
-    let status = res.status();
-    let current_date = get_date_header(res.headers());
-    let text = res.text().await.map_err(|source| {
-        MinecraftAuthenticationError::Request {
-            source,
-            step: MinecraftAuthStep::GetOAuthToken,
-        }
-    })?;
+    let current_date = get_date_header(&headers);
 
     let body = serde_json::from_str(&text).map_err(|source| {
         MinecraftAuthenticationError::DeserializeResponse {
@@ -1154,27 +1368,17 @@ async fn oauth_refresh(
     query.insert("grant_type", "refresh_token");
     query.insert("scope", MICROSOFT_OAUTH_SCOPE);
 
-    let res = auth_retry(|| {
-        INSECURE_REQWEST_CLIENT
-            .post("https://login.microsoftonline.com/consumers/oauth2/v2.0/token")
-            .header("Accept", "application/json")
-            .form(&query)
-            .send()
-    })
-    .await
-    .map_err(|source| MinecraftAuthenticationError::Request {
-        source,
-        step: MinecraftAuthStep::RefreshOAuthToken,
-    })?;
+    let (status, headers, text) =
+        send_auth_text(MinecraftAuthStep::RefreshOAuthToken, true, || {
+            AUTH_REQWEST_CLIENT
+                .post("https://login.microsoftonline.com/consumers/oauth2/v2.0/token")
+                .header("Accept", "application/json")
+                .form(&query)
+                .send()
+        })
+        .await?;
 
-    let status = res.status();
-    let current_date = get_date_header(res.headers());
-    let text = res.text().await.map_err(|source| {
-        MinecraftAuthenticationError::Request {
-            source,
-            step: MinecraftAuthStep::RefreshOAuthToken,
-        }
-    })?;
+    let current_date = get_date_header(&headers);
 
     let body = serde_json::from_str(&text).map_err(|source| {
         MinecraftAuthenticationError::DeserializeResponse {
@@ -1202,34 +1406,23 @@ struct XboxAuthResponse {
 async fn xbox_user_authenticate(
     ms_access_token: &str,
 ) -> Result<XboxAuthResponse, MinecraftAuthenticationError> {
-    let res = auth_retry(|| {
-        INSECURE_REQWEST_CLIENT
-            .post("https://user.auth.xboxlive.com/user/authenticate")
-            .header("Accept", "application/json")
-            .json(&json!({
-                "Properties": {
-                    "AuthMethod": "RPS",
-                    "SiteName": "user.auth.xboxlive.com",
-                    "RpsTicket": format!("d={ms_access_token}"),
-                },
-                "RelyingParty": "http://auth.xboxlive.com",
-                "TokenType": "JWT",
-            }))
-            .send()
-    })
-    .await
-    .map_err(|source| MinecraftAuthenticationError::Request {
-        source,
-        step: MinecraftAuthStep::SisuAuthorize,
-    })?;
-
-    let status = res.status();
-    let text = res.text().await.map_err(|source| {
-        MinecraftAuthenticationError::Request {
-            source,
-            step: MinecraftAuthStep::SisuAuthorize,
-        }
-    })?;
+    let (status, _headers, text) =
+        send_auth_text(MinecraftAuthStep::SisuAuthorize, true, || {
+            AUTH_REQWEST_CLIENT
+                .post("https://user.auth.xboxlive.com/user/authenticate")
+                .header("Accept", "application/json")
+                .json(&json!({
+                    "Properties": {
+                        "AuthMethod": "RPS",
+                        "SiteName": "user.auth.xboxlive.com",
+                        "RpsTicket": format!("d={ms_access_token}"),
+                    },
+                    "RelyingParty": "http://auth.xboxlive.com",
+                    "TokenType": "JWT",
+                }))
+                .send()
+        })
+        .await?;
 
     serde_json::from_str(&text).map_err(|source| {
         MinecraftAuthenticationError::DeserializeResponse {
@@ -1245,33 +1438,22 @@ async fn xbox_user_authenticate(
 async fn xsts_authorize(
     xbl_token: &str,
 ) -> Result<XboxAuthResponse, MinecraftAuthenticationError> {
-    let res = auth_retry(|| {
-        INSECURE_REQWEST_CLIENT
-            .post("https://xsts.auth.xboxlive.com/xsts/authorize")
-            .header("Accept", "application/json")
-            .json(&json!({
-                "Properties": {
-                    "SandboxId": "RETAIL",
-                    "UserTokens": [xbl_token],
-                },
-                "RelyingParty": "rp://api.minecraftservices.com/",
-                "TokenType": "JWT",
-            }))
-            .send()
-    })
-    .await
-    .map_err(|source| MinecraftAuthenticationError::Request {
-        source,
-        step: MinecraftAuthStep::XstsAuthorize,
-    })?;
-
-    let status = res.status();
-    let text = res.text().await.map_err(|source| {
-        MinecraftAuthenticationError::Request {
-            source,
-            step: MinecraftAuthStep::XstsAuthorize,
-        }
-    })?;
+    let (status, _headers, text) =
+        send_auth_text(MinecraftAuthStep::XstsAuthorize, true, || {
+            AUTH_REQWEST_CLIENT
+                .post("https://xsts.auth.xboxlive.com/xsts/authorize")
+                .header("Accept", "application/json")
+                .json(&json!({
+                    "Properties": {
+                        "SandboxId": "RETAIL",
+                        "UserTokens": [xbl_token],
+                    },
+                    "RelyingParty": "rp://api.minecraftservices.com/",
+                    "TokenType": "JWT",
+                }))
+                .send()
+        })
+        .await?;
 
     serde_json::from_str(&text).map_err(|source| {
         MinecraftAuthenticationError::DeserializeResponse {
@@ -1302,31 +1484,20 @@ async fn minecraft_token(
 
     let token = token.token;
 
-    let res = auth_retry(|| {
-        INSECURE_REQWEST_CLIENT
-            .post(
-                "https://api.minecraftservices.com/authentication/login_with_xbox",
-            )
-            .header("Accept", "application/json")
-            .header("User-Agent", MINECRAFT_SERVICES_USER_AGENT)
-            .json(&json!({
-                "identityToken": format!("XBL3.0 x={uhs};{token}"),
-            }))
-            .send()
-    })
-    .await
-    .map_err(|source| MinecraftAuthenticationError::Request {
-        source,
-        step: MinecraftAuthStep::MinecraftToken,
-    })?;
-
-    let status = res.status();
-    let text = res.text().await.map_err(|source| {
-        MinecraftAuthenticationError::Request {
-            source,
-            step: MinecraftAuthStep::MinecraftToken,
-        }
-    })?;
+    let (status, _headers, text) =
+        send_auth_text(MinecraftAuthStep::MinecraftToken, true, || {
+            AUTH_REQWEST_CLIENT
+                .post(
+                    "https://api.minecraftservices.com/authentication/login_with_xbox",
+                )
+                .header("Accept", "application/json")
+                .header("User-Agent", MINECRAFT_SERVICES_USER_AGENT)
+                .json(&json!({
+                    "identityToken": format!("XBL3.0 x={uhs};{token}"),
+                }))
+                .send()
+        })
+        .await?;
 
     serde_json::from_str(&text).map_err(|source| {
         MinecraftAuthenticationError::DeserializeResponse {
@@ -1462,28 +1633,17 @@ impl Deref for MaybeOnlineMinecraftProfile<'_> {
 async fn minecraft_profile(
     token: &str,
 ) -> Result<MinecraftProfile, MinecraftAuthenticationError> {
-    let res = auth_retry(|| {
-        INSECURE_REQWEST_CLIENT
-            .get("https://api.minecraftservices.com/minecraft/profile")
-            .header("Accept", "application/json")
-            .header("User-Agent", MINECRAFT_SERVICES_USER_AGENT)
-            .bearer_auth(token)
-            .timeout(std::time::Duration::from_secs(10))
-            .send()
-    })
-    .await
-    .map_err(|source| MinecraftAuthenticationError::Request {
-        source,
-        step: MinecraftAuthStep::MinecraftProfile,
-    })?;
-
-    let status = res.status();
-    let text = res.text().await.map_err(|source| {
-        MinecraftAuthenticationError::Request {
-            source,
-            step: MinecraftAuthStep::MinecraftProfile,
-        }
-    })?;
+    let (status, _headers, text) =
+        send_auth_text(MinecraftAuthStep::MinecraftProfile, true, || {
+            AUTH_REQWEST_CLIENT
+                .get("https://api.minecraftservices.com/minecraft/profile")
+                .header("Accept", "application/json")
+                .header("User-Agent", MINECRAFT_SERVICES_USER_AGENT)
+                .bearer_auth(token)
+                .timeout(std::time::Duration::from_secs(15))
+                .send()
+        })
+        .await?;
 
     let mut profile =
         serde_json::from_str::<MinecraftProfile>(&text).map_err(|source| {
@@ -1512,27 +1672,16 @@ struct MinecraftEntitlements {}
 async fn minecraft_entitlements(
     token: &str,
 ) -> Result<MinecraftEntitlements, MinecraftAuthenticationError> {
-    let res = auth_retry(|| {
-        INSECURE_REQWEST_CLIENT
-            .get("https://api.minecraftservices.com/entitlements/mcstore")
-            .header("Accept", "application/json")
-            .header("User-Agent", MINECRAFT_SERVICES_USER_AGENT)
-            .bearer_auth(token)
-            .send()
-    })
-    .await
-    .map_err(|source| MinecraftAuthenticationError::Request {
-        source,
-        step: MinecraftAuthStep::MinecraftEntitlements,
-    })?;
-
-    let status = res.status();
-    let text = res.text().await.map_err(|source| {
-        MinecraftAuthenticationError::Request {
-            source,
-            step: MinecraftAuthStep::MinecraftEntitlements,
-        }
-    })?;
+    let (status, _headers, text) =
+        send_auth_text(MinecraftAuthStep::MinecraftEntitlements, true, || {
+            AUTH_REQWEST_CLIENT
+                .get("https://api.minecraftservices.com/entitlements/mcstore")
+                .header("Accept", "application/json")
+                .header("User-Agent", MINECRAFT_SERVICES_USER_AGENT)
+                .bearer_auth(token)
+                .send()
+        })
+        .await?;
 
     serde_json::from_str(&text).map_err(|source| {
         MinecraftAuthenticationError::DeserializeResponse {
@@ -1544,40 +1693,128 @@ async fn minecraft_entitlements(
     })
 }
 
+fn is_retryable_auth_status(status: StatusCode) -> bool {
+    matches!(
+        status,
+        StatusCode::REQUEST_TIMEOUT
+            | StatusCode::TOO_MANY_REQUESTS
+            | StatusCode::INTERNAL_SERVER_ERROR
+            | StatusCode::BAD_GATEWAY
+            | StatusCode::SERVICE_UNAVAILABLE
+            | StatusCode::GATEWAY_TIMEOUT
+    )
+}
+
 #[tracing::instrument(skip(reqwest_request))]
-async fn auth_retry<F>(
+async fn send_auth_text<F>(
+    step: MinecraftAuthStep,
+    allow_retry_on_timeout: bool,
     reqwest_request: impl Fn() -> F,
-) -> Result<reqwest::Response, reqwest::Error>
+) -> Result<(StatusCode, HeaderMap, String), MinecraftAuthenticationError>
 where
     F: Future<Output = Result<Response, reqwest::Error>>,
 {
-    const RETRY_COUNT: usize = 5;
-    const RETRY_WAIT: std::time::Duration =
-        std::time::Duration::from_millis(250);
+    const MAX_ATTEMPTS: usize = 3;
+    const BACKOFF_MS: [u64; 2] = [600, 1500];
 
-    let mut resp = reqwest_request().await;
-    for i in 0..RETRY_COUNT {
-        match &resp {
-            Ok(_) => {
-                break;
-            }
-            Err(err) => {
-                if err.is_connect() || err.is_timeout() {
-                    if i < RETRY_COUNT - 1 {
-                        tracing::debug!(
-                            "Request failed with connect error, retrying...",
-                        );
-                        tokio::time::sleep(RETRY_WAIT).await;
-                        resp = reqwest_request().await;
-                    } else {
-                        break;
+    let mut attempt = 0;
+    loop {
+        match reqwest_request().await {
+            Ok(res) => {
+                let status = res.status();
+                let headers = res.headers().clone();
+
+                // Retry transient gateway/rate-limit statuses on weak/congested networks.
+                let retryable_status = if allow_retry_on_timeout {
+                    is_retryable_auth_status(status)
+                } else {
+                    matches!(
+                        status,
+                        StatusCode::BAD_GATEWAY
+                            | StatusCode::SERVICE_UNAVAILABLE
+                            | StatusCode::GATEWAY_TIMEOUT
+                    )
+                };
+
+                if retryable_status && attempt + 1 < MAX_ATTEMPTS {
+                    let wait_ms = headers
+                        .get(reqwest::header::RETRY_AFTER)
+                        .and_then(|v| v.to_str().ok())
+                        .and_then(|v| v.parse::<u64>().ok())
+                        .map(|secs| secs.min(4) * 1000)
+                        .unwrap_or(BACKOFF_MS[attempt]);
+                    tracing::debug!(
+                        ?step,
+                        %status,
+                        attempt = attempt + 1,
+                        wait_ms,
+                        "Auth request returned transient status, retrying"
+                    );
+                    tokio::time::sleep(std::time::Duration::from_millis(
+                        wait_ms,
+                    ))
+                    .await;
+                    attempt += 1;
+                    continue;
+                }
+
+                match res.text().await {
+                    Ok(text) => return Ok((status, headers, text)),
+                    Err(err) => {
+                        let should_retry = allow_retry_on_timeout
+                            && (err.is_timeout()
+                                || err.is_body()
+                                || err.is_request());
+                        if should_retry && attempt + 1 < MAX_ATTEMPTS {
+                            let wait_ms = BACKOFF_MS[attempt];
+                            tracing::debug!(
+                                ?step,
+                                attempt = attempt + 1,
+                                wait_ms,
+                                "Auth response body read failed on weak network, retrying: {err}"
+                            );
+                            tokio::time::sleep(
+                                std::time::Duration::from_millis(wait_ms),
+                            )
+                            .await;
+                            attempt += 1;
+                            continue;
+                        }
+                        return Err(MinecraftAuthenticationError::Request {
+                            source: err,
+                            step,
+                        });
                     }
                 }
             }
+            Err(err) => {
+                let should_retry = err.is_connect()
+                    || (allow_retry_on_timeout
+                        && (err.is_timeout()
+                            || err.is_request()
+                            || err.is_body()));
+                if should_retry && attempt + 1 < MAX_ATTEMPTS {
+                    let wait_ms = BACKOFF_MS[attempt];
+                    tracing::debug!(
+                        ?step,
+                        attempt = attempt + 1,
+                        wait_ms,
+                        "Auth request transport failed, retrying: {err}"
+                    );
+                    tokio::time::sleep(std::time::Duration::from_millis(
+                        wait_ms,
+                    ))
+                    .await;
+                    attempt += 1;
+                    continue;
+                }
+                return Err(MinecraftAuthenticationError::Request {
+                    source: err,
+                    step,
+                });
+            }
         }
     }
-
-    resp
 }
 
 #[tracing::instrument]
@@ -2048,5 +2285,72 @@ mod tests {
         let migrated = all.get(&user_id).expect("migrated user");
         assert_eq!(migrated.offline_profile.name, "LegacySolaraUser");
         assert_eq!(migrated.refresh_token, "v0062-refresh-token");
+    }
+
+    #[test]
+    fn auth_error_codes_distinguish_timeout_and_cancellation() {
+        assert_eq!(
+            MinecraftAuthenticationError::OAuthCancelled.code(),
+            "minecraft_auth_cancelled"
+        );
+        assert_eq!(
+            MinecraftAuthenticationError::OAuthTimeout("slow".into()).code(),
+            "minecraft_auth_timeout"
+        );
+        assert!(is_retryable_auth_status(StatusCode::BAD_GATEWAY));
+        assert!(is_retryable_auth_status(StatusCode::SERVICE_UNAVAILABLE));
+        assert!(is_retryable_auth_status(StatusCode::GATEWAY_TIMEOUT));
+        assert!(is_retryable_auth_status(StatusCode::TOO_MANY_REQUESTS));
+        assert!(!is_retryable_auth_status(StatusCode::BAD_REQUEST));
+        assert!(!is_retryable_auth_status(StatusCode::UNAUTHORIZED));
+    }
+
+    #[tokio::test]
+    async fn loopback_login_can_be_cancelled_immediately() {
+        crate::install_crypto_provider();
+        let dir = tempfile::tempdir().unwrap();
+        let db_url = format!("sqlite://{}/app.db?mode=rwc", dir.path().display());
+        let pool = sqlx::SqlitePool::connect(&db_url).await.unwrap();
+
+        let (opened_tx, opened_rx) = tokio::sync::oneshot::channel::<String>();
+        let mut opened_tx = Some(opened_tx);
+
+        let login_task = tokio::spawn(async move {
+            login_with_loopback_progress(
+                move |url| {
+                    if let Some(tx) = opened_tx.take() {
+                        let _ = tx.send(url.to_string());
+                    }
+                },
+                |_, _| {},
+                &pool,
+            )
+            .await
+        });
+
+        let auth_url = tokio::time::timeout(
+            std::time::Duration::from_secs(5),
+            opened_rx,
+        )
+        .await
+        .expect("authorize url emitted")
+        .expect("url sent");
+        assert!(auth_url.contains("login.microsoftonline.com"));
+
+        assert!(cancel_active_login().await);
+
+        let err = tokio::time::timeout(
+            std::time::Duration::from_secs(3),
+            login_task,
+        )
+        .await
+        .expect("login cancelled promptly")
+        .expect("task joined")
+        .expect_err("cancelled login should error");
+
+        let auth_err = err
+            .downcast_ref::<MinecraftAuthenticationError>()
+            .expect("MinecraftAuthenticationError");
+        assert_eq!(auth_err.code(), "minecraft_auth_cancelled");
     }
 }

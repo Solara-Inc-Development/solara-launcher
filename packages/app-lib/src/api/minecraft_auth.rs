@@ -11,6 +11,7 @@ use crate::util::fetch::INSECURE_REQWEST_CLIENT;
 pub async fn check_reachable() -> crate::Result<()> {
     let resp = INSECURE_REQWEST_CLIENT
         .get("https://sessionserver.mojang.com/session/minecraft/hasJoined")
+        .timeout(std::time::Duration::from_secs(8))
         .send()
         .await?;
     if resp.status() == StatusCode::NO_CONTENT {
@@ -52,9 +53,24 @@ pub async fn login_loopback<F>(open_url: F) -> crate::Result<Credentials>
 where
     F: FnOnce(&str),
 {
+    login_loopback_with_progress(open_url, |_, _| {}).await
+}
+
+pub async fn login_loopback_with_progress<F, P>(
+    open_url: F,
+    on_stage: P,
+) -> crate::Result<Credentials>
+where
+    F: FnOnce(&str),
+    P: FnMut(&'static str, &'static str),
+{
     let state = State::get().await?;
-    let credentials =
-        crate::state::login_with_loopback(open_url, &state.pool).await?;
+    let credentials = crate::state::login_with_loopback_progress(
+        open_url,
+        on_stage,
+        &state.pool,
+    )
+    .await?;
 
     if let Err(error) =
         crate::onboarding_checklist::mark_logged_into_minecraft().await
@@ -67,10 +83,15 @@ where
     Ok(credentials)
 }
 
+pub async fn cancel_login() -> bool {
+    crate::state::cancel_active_login().await
+}
+
 #[tracing::instrument]
 pub async fn get_default_user() -> crate::Result<Option<uuid::Uuid>> {
     let state = State::get().await?;
-    let user = Credentials::get_default_credential(&state.pool).await?;
+    // Read active user directly from local DB without blocking on network token refresh.
+    let user = Credentials::get_active(&state.pool).await?;
     Ok(user.map(|user| user.offline_profile.id))
 }
 

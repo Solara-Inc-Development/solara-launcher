@@ -1,14 +1,22 @@
 use crate::api::Result;
+use serde::Serialize;
 use tauri::plugin::TauriPlugin;
-use tauri::Runtime;
+use tauri::{Emitter, Runtime};
 use tauri_plugin_opener::OpenerExt;
 use theseus::prelude::*;
+
+#[derive(Clone, Serialize)]
+struct AuthStatusEvent {
+    stage: &'static str,
+    message: &'static str,
+}
 
 pub fn init<R: Runtime>() -> TauriPlugin<R> {
     tauri::plugin::Builder::<R>::new("auth")
         .invoke_handler(tauri::generate_handler![
             check_reachable,
             login,
+            cancel_login,
             remove_user,
             get_default_user,
             set_default_user,
@@ -30,13 +38,27 @@ pub async fn login<R: Runtime>(
     app: tauri::AppHandle<R>,
 ) -> Result<Option<Credentials>> {
     Box::pin(async move {
-        let credentials = minecraft_auth::login_loopback(|url| {
-            let _ = app.opener().open_url(url, None::<&str>);
-        })
+        let open_handle = app.clone();
+        let status_handle = app.clone();
+        let credentials = minecraft_auth::login_loopback_with_progress(
+            |url| {
+                let _ = open_handle.opener().open_url(url, None::<&str>);
+            },
+            |stage, message| {
+                let _ = status_handle
+                    .emit("solara-auth-status", AuthStatusEvent { stage, message });
+            },
+        )
         .await?;
         Ok(Some(credentials))
     })
     .await
+}
+
+/// Cancel an in-progress Microsoft sign-in flow immediately.
+#[tauri::command]
+pub async fn cancel_login() -> Result<bool> {
+    Ok(minecraft_auth::cancel_login().await)
 }
 
 #[tauri::command]
