@@ -95,7 +95,7 @@ const messages = defineMessages({
 						:placeholder="formatMessage(messages.widthPlaceholder)"
 					/>
 				</div>
-				<div class="h-px bg-white/5" />
+				<div class="h-px bg-divider" />
 				<div class="flex items-center justify-between gap-4">
 					<div class="flex flex-col gap-1">
 						<h2 class="m-0 text-sm font-bold text-contrast">

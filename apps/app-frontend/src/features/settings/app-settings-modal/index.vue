@@ -26,6 +26,7 @@ import { getVersion } from '@tauri-apps/api/app'
 import { computed, ref } from 'vue'
 
 import { useAppSettings } from '@/composables/use-app-settings.ts'
+import { useTheme } from '@/composables/use-theme.ts'
 import AppearanceSettings from '@/features/settings/display/appearance-settings.vue'
 import FeatureFlagSettings from '@/features/settings/display/feature-flag-settings.vue'
 import JavaAndMemorySettings from '@/features/settings/instance-defaults/java-and-memory-settings/index.vue'
@@ -41,6 +42,7 @@ import { useUnsavedChangesHost } from '@/shared/unsaved-changes/use-unsaved-chan
 import { provideAppSettingsModal } from './context'
 
 const appSettings = useAppSettings()
+const appTheme = useTheme()
 
 const { formatMessage } = useVIntl()
 const { handleError } = injectNotificationManager()
@@ -77,7 +79,7 @@ const tabs = [
 			id: 'app.settings.tabs.theme',
 			defaultMessage: 'Theme & Presence',
 		}),
-		subtitle: 'Customize OLED appearance, Discord Rich Presence, and visual preferences.',
+		subtitle: 'Customize appearance, theme, Discord Rich Presence, and visual preferences.',
 		category: tabCategories.display,
 		icon: PaintbrushIcon,
 		content: AppearanceSettings,
@@ -370,7 +372,7 @@ const messages = defineMessages({
 								type="button"
 								:aria-label="formatMessage(messages.developerModeButtonLabel)"
 								:disabled="developerModeMutation.isPending.value"
-								class="p-1.5 rounded-lg bg-bg-raised border-0 cursor-pointer flex items-center justify-center transition-colors hover:bg-white/10"
+								class="p-1.5 rounded-lg bg-bg-raised border-0 cursor-pointer flex items-center justify-center transition-colors hover:bg-surface-4"
 								:class="appSettings.devMode ? 'text-brand' : 'text-secondary'"
 								@click="devModeCount"
 							>
@@ -380,7 +382,9 @@ const messages = defineMessages({
 								<p class="m-0 text-xs font-semibold text-contrast truncate">
 									{{ formatMessage(messages.appVersion, { version: appInfo.version }) }}
 								</p>
-								<p class="m-0 text-[10px] text-secondary/70">Pure OLED Edition</p>
+								<p class="m-0 text-[10px] text-secondary/70">
+									{{ appTheme.active === 'light' ? 'White Theme' : 'Pure OLED Edition' }}
+								</p>
 							</div>
 						</div>
 					</div>
@@ -441,20 +445,26 @@ const messages = defineMessages({
 	position: relative;
 	display: flex;
 	flex-direction: column;
-	background: #000000;
+	background: var(--color-bg);
 	border-radius: 20px;
 	overflow: hidden;
 	height: min(42rem, calc(100vh - 5rem));
 	box-shadow:
-		0 24px 70px rgba(0, 0, 0, 0.85),
-		0 0 0 1px rgba(255, 255, 255, 0.08);
+		0 24px 70px rgba(0, 0, 0, 0.78),
+		0 0 0 1px color-mix(in srgb, var(--surface-5) 65%, transparent);
+}
+
+:global(.light-mode) .solara-app-settings-shell {
+	box-shadow:
+		0 24px 64px rgba(15, 23, 42, 0.18),
+		0 0 0 1px var(--surface-5);
 }
 
 .solara-settings-accent-bar {
 	height: 2px;
 	width: 100%;
 	flex-shrink: 0;
-	background: linear-gradient(90deg, #3dd6f5 0%, #6ce4ff 52%, #f4c15d 100%);
+	background: linear-gradient(90deg, var(--color-brand) 0%, #6ce4ff 52%, #f4c15d 100%);
 	opacity: 0.9;
 }
 
@@ -468,8 +478,8 @@ const messages = defineMessages({
 .solara-app-settings-sidebar {
 	display: flex;
 	flex-direction: column;
-	background: #06080c;
-	border-right: 1px solid rgba(255, 255, 255, 0.06);
+	background: color-mix(in srgb, var(--surface-2) 92%, var(--color-bg));
+	border-right: 1px solid color-mix(in srgb, var(--surface-5) 55%, transparent);
 	padding: 1rem 0.85rem;
 	min-height: 0;
 }
@@ -480,8 +490,8 @@ const messages = defineMessages({
 	gap: 0.7rem;
 	padding: 0.65rem 0.75rem;
 	border-radius: 14px;
-	background: rgba(61, 214, 245, 0.07);
-	border: 1px solid rgba(61, 214, 245, 0.16);
+	background: color-mix(in srgb, var(--color-brand) 9%, var(--surface-3));
+	border: 1px solid color-mix(in srgb, var(--color-brand) 22%, transparent);
 	margin-bottom: 0.85rem;
 }
 
@@ -489,7 +499,7 @@ const messages = defineMessages({
 	width: 36px;
 	height: 36px;
 	border-radius: 11px;
-	background: rgba(61, 214, 245, 0.12);
+	background: color-mix(in srgb, var(--color-brand) 14%, transparent);
 	display: flex;
 	align-items: center;
 	justify-content: center;
@@ -525,13 +535,13 @@ const messages = defineMessages({
 		color 140ms ease;
 
 	&:hover {
-		background: rgba(255, 255, 255, 0.05);
+		background: color-mix(in srgb, var(--color-contrast) 6%, transparent);
 		color: var(--color-contrast);
 	}
 
 	&.is-active {
-		background: rgba(61, 214, 245, 0.13);
-		color: #7ee8ff;
+		background: color-mix(in srgb, var(--color-brand) 14%, transparent);
+		color: var(--color-brand);
 	}
 }
 
@@ -542,21 +552,21 @@ const messages = defineMessages({
 	bottom: 20%;
 	width: 3px;
 	border-radius: 999px;
-	background: #3dd6f5;
-	box-shadow: 0 0 10px rgba(61, 214, 245, 0.7);
+	background: var(--color-brand);
+	box-shadow: 0 0 10px color-mix(in srgb, var(--color-brand) 65%, transparent);
 }
 
 .solara-app-settings-footer {
 	margin-top: auto;
 	padding-top: 0.85rem;
-	border-top: 1px solid rgba(255, 255, 255, 0.06);
+	border-top: 1px solid color-mix(in srgb, var(--surface-5) 55%, transparent);
 }
 
 .solara-app-settings-stage {
 	display: flex;
 	flex-direction: column;
 	min-height: 0;
-	background: #000000;
+	background: var(--color-bg);
 	position: relative;
 }
 
@@ -566,7 +576,7 @@ const messages = defineMessages({
 	justify-content: space-between;
 	gap: 1rem;
 	padding: 1.15rem 1.5rem 0.95rem;
-	border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+	border-bottom: 1px solid color-mix(in srgb, var(--surface-5) 55%, transparent);
 	flex-shrink: 0;
 }
 
@@ -575,7 +585,7 @@ const messages = defineMessages({
 	height: 34px;
 	border-radius: 10px;
 	border: 0;
-	background: rgba(255, 255, 255, 0.05);
+	background: color-mix(in srgb, var(--color-contrast) 6%, transparent);
 	color: var(--color-secondary);
 	display: flex;
 	align-items: center;
@@ -587,7 +597,7 @@ const messages = defineMessages({
 		color 140ms ease;
 
 	&:hover {
-		background: rgba(255, 255, 255, 0.11);
+		background: color-mix(in srgb, var(--color-contrast) 12%, transparent);
 		color: var(--color-contrast);
 	}
 }
@@ -601,8 +611,8 @@ const messages = defineMessages({
 
 .solara-unsaved-dock {
 	padding: 0.75rem 1.25rem 1rem;
-	border-top: 1px solid rgba(255, 255, 255, 0.06);
-	background: rgba(6, 8, 12, 0.96);
+	border-top: 1px solid color-mix(in srgb, var(--surface-5) 55%, transparent);
+	background: color-mix(in srgb, var(--surface-2) 96%, var(--color-bg));
 	flex-shrink: 0;
 }
 
@@ -613,7 +623,7 @@ const messages = defineMessages({
 
 	.solara-app-settings-sidebar {
 		border-right: 0;
-		border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+		border-bottom: 1px solid color-mix(in srgb, var(--surface-5) 55%, transparent);
 	}
 }
 </style>

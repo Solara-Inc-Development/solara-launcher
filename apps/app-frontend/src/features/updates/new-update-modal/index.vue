@@ -202,7 +202,7 @@ defineExpose({ show, hide, notifyForVersion })
 				</div>
 			</div>
 
-			<div class="flex items-center justify-end gap-2 pt-3 border-0 border-t border-solid border-white/10">
+			<div class="flex items-center justify-end gap-2 pt-3 border-0 border-t border-solid border-surface-5">
 				<Button type="outlined" :disabled="isRestarting" @click="hide">
 					<XIcon />
 					I'll do it later

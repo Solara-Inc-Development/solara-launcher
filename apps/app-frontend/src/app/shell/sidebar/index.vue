@@ -69,7 +69,7 @@ const messages = defineMessages({
 
 <template>
 	<div
-		class="app-sidebar mt-px relative flex h-[calc(100vh-var(--top-bar-height))] w-[300px] shrink-0 flex-col overflow-visible border-0 border-l-[1px] border-solid border-white/[0.06]"
+		class="app-sidebar mt-px relative flex h-[calc(100vh-var(--top-bar-height))] w-[300px] shrink-0 flex-col overflow-visible border-0 border-l-[1px] border-solid border-surface-5"
 	>
 		<div class="relative flex min-h-0 grow shrink flex-col">
 			<div
@@ -116,7 +116,7 @@ const messages = defineMessages({
 
 <style scoped>
 .app-sidebar {
-	background: #000000;
+	background: var(--color-bg);
 }
 
 .sidebar-teleport-content:empty + .sidebar-default-content.sidebar-enabled {
@@ -124,6 +124,10 @@ const messages = defineMessages({
 }
 
 .sidebar-scroll-fade {
-	background: linear-gradient(to bottom, rgba(0, 0, 0, 0), rgba(0, 0, 0, 0.92));
+	background: linear-gradient(
+		to bottom,
+		transparent,
+		color-mix(in srgb, var(--color-bg) 92%, transparent)
+	);
 }
 </style>

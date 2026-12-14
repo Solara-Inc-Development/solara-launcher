@@ -3,7 +3,7 @@
 		<div class="flex flex-col gap-4 p-6">
 			<div
 				v-if="projectInstallContext"
-				class="sticky top-0 z-20 -mx-6 -mt-6 rounded-tl-[--radius-xl] border-0 border-b border-solid bg-[#000000]/95 backdrop-blur-md px-6 py-4 border-white/[0.06]"
+				class="sticky top-0 z-20 -mx-6 -mt-6 rounded-tl-[--radius-xl] border-0 border-b border-solid bg-bg/95 backdrop-blur-md px-6 py-4 border-surface-5"
 			>
 				<BrowseInstallHeader :install-context="projectHeaderInstallContext" />
 			</div>
@@ -1169,7 +1169,7 @@ const copyProjectLink = (project) => navigator.clipboard.writeText(getProjectLin
 	flex-direction: column;
 	gap: 0.5rem;
 	border: 0;
-	border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+	border-bottom: 1px solid color-mix(in srgb, var(--surface-5) 60%, transparent);
 
 	&:last-child {
 		border-bottom: 0;
