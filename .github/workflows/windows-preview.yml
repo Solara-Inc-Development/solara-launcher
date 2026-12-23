@@ -1,23 +1,20 @@
 name: Build Windows testing candidate
-# Build the opt-in Alpha and the standard Developer Options candidate separately.
+# Solara V-0.0.110: White theme Settings/shell fix, weak-internet login/timeout hardening with instant Cancel, and Homepage Jump Back In + Quick Launchpad.
 on:
   workflow_dispatch:
   push:
-    branches: [main, solara-alpha, solara-base]
+    branches: [main]
     paths: ['.github/workflows/windows-preview.yml']
 permissions:
   contents: write
 concurrency:
-  # The first bootstrap and Alpha already reserved their unique versions.
-  # Only the white theme correction may overlap their compilation.
-  group: ${{ github.ref_name == 'solara-base' && github.event.before == 'ad7fa41ea4ab44911f670c7bc9445f55d2483bd4' && github.run_attempt == 1 && 'solara-bootstrap-white-fix' || 'solara-windows-build-allocation' }}
+  group: solara-windows-build-allocation
   cancel-in-progress: false
 jobs:
   preview:
     runs-on: windows-latest
     timeout-minutes: 60
     env:
-      SOLARA_RELEASE_CHANNEL: ${{ github.ref_name == 'solara-alpha' && 'alpha' || 'standard' }}
       CARGO_INCREMENTAL: '0'
       CARGO_BUILD_JOBS: '4'
       CARGO_PROFILE_TEST_DEBUG: '0'

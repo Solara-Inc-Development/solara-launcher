@@ -1,11 +1,11 @@
 {
-  "buildId": "2606be9f-c267-4c45-b5ed-0971f59441c7",
-  "publicVersion": "V-0.0.110",
-  "internalVersion": "0.0.110",
+  "buildId": "1118a9e2-6106-426a-9425-322f66517b3e",
+  "publicVersion": "V-0.0.113",
+  "internalVersion": "0.0.113",
   "filename": "solaralauncher.exe",
-  "artifactPath": "V-0.0.110/solaralauncher.exe",
-  "commit": "68a93ee6b60e1e6bd8a02381875e973d28c3e3c6",
-  "allocatedAt": "2026-12-14T18:53:25.480Z",
+  "artifactPath": "V-0.0.113/solaralauncher.exe",
+  "commit": "351c3e38f8bfdd0046d121a0a8641044b503e64f",
+  "allocatedAt": "2026-12-23T19:01:59.606Z",
   "state": "published",
   "channel": "testing-preview"
 }

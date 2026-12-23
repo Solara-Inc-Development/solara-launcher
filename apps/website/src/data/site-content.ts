@@ -95,9 +95,21 @@ export const SYSTEM_REQUIREMENTS = [
 
 export const CHANGELOG_HIGHLIGHTS = [
   {
+    version: 'V-0.0.113',
+    date: 'December 24, 2026',
+    tag: 'Latest Preview',
+    title: 'Developer Options and optional Alpha releases',
+    highlights: [
+      'Open Developer Options in Settings to try Alpha releases. The switch starts off.',
+      'Solara checks the signed build and restarts when it is safe to switch. Turn Alpha off to return to Standard.',
+      'Check for updates and copy build details without sharing account information.',
+      'White theme text stays visible when you open Settings from Home.',
+    ],
+  },
+  {
     version: 'V-0.0.110',
     date: 'December 15, 2026',
-    tag: 'Latest Preview',
+    tag: 'Feature Release',
     title: 'White Theme Settings Fix, Weak-Internet Login Hardening & Homepage Jump Back In',
     highlights: [
       'Fixed the main Settings modal and shell surfaces staying dark black in White theme so light mode renders cleanly across every settings panel.',

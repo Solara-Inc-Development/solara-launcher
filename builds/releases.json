@@ -3855,6 +3855,50 @@
       "notes": "# Changelog\n\n## White Theme Settings Fix, Weak-Internet Login Hardening & Homepage Jump Back In\n- **White Theme Fix Across Settings & Shell:** Replaced hardcoded OLED black/dark surfaces, borders, and hover states in the main Settings modal, sidebar, project header, window settings divider, update modal, and Home username gradient so White theme renders cleanly in light mode.\n- **Weak-Internet Login & Network Hardening:** Removed blocking network token refreshes from local account reads and IPC serialization, added bounded timeouts (`12s` connect / `15s` read / `25s` total; `8s` reachability; `20s` API; `10s` news feed) with jittered backoff, added live sign-in progress stages + instant **Cancel** button (`cancel_login`), fixed slow-network profile timeouts falsely showing missing ownership errors, and replaced Skins 250ms polling with reactive account watching.\n- **Homepage Jump Back In & Quick Launchpad:** Added a **Jump Back In** quick-play grid (recent/running instances with Play/Stop & Open controls, loader pills, and playtime) and a 4-tile **Quick Launchpad** shortcut strip between the Welcome hero and News/Updates.\n",
       "url": "https://github.com/Solara-Inc-Development/solara-launcher/releases/download/V-0.0.110/solaralauncher.exe",
       "channel": "testing-preview"
+    },
+    {
+      "buildId": "1118a9e2-6106-426a-9425-322f66517b3e",
+      "publicVersion": "V-0.0.113",
+      "internalVersion": "0.0.113",
+      "filename": "solaralauncher.exe",
+      "artifactPath": "V-0.0.113/solaralauncher.exe",
+      "commit": "351c3e38f8bfdd0046d121a0a8641044b503e64f",
+      "allocatedAt": "2026-12-23T19:01:59.606Z",
+      "state": "published",
+      "applicationSha256": "b2acd70133d776fc1e9c39fc679f0b0cad7cc7a71b3c482ac4f75aa90efd7b25",
+      "applicationSize": 75601408,
+      "sourceTree": "579c5422ba85284d30640d11756204ceb99a0f27",
+      "acceptance": false,
+      "distributionMode": "standalone-x64",
+      "artifacts": {
+        "solaralauncher.exe": {
+          "size": 75601408,
+          "sha256": "b2acd70133d776fc1e9c39fc679f0b0cad7cc7a71b3c482ac4f75aa90efd7b25"
+        },
+        "application/solaralauncher.exe": {
+          "size": 75601408,
+          "sha256": "b2acd70133d776fc1e9c39fc679f0b0cad7cc7a71b3c482ac4f75aa90efd7b25"
+        },
+        "source.zip": {
+          "size": 36177766,
+          "sha256": "60d50b1dcfc5623ba6e2fe16b1868afe3c8255322c71a583c1f91845832a132f"
+        }
+      },
+      "bundledNotices": {
+        "packages": 719,
+        "files": 1283,
+        "verified": true
+      },
+      "size": 75601408,
+      "sha256": "b2acd70133d776fc1e9c39fc679f0b0cad7cc7a71b3c482ac4f75aa90efd7b25",
+      "platform": "windows",
+      "arch": "x86_64",
+      "publishedAt": "2026-12-23T19:16:35.118Z",
+      "verifiedAt": "2026-12-23T19:16:20.117Z",
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRM2xoRlMrM3FaaDY0aXZSVWZRYnA2c0ZMTVh2THdPN280bWx3dWJNRm9GTGN3eWJZeGZnT1FKTVV2bGc0K1hNZWlENlZ1K1VxSjRSdjlTM1VpN1FJbWdkYmh1QXRDSlFjPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4MDUzMzc4CWZpbGU6c29sYXJhbGF1bmNoZXIuZXhlCXZlcnNpb246MC4wLjExMwo5RDZiNnJyL1FjRHlxbk00eFBlVnJBbk8vNHFCbFpWQTRjVTdnRnhEZVhLQTJOMjc3NEJGNmJkQ2U3OEJKQlVYMWJvSHZiOU5hc2QwbW92bzhidUdCQT09Cg==",
+      "notes": "Open Settings → Developer Options to manage Alpha releases. The switch starts off, so the usual launcher interface stays in place. Switching channels downloads a signed build and restarts Solara after Minecraft and any downloads have stopped. Turn Alpha off to return to Standard.\n\nCheck for updates or copy your version, channel and update state without sharing account details. White theme labels stay visible when opening Settings from Home.\n",
+      "url": "https://github.com/Solara-Inc-Development/solara-launcher/releases/download/V-0.0.113/solaralauncher.exe",
+      "channel": "testing-preview"
     }
   ]
 }
