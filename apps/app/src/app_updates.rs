@@ -30,7 +30,6 @@ pub fn is_alpha() -> bool {
 }
 
 const ALPHA_FEED: &str = "https://github.com/Solara-Inc-Development/solara-launcher/releases/download/alpha-channel/latest.json";
-const BASE_FEED: &str = "https://github.com/Solara-Inc-Development/solara-launcher/releases/download/base-channel/latest.json";
 
 struct CycleGuard;
 impl Drop for CycleGuard {
@@ -362,10 +361,9 @@ async fn fetch_manifest_from(
     if alpha != (manifest["channel"] == "alpha") {
         bail!("Unexpected release channel");
     }
-    if alpha || url == BASE_FEED {
-        let prefix = if alpha { "alpha" } else { "base" };
+    if alpha {
         let version = manifest["version"].as_str().unwrap_or_default();
-        let expected = format!("https://github.com/Solara-Inc-Development/solara-launcher/releases/download/{prefix}-V-{version}/solaralauncher.exe");
+        let expected = format!("https://github.com/Solara-Inc-Development/solara-launcher/releases/download/alpha-V-{version}/solaralauncher.exe");
         if manifest["platforms"]["windows-x86_64"]["url"] != expected {
             bail!("Unexpected channel asset");
         }
@@ -1171,7 +1169,7 @@ pub async fn install_now(app: &tauri::AppHandle) -> anyhow::Result<Value> {
 fn supports_switch(manifest: &Value) -> bool {
     manifest["version"].as_str()
         .and_then(update_policy::parse_semver_tuple)
-        .is_some_and(|v| v >= (0, 0, 111))
+        .is_some_and(|v| v >= (0, 0, 113))
 }
 
 pub async fn switch_channel(app: &tauri::AppHandle, alpha: bool) -> anyhow::Result<()> {
@@ -1183,11 +1181,7 @@ pub async fn switch_channel(app: &tauri::AppHandle, alpha: bool) -> anyhow::Resu
     anyhow::ensure!(idle().await, "Launcher busy");
     let key = configured_pubkey().context("Missing updater key")?;
     let cache_dir = update_cache_dir(app)?;
-    let mut manifest = fetch_latest_manifest(alpha).await?;
-    if !alpha && !supports_switch(&manifest) {
-        // For opt-in testers before the standard rollout reaches the new settings.
-        manifest = fetch_manifest_from(manifest_client_default(), BASE_FEED).await?;
-    }
+    let manifest = fetch_latest_manifest(alpha).await?;
     anyhow::ensure!(supports_switch(&manifest), "No compatible build yet");
     let version = manifest["version"].as_str().context("Missing version")?;
     let notes = manifest["notes"].as_str();
@@ -1264,7 +1258,8 @@ mod tests {
         assert!(!signed_version_matches("version:0.0.112", "0.0.112", true));
         assert!(!signed_version_matches("version:0.0.112\tversion:0.0.112-alpha", "0.0.112", false));
         assert!(!supports_switch(&json!({"version":"0.0.110"})));
-        assert!(supports_switch(&json!({"version":"0.0.111"})));
+        assert!(!supports_switch(&json!({"version":"0.0.112"})));
+        assert!(supports_switch(&json!({"version":"0.0.113"})));
     }
 
     #[test]

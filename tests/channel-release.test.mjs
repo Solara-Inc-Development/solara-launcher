@@ -15,3 +15,9 @@ test('Alpha and Standard signatures are not interchangeable', () => {
   })
   assert.equal(parseChannelTag('base-V-0.0.111').signedVersion, '0.0.111')
 })
+
+test('White theme does not apply the username text mask to the entire window', async () => {
+  const { readFile } = await import('node:fs/promises')
+  const home = await readFile(new URL('../apps/app-frontend/src/pages/Index.vue', import.meta.url), 'utf8')
+  assert.doesNotMatch(home, /:global\(\.light-mode\)\s+\.solara-username-text/)
+})

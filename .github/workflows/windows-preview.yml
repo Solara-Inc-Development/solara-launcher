@@ -8,9 +8,9 @@ on:
 permissions:
   contents: write
 concurrency:
-  # This one paired bootstrap is pushed only after Alpha has reserved its unique number.
-  # All subsequent builds, including reruns, use the shared allocation queue.
-  group: ${{ github.ref_name == 'solara-base' && github.event.created && github.run_attempt == 1 && 'solara-paired-bootstrap' || 'solara-windows-build-allocation' }}
+  # The first bootstrap and Alpha already reserved their unique versions.
+  # Only the white theme correction may overlap their compilation.
+  group: ${{ github.ref_name == 'solara-base' && github.event.before == 'ad7fa41ea4ab44911f670c7bc9445f55d2483bd4' && github.run_attempt == 1 && 'solara-bootstrap-white-fix' || 'solara-windows-build-allocation' }}
   cancel-in-progress: false
 jobs:
   preview:

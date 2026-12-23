@@ -1407,7 +1407,7 @@ function formatDate(iso?: string | null) {
 	filter: drop-shadow(0 6px 24px rgba(61, 214, 245, 0.22));
 }
 
-:global(.light-mode) .solara-username-text {
+.light-mode .solara-username-text {
 	background: linear-gradient(
 		120deg,
 		#0e7490 0%,
@@ -1483,7 +1483,7 @@ function formatDate(iso?: string | null) {
 	color: #10b981;
 }
 
-:global(.light-mode) .solara-pad-emerald {
+.light-mode .solara-pad-emerald {
 	color: #059669;
 }
 
@@ -1492,7 +1492,7 @@ function formatDate(iso?: string | null) {
 	color: #f59e0b;
 }
 
-:global(.light-mode) .solara-pad-amber {
+.light-mode .solara-pad-amber {
 	color: #d97706;
 }
 
@@ -1501,7 +1501,7 @@ function formatDate(iso?: string | null) {
 	color: #3b82f6;
 }
 
-:global(.light-mode) .solara-pad-blue {
+.light-mode .solara-pad-blue {
 	color: #2563eb;
 }
 
