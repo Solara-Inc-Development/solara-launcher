@@ -3,12 +3,8 @@ import { ModrinthApiError } from '@modrinth/api-client'
 import {
 	ArrowBigUpDashIcon,
 	ArrowLeftRightIcon,
-	HomeIcon,
-	LibraryIcon,
 	LogInIcon,
 	LogOutIcon,
-	PackageIcon,
-	PaletteIcon,
 	PlayIcon,
 	PlusIcon,
 	RefreshCwIcon,
@@ -75,6 +71,7 @@ import InstallToPlayModal from '@/components/ui/modal/InstallToPlayModal.vue'
 import ModpackAlreadyInstalledModal from '@/components/ui/modal/ModpackAlreadyInstalledModal.vue'
 import CatalogFeatureUnavailableModal from '@/components/ui/modal/CatalogFeatureUnavailableModal.vue'
 import UpdateToPlayModal from '@/components/ui/modal/UpdateToPlayModal.vue'
+import PixelGlyph from '@/components/ui/PixelGlyph.vue'
 import NavButton from '@/components/ui/NavButton.vue'
 import QuickInstanceSwitcher from '@/components/ui/QuickInstanceSwitcher.vue'
 import SharedInstanceInviteHandler from '@/components/ui/shared-instances/shared-instance-invite-handler/index.vue'
@@ -1834,7 +1831,7 @@ provideAppUpdateDownloadProgress(appUpdateDownload)
 				to="/"
 				:is-primary="(r) => r.path === '/'"
 			>
-				<HomeIcon />
+				<PixelGlyph name="home" />
 			</NavButton>
 			<NavButton
 				label="Library"
@@ -1846,7 +1843,7 @@ provideAppUpdateDownloadProgress(appUpdateDownload)
 						Boolean((r.path.startsWith('/browse') || r.path.startsWith('/project')) && r.query.i)
 				"
 			>
-				<LibraryIcon />
+				<PixelGlyph name="library" />
 			</NavButton>
 			<NavButton
 				label="Modpacks"
@@ -1855,7 +1852,7 @@ provideAppUpdateDownloadProgress(appUpdateDownload)
 				:is-primary="(r) => r.path.startsWith('/browse') && !r.query.i && !r.query.sid"
 				:is-subpage="(r) => r.path.startsWith('/project') && !r.query.i && !r.query.sid"
 			>
-				<PackageIcon />
+				<PixelGlyph name="modpacks" />
 			</NavButton>
 			<NavButton
 				label="Skin Studio"
@@ -1864,7 +1861,15 @@ provideAppUpdateDownloadProgress(appUpdateDownload)
 				to="/skins"
 				:is-primary="(r) => r.path.startsWith('/skins')"
 			>
-				<PaletteIcon />
+				<PixelGlyph name="skins" />
+			</NavButton>
+			<NavButton
+				label="Gallery"
+				v-tooltip.right="compactNav ? 'Gallery' : undefined"
+				to="/screenshots"
+				:is-primary="(r) => r.path === '/screenshots'"
+			>
+				<PixelGlyph name="gallery" />
 			</NavButton>
 			<div
 				role="separator"
@@ -2024,8 +2029,8 @@ provideAppUpdateDownloadProgress(appUpdateDownload)
 <style lang="scss" scoped>
 .app-grid-layout,
 .app-contents {
-	--top-bar-height: 3.25rem;
-	--frame-inset: 0.5rem;
+	--top-bar-height: 3.6rem;
+	--frame-inset: 0.65rem;
 	--right-bar-width: 0px;
 }
 
@@ -2035,7 +2040,7 @@ provideAppUpdateDownloadProgress(appUpdateDownload)
 	grid-template-columns: auto 1fr;
 	grid-template-rows: auto minmax(0, 1fr);
 	position: relative;
-	background-color: var(--color-raised-bg);
+	background-color: var(--solara-chrome);
 	height: 100vh;
 }
 
@@ -2048,6 +2053,7 @@ provideAppUpdateDownloadProgress(appUpdateDownload)
 
 .app-grid-navbar {
 	grid-area: nav;
+	background-color: var(--solara-chrome);
 	min-height: 0;
 	position: relative;
 	z-index: 2;
@@ -2070,7 +2076,7 @@ provideAppUpdateDownloadProgress(appUpdateDownload)
 	bottom: var(--frame-inset);
 	height: calc(100vh - var(--top-bar-height) - var(--frame-inset));
 	background-color: var(--color-bg);
-	border-radius: var(--radius-xl);
+	border-radius: 1.2rem;
 	overflow: hidden;
 
 	display: grid;
@@ -2111,8 +2117,8 @@ provideAppUpdateDownloadProgress(appUpdateDownload)
 	top: var(--top-bar-height);
 	right: var(--frame-inset);
 	bottom: var(--frame-inset);
-	border-radius: var(--radius-xl);
-	box-shadow: 0 2px 18px rgba(0, 0, 0, 0.22) inset;
+	border-radius: 1.2rem;
+	box-shadow: none;
 	border-color: var(--surface-5);
 	border-width: 1px;
 	border-style: solid;
@@ -2176,8 +2182,8 @@ provideAppUpdateDownloadProgress(appUpdateDownload)
 </style>
 <style>
 :root {
-	--top-bar-height: 3.25rem;
-	--left-bar-width: 11.75rem;
+	--top-bar-height: 3.6rem;
+	--left-bar-width: 12.65rem;
 }
 
 @media (max-width: 1149px) {

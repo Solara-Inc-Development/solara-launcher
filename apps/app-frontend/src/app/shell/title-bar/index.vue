@@ -39,9 +39,9 @@ const messages = defineMessages({
 				class="title-brand group flex shrink-0 items-center gap-2 rounded-xl px-1.5 py-1 no-underline select-none transition-colors hover:bg-[color-mix(in_srgb,var(--color-contrast)_5%,transparent)]"
 			>
 				<SolaraIcon class="size-7 shrink-0 transition-transform duration-200 group-hover:scale-105" />
-				<span class="font-extrabold text-[13.5px] tracking-tight text-contrast whitespace-nowrap">
+				<span class="font-extrabold text-[14px] tracking-tight text-contrast whitespace-nowrap">
 					Solara Launcher
-					<span v-if="isAlpha" class="ml-1 text-[10px] font-bold tracking-wider text-brand">ALPHA</span>
+					<span v-if="isAlpha" class="ml-1.5 text-[9px] font-extrabold tracking-wider text-brand">ALPHA</span>
 				</span>
 			</RouterLink>
 
@@ -100,6 +100,7 @@ const messages = defineMessages({
 }
 .app-title-bar {
 	height: var(--top-bar-height);
+	background: var(--solara-chrome);
 	padding-right: calc(var(--window-controls-width, 0px) + 0.35rem);
 }
 

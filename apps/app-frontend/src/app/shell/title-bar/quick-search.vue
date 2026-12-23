@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {
 	HomeIcon,
+	ImageIcon,
 	LibraryIcon,
 	PackageIcon,
 	PaletteIcon,
@@ -16,6 +17,7 @@ import { useQuery } from '@tanstack/vue-query'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 
+import { biomeCover } from '@/features/home/scenes'
 import { useRunningGames } from '@/app/runtime/running-games'
 import { handleSevereError } from '@/composables/use-error.js'
 import { useHiddenInstances } from '@/features/library/hidden-instances/use-hidden-instances'
@@ -67,6 +69,7 @@ const quickNavItems = computed(() => {
 		{ id: 'library', label: 'Open Library', icon: LibraryIcon, action: () => router.push('/library') },
 		{ id: 'skins', label: 'Open Skin Studio', icon: PaletteIcon, action: () => router.push('/skins') },
 		{ id: 'home', label: 'Go to Home', icon: HomeIcon, action: () => router.push('/') },
+		{ id: 'gallery', label: 'Open Screenshot Gallery', icon: ImageIcon, action: () => router.push('/screenshots') },
 		{ id: 'settings', label: 'Open Settings', icon: SettingsIcon, action: () => emit('open-settings') },
 	]
 	const q = query.value.trim().toLowerCase()
@@ -96,17 +99,23 @@ function searchCatalog(source: 'modrinth' | 'curseforge') {
 	closeDropdown()
 }
 
-function handleEnter() {
-	const q = query.value.trim()
-	if (q) {
-		searchCatalog('modrinth')
+function moveSelection(event: KeyboardEvent, direction: number) {
+	const rows = Array.from(rootRef.value?.querySelectorAll<HTMLButtonElement>('.solara-search-dropdown button:not(:disabled)') ?? [])
+	if (!rows.length) {
+		focusSearch()
 		return
 	}
-	if (matchedInstances.value.length > 0) {
-		openInstance(matchedInstances.value[0].id)
-	} else {
-		searchCatalog('modrinth')
-	}
+	const current = rows.indexOf(event.target as HTMLButtonElement)
+	const index = current === -1 ? (direction === 1 ? 0 : rows.length - 1) : current + direction
+	if (index < 0 || index >= rows.length) inputRef.value?.focus()
+	else rows[index].focus()
+}
+
+function handleEnter() {
+	const q = query.value.trim()
+	if (matchedInstances.value.length) openInstance(matchedInstances.value[0].id)
+	else if (q && quickNavItems.value.length) runNavItem(quickNavItems.value[0].action)
+	else searchCatalog('modrinth')
 }
 
 function openInstance(id: string) {
@@ -164,6 +173,8 @@ onBeforeUnmount(() => {
 <template>
 	<div
 		ref="rootRef"
+		@keydown.down.prevent="moveSelection($event, 1)"
+		@keydown.up.prevent="moveSelection($event, -1)"
 		data-tauri-drag-region-exclude
 		class="relative w-full max-w-[24rem] xl:max-w-[28rem]"
 	>
@@ -228,7 +239,7 @@ onBeforeUnmount(() => {
 								{{ query.trim() ? `Search "${query.trim()}" in Modpacks` : 'Browse Popular Modpacks' }}
 							</span>
 						</span>
-						<span class="rounded-md bg-brand/15 px-1.5 py-0.5 text-[10px] font-bold text-brand shrink-0">
+						<span v-if="!matchedInstances.length && (!query.trim() || !quickNavItems.length)" class="rounded-md bg-brand/15 px-1.5 py-0.5 text-[10px] font-bold text-brand shrink-0">
 							Enter
 						</span>
 					</button>
@@ -261,7 +272,9 @@ onBeforeUnmount(() => {
 							class="flex min-w-0 flex-1 cursor-pointer items-center gap-2.5 border-0 bg-transparent p-0 text-left"
 							@click="openInstance(inst.id)"
 						>
+							<img v-if="!inst.icon_path" alt="" :src="biomeCover(inst.id)" class="size-6 rounded-md object-cover" />
 							<Avatar
+								v-else
 								:src="getInstanceIconUrl(inst.icon_path)"
 								size="24px"
 								:tint-by="inst.id"
@@ -278,6 +291,8 @@ onBeforeUnmount(() => {
 						<button
 							type="button"
 							:title="runningIds.has(inst.id) ? 'Stop' : 'Play'"
+							:aria-label="(runningIds.has(inst.id) ? 'Stop ' : 'Play ') + inst.name"
+							:disabled="!runningIds.has(inst.id) && (inst.launch_blocked || inst.install_stage !== 'installed')"
 							class="flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-lg border-0 transition-colors"
 							:class="
 								runningIds.has(inst.id)
@@ -349,6 +364,7 @@ onBeforeUnmount(() => {
 	border: 1px solid var(--surface-4);
 }
 
+.solara-search-dropdown button:focus-visible { outline: 2px solid var(--color-brand); outline-offset: -2px; }
 .solara-search-dropdown {
 	background-color: color-mix(in srgb, var(--color-bg) 95%, var(--color-raised-bg));
 	border: 1px solid var(--surface-5);

@@ -1,18 +1,29 @@
 <script setup lang="ts">
 import {
 	LibraryIcon,
+	ListIcon,
+	ImageIcon,
+	GridIcon,
+	FolderOpenIcon,
+	HomeIcon,
+	StarIcon,
 	PackageIcon,
 	PlusIcon,
 	SearchIcon,
 	SpinnerIcon,
 	XIcon,
 } from '@modrinth/assets'
-import { Button, Combobox } from '@modrinth/ui'
+import { Button, Combobox, injectNotificationManager } from '@modrinth/ui'
 import { useQuery } from '@tanstack/vue-query'
 import dayjs from 'dayjs'
 import { computed, inject, ref } from 'vue'
 import { useRouter } from 'vue-router'
 
+import FavoriteButton from '@/features/library/FavoriteButton.vue'
+import { isFavorite, playSeconds } from '@/features/library/use-favorites'
+import { readPreference, savePreference } from '@/features/home/preferences'
+import { biomeCover, saveFeatured, covers, coverChoice, chooseCover } from '@/features/home/scenes'
+import { showInstanceInFolder } from '@/helpers/utils.js'
 import Instance from '@/components/ui/Instance.vue'
 import { useHiddenInstances } from '@/features/library/hidden-instances/use-hidden-instances'
 import { instanceListQueryOptions } from '@/pages/instance/query-options'
@@ -30,23 +41,57 @@ useRootBreadcrumb({
 	visual: { type: 'icon', component: LibraryIcon },
 })
 
+const coverId = ref('')
+const picker = ref<HTMLDialogElement>()
+function changeCover(id: string) {
+	coverId.value = id
+	picker.value?.showModal()
+}
+function applyCover(label: string) {
+	chooseCover(coverId.value, label)
+	picker.value?.close()
+}
 const router = useRouter()
+const { handleError } = injectNotificationManager()
+const viewMode = ref(readPreference('solara.library.view') === 'list' ? 'list' : 'grid')
+function setView(mode: 'grid' | 'list') {
+	viewMode.value = mode
+	savePreference('solara.library.view', mode)
+}
+function featureOnHome(id: string) {
+	saveFeatured(id)
+	void router.push('/')
+}
+function duration(seconds: number) {
+	const hours = Math.floor(seconds / 3600)
+	const minutes = Math.floor(seconds / 60) % 60
+	return hours ? `${hours}h ${minutes}m` : seconds && !minutes ? '< 1m' : `${minutes}m`
+}
 const showCreationModal = inject<(() => void) | undefined>('showCreationModal', undefined)
 
 const instancesQuery = useQuery(instanceListQueryOptions())
 const { hiddenIds } = useHiddenInstances()
 
+const favoritesOnly = ref(false)
 const searchQuery = ref('')
 const selectedLoader = ref<string>('all')
-const sortBy = ref<'recent' | 'name' | 'created'>('recent')
-const SORT_OPTIONS: { value: 'recent' | 'name' | 'created'; label: string }[] = [
+const sortBy = ref<'recent' | 'name' | 'created' | 'played'>('recent')
+const SORT_OPTIONS: {
+	value: 'recent' | 'name' | 'created' | 'played'
+	label: string
+}[] = [
 	{ value: 'recent', label: 'Recently played' },
+	{ value: 'played', label: 'Most played' },
 	{ value: 'name', label: 'Name (A–Z)' },
 	{ value: 'created', label: 'Date created' },
 ]
 
 const visibleInstances = computed(() =>
 	(instancesQuery.data.value ?? []).filter((instance) => !hiddenIds.value.has(instance.id)),
+)
+
+const totalPlayed = computed(() =>
+	duration(visibleInstances.value.reduce((sum, item) => sum + playSeconds(item), 0)),
 )
 
 const availableLoaders = computed(() => {
@@ -62,6 +107,7 @@ const filteredInstances = computed(() => {
 	const loader = selectedLoader.value
 
 	const list = visibleInstances.value.filter((inst) => {
+		if (favoritesOnly.value && !isFavorite(inst)) return false
 		if (loader !== 'all' && inst.loader.toLowerCase() !== loader) {
 			return false
 		}
@@ -74,6 +120,8 @@ const filteredInstances = computed(() => {
 	})
 
 	return list.sort((a, b) => {
+		if (sortBy.value === 'played')
+			return playSeconds(b) - playSeconds(a) || a.name.localeCompare(b.name)
 		if (sortBy.value === 'name') {
 			return a.name.localeCompare(b.name)
 		}
@@ -100,6 +148,7 @@ function formatLoaderLabel(loader: string): string {
 }
 
 function clearFilters() {
+	favoritesOnly.value = false
 	searchQuery.value = ''
 	selectedLoader.value = 'all'
 }
@@ -119,9 +168,12 @@ function openBrowseModpacks() {
 		<header class="flex flex-wrap items-center justify-between gap-4">
 			<div>
 				<div class="section-label">Minecraft / Java Edition</div>
-				<h1 class="view-title">
-					Library <span class="text-secondary text-lg">{{ visibleInstances.length }}</span>
-				</h1>
+				<h1 class="view-title">Library</h1>
+				<p v-if="visibleInstances.length" class="library-stats">
+					{{ visibleInstances.length }}
+					{{ visibleInstances.length === 1 ? 'instance' : 'instances' }}
+					<span>·</span> {{ totalPlayed }} played
+				</p>
 			</div>
 
 			<div class="flex items-center gap-2.5">
@@ -181,13 +233,34 @@ function openBrowseModpacks() {
 					</button>
 				</div>
 
+				<button
+					class="favorites-filter"
+					type="button"
+					:aria-pressed="favoritesOnly"
+					@click="favoritesOnly = !favoritesOnly"
+				>
+					<StarIcon class="size-4" /> Favorites
+				</button>
 				<div class="w-40 shrink-0">
-					<Combobox
-						v-model="sortBy"
-						:options="SORT_OPTIONS"
-						placeholder="Sort"
-						trigger-size="sm"
-					/>
+					<Combobox v-model="sortBy" :options="SORT_OPTIONS" placeholder="Sort" trigger-size="sm" />
+				</div>
+				<div class="view-toggle">
+					<button
+						aria-label="Grid view"
+						title="Grid view"
+						:aria-pressed="viewMode === 'grid'"
+						@click="setView('grid')"
+					>
+						<GridIcon />
+					</button>
+					<button
+						aria-label="List view"
+						title="List view"
+						:aria-pressed="viewMode === 'list'"
+						@click="setView('list')"
+					>
+						<ListIcon />
+					</button>
 				</div>
 			</div>
 		</section>
@@ -204,7 +277,8 @@ function openBrowseModpacks() {
 		<!-- Empty library state -->
 		<div
 			v-else-if="instancesQuery.isError.value && visibleInstances.length === 0"
-			class="flex items-center gap-3" role="alert"
+			class="flex items-center gap-3"
+			role="alert"
 		>
 			Couldn’t load your instances.
 			<Button @click="instancesQuery.refetch()">Retry</Button>
@@ -213,9 +287,7 @@ function openBrowseModpacks() {
 			v-else-if="visibleInstances.length === 0"
 			class="rounded-3xl bg-bg-raised px-6 py-16 flex flex-col items-center justify-center text-center gap-4"
 		>
-			<div
-				class="size-16 rounded-2xl bg-brand/12 text-brand flex items-center justify-center"
-			>
+			<div class="size-16 rounded-2xl bg-brand/12 text-brand flex items-center justify-center">
 				<LibraryIcon class="size-8" />
 			</div>
 			<div class="flex flex-col gap-1.5 max-w-md">
@@ -249,27 +321,254 @@ function openBrowseModpacks() {
 		</div>
 
 		<!-- Smooth Pure-OLED Instances Grid -->
-		<section
-			v-else
-			class="library-grid"
-		>
+		<section v-else class="library-grid" :class="{ rows: viewMode === 'list' }">
 			<div
 				v-for="(instance, idx) in filteredInstances"
 				:key="instance.id"
 				:style="{ animationDelay: `${Math.min(idx, 12) * 24}ms` }"
 				class="solara-library-card solara-card-animate rounded-2xl overflow-hidden"
 			>
-				<Instance :instance="instance" />
+				<button
+					type="button"
+					class="library-art"
+					:aria-label="'Manage ' + instance.name"
+					@click="router.push('/instance/' + encodeURIComponent(instance.id))"
+				>
+					<img :src="biomeCover(instance.id)" alt="" />
+				</button>
+				<Instance :instance="instance" library-card />
+				<div class="card-actions">
+					<small>{{
+						playSeconds(instance) ? duration(playSeconds(instance)) + ' played' : 'New instance'
+					}}</small>
+					<button
+						title="Change cover"
+						:aria-label="'Change cover for ' + instance.name"
+						@click="changeCover(instance.id)"
+					>
+						<ImageIcon />
+					</button>
+					<button
+						title="Show on Home"
+						:aria-label="'Show ' + instance.name + ' on Home'"
+						@click="featureOnHome(instance.id)"
+					>
+						<HomeIcon />
+					</button>
+					<button
+						title="Open folder"
+						:aria-label="'Open folder for ' + instance.name"
+						@click="showInstanceInFolder(instance.id).catch(handleError)"
+					>
+						<FolderOpenIcon />
+					</button>
+					<FavoriteButton class="favorite" :instance="instance" />
+				</div>
 			</div>
 		</section>
+		<dialog
+			ref="picker"
+			class="cover-picker"
+			aria-labelledby="cover-title"
+			@click.self="picker?.close()"
+		>
+			<div class="p-5">
+				<header class="flex items-center justify-between mb-4">
+					<h2 id="cover-title" class="text-lg m-0">Choose a cover</h2>
+					<button aria-label="Close covers" @click="picker?.close()">
+						<XIcon class="size-4" />
+					</button>
+				</header>
+				<div class="covers">
+					<button
+						v-for="cover in covers"
+						:key="cover.label"
+						:aria-pressed="coverChoice(coverId) === cover.label"
+						@click="applyCover(cover.label)"
+					>
+						<img :src="cover.src" alt="" />
+						{{ cover.label }}
+					</button>
+				</div>
+				<button class="mt-4" @click="applyCover('')">Reset to default</button>
+			</div>
+		</dialog>
 	</div>
 </template>
 
 <style scoped>
+.cover-picker {
+	border: 1px solid var(--surface-5);
+	background: var(--solara-panel);
+	border-radius: 1.2rem;
+	color: var(--color-contrast);
+	padding: 0;
+	margin: auto;
+	width: min(33rem, 92vw);
+}
+.cover-picker::backdrop {
+	background: #03050bb0;
+}
+.cover-picker button {
+	background: var(--surface-4);
+	border: 1px solid transparent;
+	border-radius: 0.7rem;
+	font-size: 0.8rem;
+	font-weight: 650;
+	padding: 0.55rem 0.8rem;
+	color: inherit;
+	cursor: pointer;
+}
+.cover-picker button:hover,
+.cover-picker button[aria-pressed='true'] {
+	border-color: var(--color-brand);
+}
+.covers {
+	display: grid;
+	grid-template-columns: repeat(3, 1fr);
+	gap: 0.6rem;
+}
+.covers button {
+	padding: 0 0 0.65rem;
+	overflow: hidden;
+}
+.covers img {
+	display: block;
+	width: 100%;
+	margin-bottom: 0.6rem;
+	image-rendering: pixelated;
+}
+
+.solara-library-card {
+	position: relative;
+}
+.library-stats {
+	margin: 0.5rem 0 0;
+	font-size: 0.82rem;
+	color: var(--color-secondary);
+}
+.library-stats span {
+	margin: 0 0.25rem;
+}
+.view-toggle,
+.card-actions {
+	display: flex;
+	gap: 0.25rem;
+	align-items: center;
+}
+.view-toggle {
+	padding: 0.15rem;
+	background: var(--surface-2);
+	border-radius: 0.65rem;
+}
+.view-toggle button,
+.card-actions button {
+	display: grid;
+	place-items: center;
+	width: 2rem;
+	height: 2rem;
+	background: transparent;
+	border: 0;
+	color: var(--color-secondary);
+	border-radius: 0.5rem;
+	cursor: pointer;
+}
+.view-toggle svg,
+.card-actions svg {
+	width: 1rem;
+	height: 1rem;
+}
+.view-toggle button[aria-pressed='true'],
+.view-toggle button:hover,
+.card-actions button:hover {
+	background: var(--surface-4);
+	color: var(--color-contrast);
+}
+.card-actions .favorite[aria-pressed='true'] {
+	color: #e99823;
+}
+.card-actions {
+	margin-inline: 1rem;
+	padding: 0.45rem 0;
+	border-top: 1px solid var(--surface-4);
+}
+.card-actions small {
+	margin-right: auto;
+	color: var(--color-secondary);
+	font-size: 0.75rem;
+}
+.solara-library-card,
+.solara-library-card :deep(.solara-instance-card) {
+	background-color: var(--solara-panel);
+}
+.library-art {
+	width: 100%;
+	display: block;
+	cursor: pointer;
+	padding: 0;
+	border: 0;
+	height: 6.6rem;
+	overflow: hidden;
+}
+.library-art img {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	image-rendering: pixelated;
+	transition: transform 0.25s ease;
+}
+.library-art:hover img {
+	transform: scale(1.065);
+}
+.library-art:focus-visible {
+	outline-offset: -3px;
+}
+.library-grid.rows {
+	grid-template-columns: minmax(0, 1fr);
+	gap: 0.6rem;
+}
+.rows .solara-library-card {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	align-items: center;
+}
+.rows .library-art {
+	display: none;
+}
+.rows .card-actions {
+	border-top: none;
+}
+.rows .card-actions small {
+	margin-right: 0.75rem;
+}
+@media (max-width: 760px) {
+	.rows .card-actions small {
+		display: none;
+	}
+}
+.favorites-filter {
+	display: flex;
+	align-items: center;
+	gap: 0.45rem;
+	cursor: pointer;
+	background: var(--color-bg-raised);
+	color: var(--color-secondary);
+	border: none;
+	padding: 0.4rem 0.75rem;
+	border-radius: 0.6rem;
+	font-weight: 600;
+	font-size: 0.8rem;
+}
+.favorites-filter[aria-pressed='true'] {
+	color: var(--color-brand);
+}
+.favorites-filter[aria-pressed='true'] svg {
+	fill: currentColor;
+}
 .library-grid {
 	display: grid;
 	grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
-	gap: .9rem;
+	gap: 0.9rem;
 }
 .filter-strip {
 	padding-block: 1rem;

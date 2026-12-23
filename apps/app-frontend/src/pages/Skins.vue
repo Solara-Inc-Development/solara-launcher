@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { scenes, useScenery } from '@/features/home/scenes'
+import { readPreference, savePreference } from '@/features/home/preferences'
 import {
 	CheckIcon,
 	EditIcon,
@@ -199,7 +201,7 @@ const messages = defineMessages({
 	},
 	demoTitle: {
 		id: 'app.skins.demo.title',
-		defaultMessage: 'Editing with a demo account',
+		defaultMessage: 'Preview skins locally',
 	},
 	demoDescription: {
 		id: 'app.skins.demo.description',
@@ -1031,6 +1033,13 @@ async function processSkinFileBuffer(buffer: Uint8Array | ArrayBuffer) {
 	}
 }
 
+const { scene: studioScene } = useScenery()
+const plainBackdrop = ref(readPreference('solara.skin.plain') === 'yes')
+function toggleBackdrop() {
+	plainBackdrop.value = !plainBackdrop.value
+	savePreference('solara.skin.plain', plainBackdrop.value ? 'yes' : 'no')
+}
+
 const studioFocused = useWindowFocus()
 const studioVisibility = useDocumentVisibility()
 
@@ -1382,7 +1391,7 @@ await loadSkins()
 							<ShirtIcon class="size-6" />
 						</div>
 						<div class="flex flex-col gap-1 max-w-md">
-							<h3 class="m-0 text-base font-bold text-contrast">Your Custom Wardrobe Is Empty</h3>
+							<h3 class="m-0 text-base font-bold text-contrast">No custom skins yet</h3>
 							<p class="m-0 text-xs text-secondary leading-relaxed">
 								Upload a custom Minecraft .PNG skin above, or browse built-in presets to get started right away.
 							</p>
@@ -1611,6 +1620,7 @@ await loadSkins()
 								{{ skinVariant === 'SLIM' ? 'Slim' : 'Classic' }}
 							</span>
 
+							<button class="studio-backdrop" type="button" :aria-pressed="!plainBackdrop" @click="toggleBackdrop">Scenery</button>
 							<!-- Nametag Toggle -->
 							<button
 								type="button"
@@ -1626,6 +1636,7 @@ await loadSkins()
 
 					<!-- 3D Animated Character Viewport -->
 					<div class="relative z-10 w-full studio-model flex items-center justify-center">
+						<img v-if="!plainBackdrop" alt="" :src="scenes[studioScene]" class="model-sky" />
 						<SkinPreviewRenderer
 							v-if="studioFocused && studioVisibility === 'visible'"
 							:cape-src="capeTexture"
@@ -1737,6 +1748,17 @@ await loadSkins()
 </template>
 
 <style lang="scss" scoped>
+.studio-backdrop {
+	font-size: .72rem; background: var(--surface-3); color: var(--color-secondary);
+	border: none; padding: .3rem .55rem; border-radius: .4rem; cursor: pointer;
+}
+.studio-backdrop[aria-pressed=true] { color: var(--color-brand); background: color-mix(in srgb, var(--color-brand) 12%, transparent); }
+.model-sky {
+	position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+	object-position: 78% center; z-index: -1; image-rendering: pixelated;
+	opacity: .62; pointer-events: none;
+	mask-image: linear-gradient(transparent,black 15%,black 75%,transparent);
+}
 .studio-model { height: clamp(17rem, calc(100vh - 26rem), 25.5rem); }
 .solara-studio-header { border-bottom: 1px solid var(--surface-5); }
 .solara-pedestal-card {

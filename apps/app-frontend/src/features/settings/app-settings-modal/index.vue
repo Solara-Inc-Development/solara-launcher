@@ -157,7 +157,7 @@ const tabs = [
 			id: 'app.settings.tabs.developer-options',
 			defaultMessage: 'Developer Options',
 		}),
-		subtitle: 'Choose a release channel and check your installed build.',
+		subtitle: 'Choose Standard or Alpha releases and check for updates.',
 		category: tabCategories.system,
 		icon: CodeIcon,
 		content: DeveloperOptions,
@@ -168,10 +168,13 @@ const availableTabs = computed(() =>
 	tabs.filter((tab) => !tab.developerOnly || appSettings.devMode),
 )
 
+const filterTabs = ref('')
 const groupedTabs = computed(() => {
 	const groups: Array<{ category: string; items: Array<{ tab: (typeof tabs)[number]; index: number }> }> = []
 	availableTabs.value.forEach((tab, index) => {
 		const category = formatMessage(tab.category)
+		const needle = filterTabs.value.trim().toLowerCase()
+		if (needle && ![category, formatMessage(tab.name), tab.subtitle].join(' ').toLowerCase().includes(needle)) return
 		let group = groups.find((g) => g.category === category)
 		if (!group) {
 			group = { category, items: [] }
@@ -214,7 +217,9 @@ function close(): boolean {
 }
 
 function handleBeforeHide(): boolean {
-	return !switchingChannel.value && canLeaveCurrentTab()
+	if (switchingChannel.value || !canLeaveCurrentTab()) return false
+	filterTabs.value = ''
+	return true
 }
 
 provideAppSettingsModal({
@@ -350,7 +355,10 @@ const messages = defineMessages({
 						</div>
 					</div>
 
+					<input v-model="filterTabs" class="filter-tabs" type="search" placeholder="Find settings" aria-label="Find settings"
+						@keydown.enter.prevent="groupedTabs[0]?.items.length && setTab(groupedTabs[0].items[0].index)" />
 					<nav class="solara-app-settings-nav" aria-label="Solara Settings">
+						<p v-if="!groupedTabs.length" class="text-secondary text-sm px-2">No matching settings</p>
 						<div v-for="group in groupedTabs" :key="group.category" class="flex flex-col gap-1">
 							<span class="px-2.5 pt-2 pb-1 text-[10px] font-bold uppercase tracking-[0.12em] text-secondary/75">
 								{{ group.category }}
@@ -482,6 +490,12 @@ const messages = defineMessages({
 	@keyframes show-tab { from { opacity: 0; translate: 6px 0; } }
 }
 
+.filter-tabs {
+	width: 100%; font: inherit; font-size: .82rem; margin-bottom: .7rem;
+	background: var(--color-bg); color: var(--color-contrast);
+	padding: .55rem .7rem; border: 1px solid var(--surface-5); border-radius: .6rem;
+}
+.filter-tabs:focus-visible { outline: 2px solid var(--color-brand); }
 .solara-app-settings-body {
 	display: grid;
 	grid-template-columns: 14rem minmax(0, 1fr);

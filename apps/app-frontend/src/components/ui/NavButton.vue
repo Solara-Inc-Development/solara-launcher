@@ -71,8 +71,8 @@ defineOptions({
 	text-decoration: none;
 
 	:deep(svg) {
-		width: 1.2rem;
-		height: 1.2rem;
+		width: 1.32rem;
+		height: 1.32rem;
 		flex-shrink: 0;
 	}
 }
@@ -85,10 +85,10 @@ defineOptions({
 		padding: 0 .75rem;
 		gap: .75rem;
 		justify-content: flex-start;
-		font-size: .875rem;
-		font-weight: 650;
+		font-size: .9rem;
+		font-weight: 630;
 		.nav-label { display: block; }
-		&.quick-instance-item { padding: 0 .45rem; font-size: .8rem; gap: .65rem; }
+		&.quick-instance-item { padding: 0 .6rem; font-size: .8rem; gap: .65rem; }
 	}
 }
 
@@ -126,7 +126,7 @@ defineOptions({
 
 .solara-nav-default.router-link-active {
 	color: var(--color-brand);
-	background-color: color-mix(in srgb, var(--color-brand) 14%, transparent);
+	background-color: color-mix(in srgb, var(--color-brand) 11%, transparent);
 }
 
 .solara-nav-default.subpage-active {

@@ -19,6 +19,7 @@ import dayjs from 'dayjs'
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 
+import { biomeCover } from '@/features/home/scenes'
 import { useRunningGames } from '@/app/runtime/running-games'
 import { handleSevereError } from '@/composables/use-error.js'
 import { trackEvent } from '@/helpers/analytics'
@@ -47,6 +48,7 @@ const props = defineProps({
 			return {}
 		},
 	},
+	libraryCard: Boolean,
 	compact: {
 		type: Boolean,
 		default: false,
@@ -205,11 +207,13 @@ defineExpose({
 	</template>
 	<div v-else>
 		<div
-			class="solara-instance-card button-base bg-bg-raised p-4 rounded-2xl flex items-center gap-3.5 group"
+			tabindex="0" role="link" @keydown.enter.self="seeInstance" class="solara-instance-card button-base bg-bg-raised p-4 rounded-2xl flex items-center gap-3.5 group"
 			@click="seeInstance"
 		>
-			<div class="relative flex items-center justify-center shrink-0">
+			<div class="relative flex items-center justify-center shrink-0" :class="{ 'library-action': libraryCard }">
+				<img v-if="!instance.icon_path && !libraryCard" class="biome-icon" alt="" :src="biomeCover(instance.id)" />
 				<Avatar
+					v-else-if="!libraryCard"
 					size="52px"
 					:src="getInstanceIconUrl(instance.icon_path)"
 					:tint-by="instance.id"
@@ -263,6 +267,8 @@ defineExpose({
 					</IconButton>
 				</div>
 			</div>
+			<Avatar v-if="instance.icon_path && libraryCard" :src="getInstanceIconUrl(instance.icon_path)"
+				:alt="formatMessage(messages.instanceIcon)" size="36px" class="rounded-lg" />
 			<div class="flex min-w-0 flex-1 flex-col gap-1">
 				<p class="m-0 text-[15px] font-bold text-contrast leading-tight line-clamp-1">
 					{{ instance.name }}
@@ -279,6 +285,11 @@ defineExpose({
 </template>
 
 <style scoped>
+.library-action { order: 1; width: 2.3rem; height: 2.3rem; }
+.library-action :deep(button) { opacity: 1; transform: none; height: 2.3rem; width: 2.3rem; border-radius: 50%; }
+.library-action :deep(button svg) { width: 1rem; height: 1rem; }
+
+.biome-icon { width: 3.25rem; height: 3.25rem; object-fit: cover; border-radius: .8rem; image-rendering: pixelated; }
 .solara-instance-card {
 	transition:
 		background-color 0.2s ease,

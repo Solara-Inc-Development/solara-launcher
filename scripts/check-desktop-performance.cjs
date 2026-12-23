@@ -7,6 +7,7 @@ const dist = path.resolve(__dirname, '../apps/app-frontend/dist')
 async function check(browser, { width, theme, mode }) {
   const page = await browser.newPage({
     viewport: { width, height: width === 1100 ? 700 : 800 },
+    timezoneId: 'UTC',
     reducedMotion: mode === 'empty' ? 'reduce' : 'no-preference',
   })
   const errors = []
@@ -36,11 +37,15 @@ async function check(browser, { width, theme, mode }) {
     ({ theme, mode }) => {
       let id = 0
       let running = []
+      const groups = JSON.parse(sessionStorage.getItem('test.groups')) || {
+        world1: ['group:keep'],
+      }
+      window.groups = groups
       window.calls = {}
-      window.frames = 0
+      window.requestedFrames = 0
       const raf = window.requestAnimationFrame
       window.requestAnimationFrame = (cb) => {
-        window.frames++
+        window.requestedFrames++
         return raf(cb)
       }
       window.__TAURI_OS_PLUGIN_INTERNALS__ = {
@@ -67,6 +72,12 @@ async function check(browser, { width, theme, mode }) {
               pending_update_toast_for_version: null,
               onboarding_completed: true,
             }
+          if (n === 'instance_set_group_memberships') {
+            for (const update of args.updates)
+              groups[update.instance_id] = update.group_ids
+            sessionStorage.setItem('test.groups', JSON.stringify(groups))
+            return
+          }
           if (n === 'instance_list')
             return mode === 'empty'
               ? []
@@ -82,6 +93,7 @@ async function check(browser, { width, theme, mode }) {
                   loader: ['fabric', 'vanilla', 'forge', 'quilt'][i],
                   game_version: '1.21.4',
                   install_stage: 'installed',
+                  group_ids: groups['world' + i] ?? [],
                   groups: [],
                   submitted_time_played: 900,
                   recent_time_played: 0,
@@ -92,7 +104,7 @@ async function check(browser, { width, theme, mode }) {
           if (n === 'process_get_all') return running
           if (n === 'get_users' && mode === 'account')
             return [{ profile: { id: 'local', name: 'River' } }]
-          if (n === 'version') return '0.0.110'
+          if (n === 'version') return '0.0.115'
           if (n === 'get_os') return 'Windows'
           if (n === 'listen') return ++id
           if (n === 'jre_get_max_memory') return 16384
@@ -100,7 +112,12 @@ async function check(browser, { width, theme, mode }) {
           if (/creds|default_user|opening_command|active_user/.test(n))
             return null
           if (n === 'get_app_update_status')
-            return { alpha: Boolean(window.alpha), canSwitch: true, currentVersion: 'V-0.0.111', stage: 'up-to-date' }
+            return {
+              alpha: Boolean(window.alpha),
+              canSwitch: true,
+              currentVersion: 'V-0.0.115',
+              stage: 'up-to-date',
+            }
           if (n === 'switch_release_channel') {
             window.targetAlpha = args.alpha
             throw new Error('Launcher busy')
@@ -123,10 +140,10 @@ async function check(browser, { width, theme, mode }) {
   await page.locator('.splash-screen').waitFor({ state: 'hidden' })
   await page.waitForTimeout(2400)
   await snap(mode)
-  await page.evaluate(() => (window.frames = 0))
+  await page.evaluate(() => (window.requestedFrames = 0))
   await page.waitForTimeout(2000)
   const info = await page.evaluate(() => ({
-    frames: window.frames,
+    frames: window.requestedFrames,
     animations: document
       .getAnimations()
       .filter((a) => a.playState === 'running').length,
@@ -145,6 +162,7 @@ async function check(browser, { width, theme, mode }) {
   assert.equal(bootstrapRequests, 1)
   assert.equal(info.settings, 1)
   assert.equal(info.reads, 1)
+  assert.ok(info.js > 0)
   assert.equal(info.canvas, 0)
   assert.equal(info.animations, 0)
   assert.ok(info.frames < 5)
@@ -154,12 +172,64 @@ async function check(browser, { width, theme, mode }) {
     mode === 'empty' ? 0 : 4,
   )
   if (mode === 'guest') {
+    const sky = () => page.locator('.world-art img').last().getAttribute('src')
+    await page.clock.setFixedTime(new Date('2026-12-24T11:30:00Z'))
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+    await page.waitForTimeout(650)
+    const daylight = await sky()
+    await page.clock.setFixedTime(new Date('2026-12-24T21:30:00Z'))
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+    await page.waitForTimeout(650)
+    const night = await sky()
+    assert.notEqual(night, daylight)
+    const scenery = page.getByRole('button', { name: 'Change scenery' })
+    for (const label of ['Moonlight', 'Daylight', 'Sunset']) {
+      await scenery.click()
+      await page.waitForTimeout(250)
+      if (label === 'Moonlight') await snap('picker')
+      await page.getByRole('button', { name: label, exact: true }).click()
+      await page.waitForTimeout(650)
+      if (label === 'Moonlight') assert.equal(await sky(), night)
+      if (label === 'Daylight') assert.equal(await sky(), daylight)
+      await snap(label)
+    }
+    assert.equal(
+      await page.evaluate(() => localStorage.getItem('solara.home.scene')),
+      'dusk',
+    )
+    const sunset = await sky()
+    assert.notEqual(sunset, night)
+    await page.getByLabel('Choose instance').click()
+    await page
+      .locator('.instance-list button')
+      .filter({ hasText: 'Willow Creek' })
+      .click()
+    assert.equal(await page.locator('h1').first().textContent(), 'Willow Creek')
+    await page.locator('.play-main').click()
+    await page.locator('.play-main').filter({ hasText: 'Stop' }).click()
+    await page.getByRole('button', { name: 'Select Creative Workshop' }).click()
+    await page
+      .getByRole('button', { name: 'Favorite Creative Workshop' })
+      .click()
+    await page.locator('.quick-star[aria-pressed=true]').waitFor()
+    assert.deepEqual(await page.evaluate(() => window.groups.world1), [
+      'group:keep',
+      'group:favorites',
+    ])
+    await page.locator('.shelf-filters').getByText('Favorites').click()
+    assert.equal(await page.locator('.solara-quickplay-card').count(), 1)
+    await page.locator('.shelf-filters').getByText('Recent').click()
     const card = page.locator('.solara-quickplay-card').first()
     await card.getByRole('button', { name: 'Play' }).click()
     await card.getByRole('button', { name: 'Stop' }).click()
     await card.getByRole('button', { name: 'Play' }).waitFor()
     await page.keyboard.press('Control+k')
     await page.locator('.solara-search-dropdown').waitFor()
+    await page.keyboard.press('ArrowDown')
+    assert.equal(
+      await page.evaluate(() => document.activeElement.tagName),
+      'BUTTON',
+    )
     await page.keyboard.press('Escape')
     await page.locator('.app-grid-navbar [href="/library"]').click()
     await page.locator('.solara-library-card').first().waitFor()
@@ -167,6 +237,37 @@ async function check(browser, { width, theme, mode }) {
     await page.mouse.move(550, 455)
     await page.waitForTimeout(350)
     await snap('library')
+    const play = page.locator('.library-action button').first()
+    await play.waitFor()
+    assert.equal(await play.evaluate((el) => getComputedStyle(el).opacity), '1')
+    await page
+      .getByRole('button', { name: 'Change cover for Creative Workshop' })
+      .click()
+    await page.locator('.cover-picker[open]').waitFor()
+    await snap('covers')
+    const embers = page.getByRole('button', { name: 'Embers' })
+    const art = await embers.locator('img').getAttribute('src')
+    await embers.click()
+    assert.equal(
+      await page
+        .locator('[aria-label="Manage Creative Workshop"] img')
+        .getAttribute('src'),
+      art,
+    )
+    assert.equal(
+      await page
+        .locator('.quick-instance-item[href="/instance/world1"] img')
+        .getAttribute('src'),
+      art,
+    )
+    assert.ok((await page.locator('.quick-instance-item').count()) > 1)
+    await page.getByRole('button', { name: 'List view' }).click()
+    await page.locator('.library-grid.rows').waitFor()
+    await page.locator('.favorites-filter').click()
+    assert.equal(await page.locator('.solara-library-card').count(), 1)
+    await page.locator('.favorites-filter').click()
+    await snap('list')
+    await page.getByRole('button', { name: 'Grid view' }).click()
     await page.getByLabel('Search instances', { exact: true }).fill('Redstone')
     assert.equal(await page.locator('.solara-library-card').count(), 1)
     assert.equal(
@@ -178,9 +279,15 @@ async function check(browser, { width, theme, mode }) {
     await page.locator('.solara-app-settings-content > *').first().waitFor()
     await page.waitForTimeout(550)
     await snap('settings')
-    const developer = page.locator('.solara-app-settings-tab').filter({ hasText: 'Developer Options' })
+    const developer = page
+      .locator('.solara-app-settings-tab')
+      .filter({ hasText: 'Developer Options' })
     const toggle = page.getByRole('switch', { name: 'Alpha releases' })
-    await developer.click()
+    const settingsSearch = page.getByLabel('Find settings')
+    await settingsSearch.fill('alpha')
+    assert.equal(await page.locator('.solara-app-settings-tab').count(), 1)
+    await settingsSearch.press('Enter')
+    await settingsSearch.fill('')
     await toggle.waitFor()
     assert.equal(await toggle.getAttribute('aria-checked'), 'false')
     await page.waitForTimeout(400)
@@ -191,7 +298,9 @@ async function check(browser, { width, theme, mode }) {
     await page.getByText(/Close Minecraft and finish/).waitFor()
     assert.equal(await page.evaluate(() => window.targetAlpha), true)
     assert.equal(await toggle.getAttribute('aria-checked'), 'false')
-    await page.evaluate(() => { window.alpha = true })
+    await page.evaluate(() => {
+      window.alpha = true
+    })
     await page.locator('.solara-app-settings-tab').first().click()
     await toggle.waitFor({ state: 'detached' })
     await developer.click()
@@ -201,31 +310,63 @@ async function check(browser, { width, theme, mode }) {
     await page.getByText(/Close Minecraft and finish/).waitFor()
     assert.equal(await page.evaluate(() => window.targetAlpha), false)
     await page.getByRole('button', { name: 'Close settings' }).click()
-    await page.locator('.app-grid-navbar [href="/"]').click()
+    await page
+      .getByRole('button', { name: 'Show Redstone Lab on Home' })
+      .click()
+    await page
+      .locator('.solara-hero h1')
+      .filter({ hasText: 'Redstone Lab' })
+      .waitFor()
+    await page.reload()
+    await page
+      .locator('.solara-hero h1')
+      .filter({ hasText: 'Redstone Lab' })
+      .waitFor()
+    await page.locator('.splash-screen').waitFor({ state: 'hidden' })
+    await page.locator('.quick-star[aria-pressed=true]').waitFor()
+    assert.equal(await sky(), sunset)
+    assert.equal(
+      await page
+        .locator('[aria-label="Select Creative Workshop"] img')
+        .getAttribute('src'),
+      art,
+    )
     await page.locator('.preview-control').click()
     await page.locator('.preview-player canvas').waitFor()
     await page.waitForTimeout(650)
     await snap('preview')
+    // The shorter dashboard can fit entirely on screen at desktop sizes.
+    await page.setViewportSize({ width: 880, height: 540 })
     await page
       .locator('.app-viewport')
       .evaluate((el) => (el.scrollTop = el.scrollHeight))
     await page.locator('.preview-player').waitFor({ state: 'detached' })
     await snap('news')
+    await page.setViewportSize({ width, height: 800 })
     async function checkIdle(label) {
       await page.waitForTimeout(650)
-      await page.evaluate(() => (window.frames = 0))
+      await page.evaluate(() => (window.requestedFrames = 0))
       await page.waitForTimeout(1000)
-      const frames = await page.evaluate(() => window.frames)
+      const frames = await page.evaluate(() => window.requestedFrames)
       console.log(label, frames)
       assert.ok(frames < 5)
     }
     await checkIdle('Frames after preview closed')
+    await page.locator('.app-grid-navbar [href="/screenshots"]').click()
+    await page.waitForTimeout(850)
+    await snap('gallery')
     await page.locator('.app-grid-navbar [href="/skins"]').click()
     await page.locator('.solara-pedestal-card canvas').waitFor()
     await page.waitForTimeout(800)
     await page.mouse.move(780, 420)
     await page.waitForTimeout(350)
     await snap('studio')
+    const backdrop = page.getByRole('button', { name: 'Scenery', exact: true })
+    assert.equal(await page.locator('.model-sky').getAttribute('src'), sunset)
+    await backdrop.click()
+    await page.locator('.model-sky').waitFor({ state: 'detached' })
+    await backdrop.click()
+    await page.locator('.model-sky').waitFor()
     await page.evaluate(() => window.dispatchEvent(new Event('blur')))
     await page
       .locator('.solara-pedestal-card canvas')
@@ -237,6 +378,14 @@ async function check(browser, { width, theme, mode }) {
     await page.getByRole('tablist', { name: 'Modpack source' }).waitFor()
     await page.waitForTimeout(550)
     await snap('browse')
+    const packs = page.getByLabel('Search modpacks', { exact: true })
+    await packs.fill('Redstone')
+    await page.getByRole('button', { name: 'Save search', exact: true }).click()
+    await packs.clear()
+    await page.locator('.saved-searches button').first().click()
+    assert.equal(await packs.inputValue(), 'Redstone')
+    await page.getByLabel('Remove saved search Redstone').click()
+    await page.locator('.saved-searches').waitFor({ state: 'detached' })
   }
   if (mode === 'account') {
     await page.locator('.solara-account-pill').click()

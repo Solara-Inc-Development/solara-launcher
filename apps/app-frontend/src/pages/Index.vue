@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import {
 	CheckIcon,
-	ChevronLeftIcon,
+	FolderOpenIcon,
 	ChevronRightIcon,
 	ClockIcon,
+	StarIcon,
 	DropdownIcon,
 	ExternalIcon,
 	HomeIcon,
-	LibraryIcon,
 	LogInIcon,
 	LogOutIcon,
 	PackageIcon,
@@ -30,10 +30,14 @@ import {
 } from '@modrinth/ui'
 import { useQuery } from '@tanstack/vue-query'
 import dayjs from 'dayjs'
-import { computed, inject, onBeforeUnmount, onMounted, ref, useTemplateRef } from 'vue'
+import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef } from 'vue'
 import { useRouter } from 'vue-router'
 
-import SunsetValley from '@/features/home/SunsetValley.vue'
+import ScenePicker from '@/features/home/ScenePicker.vue'
+import { biomeCover, readFeatured, saveFeatured } from '@/features/home/scenes'
+import FavoriteButton from '@/features/library/FavoriteButton.vue'
+import { isFavorite, playSeconds } from '@/features/library/use-favorites'
+import { showInstanceInFolder } from '@/helpers/utils.js'
 import defaultSteveSkin from '@/assets/skins/steve.png'
 import { useRunningGames } from '@/app/runtime/running-games'
 import { handleSevereError } from '@/composables/use-error.js'
@@ -89,6 +93,7 @@ const accountMenuOpen = ref(false)
 const accountMenuRef = ref<HTMLElement | null>(null)
 
 function handleDocumentClick(event: MouseEvent) {
+	if (!selector.value?.contains(event.target as Node)) expanded.value = false
 	if (
 		accountMenuOpen.value &&
 		accountMenuRef.value &&
@@ -99,7 +104,13 @@ function handleDocumentClick(event: MouseEvent) {
 }
 
 function handleEscapeKey(event: KeyboardEvent) {
-	if (event.key === 'Escape') hidePreview()
+	if (event.key === 'Escape') {
+		hidePreview()
+		if (expanded.value) {
+			expanded.value = false
+			heroButton.value?.focus()
+		}
+	}
 	if (event.key === 'Escape' && accountMenuOpen.value) {
 		accountMenuOpen.value = false
 	}
@@ -110,6 +121,7 @@ const previewStage = ref<HTMLElement>()
 let observer: IntersectionObserver | undefined
 
 function togglePreview() {
+	expanded.value = false
 	if (previewOpen.value) {
 		previewOpen.value = false
 		return
@@ -144,27 +156,58 @@ const visibleInstances = computed<GameInstance[]>(() =>
 	),
 )
 
-const recentInstances = computed<GameInstance[]>(() =>
-	[...visibleInstances.value]
-		.sort((a, b) => {
-			const aRunning = runningInstanceIds.value.has(a.id) ? 1 : 0
-			const bRunning = runningInstanceIds.value.has(b.id) ? 1 : 0
-			if (aRunning !== bRunning) return bRunning - aRunning
-			const aTime = Math.max(
-				a.last_played ? dayjs(a.last_played).valueOf() : 0,
-				dayjs(a.created).valueOf(),
-			)
-			const bTime = Math.max(
-				b.last_played ? dayjs(b.last_played).valueOf() : 0,
-				dayjs(b.created).valueOf(),
-			)
-			if (aTime === bTime) return a.name.localeCompare(b.name)
-			return bTime - aTime
-		})
-		.slice(0, 4),
+const sortedInstances = computed<GameInstance[]>(() =>
+	[...visibleInstances.value].sort((a, b) => {
+		const aRunning = runningInstanceIds.value.has(a.id) ? 1 : 0
+		const bRunning = runningInstanceIds.value.has(b.id) ? 1 : 0
+		if (aRunning !== bRunning) return bRunning - aRunning
+		const aTime = Math.max(
+			a.last_played ? dayjs(a.last_played).valueOf() : 0,
+			dayjs(a.created).valueOf(),
+		)
+		const bTime = Math.max(
+			b.last_played ? dayjs(b.last_played).valueOf() : 0,
+			dayjs(b.created).valueOf(),
+		)
+		if (aTime === bTime) return a.name.localeCompare(b.name)
+		return bTime - aTime
+	}),
 )
 
-const runningCount = computed(() => runningInstanceIds.value.size)
+const filter = ref<'recent' | 'favorites'>('recent')
+const selectedId = ref(readFeatured())
+const selected = computed(
+	() =>
+		visibleInstances.value.find((item) => item.id === selectedId.value) ?? sortedInstances.value[0],
+)
+const recentInstances = computed(() =>
+	(filter.value === 'favorites'
+		? sortedInstances.value.filter(isFavorite)
+		: sortedInstances.value
+	).slice(0, 4),
+)
+const expanded = ref(false)
+const selector = ref<HTMLElement>()
+const heroButton = ref<HTMLButtonElement>()
+function selectInstance(id: string) {
+	selectedId.value = id
+	saveFeatured(id)
+	expanded.value = false
+	void nextTick(() => heroButton.value?.focus({ preventScroll: true }))
+}
+function canLaunch(inst: GameInstance) {
+	return (
+		!isInstanceLaunching(inst.id) &&
+		(isInstanceRunning(inst.id) || (!inst.launch_blocked && inst.install_stage === 'installed'))
+	)
+}
+function playLabel(inst: GameInstance) {
+	if (isInstanceLaunching(inst.id)) return isInstanceRunning(inst.id) ? 'Stopping…' : 'Starting…'
+	if (isInstanceRunning(inst.id)) return 'Stop'
+	if (inst.install_stage?.includes('installing')) return 'Installing…'
+	if (!canLaunch(inst)) return 'Unavailable'
+	return 'Play'
+}
 
 function isInstanceRunning(id: string): boolean {
 	return runningInstanceIds.value.has(id)
@@ -180,18 +223,9 @@ function formatLoaderName(loader: string): string {
 	return normalized.charAt(0).toUpperCase() + normalized.slice(1)
 }
 
-function getLoaderBadgeClass(loader: string): string {
-	const normalized = (loader || 'vanilla').toLowerCase()
-	if (normalized === 'fabric') return 'bg-amber-500/15 text-amber-500 border-amber-500/25'
-	if (normalized === 'forge') return 'bg-sky-500/15 text-sky-500 border-sky-500/25'
-	if (normalized === 'neoforge') return 'bg-orange-500/15 text-orange-500 border-orange-500/25'
-	if (normalized === 'quilt') return 'bg-purple-500/15 text-purple-500 border-purple-500/25'
-	return 'bg-emerald-500/15 text-emerald-500 border-emerald-500/25'
-}
-
 function formatLastPlayed(inst: GameInstance): string {
 	if (isInstanceRunning(inst.id)) return 'Playing now'
-	if (!inst.last_played) return 'Ready to play'
+	if (!inst.last_played) return 'Never played'
 	const played = dayjs(inst.last_played)
 	if (!played.isValid()) return 'Ready to play'
 	const diffHours = dayjs().diff(played, 'hour')
@@ -204,7 +238,7 @@ function formatLastPlayed(inst: GameInstance): string {
 }
 
 function formatPlaytime(inst: GameInstance): string | null {
-	const totalSeconds = (inst.submitted_time_played || 0) + (inst.recent_time_played || 0)
+	const totalSeconds = playSeconds(inst)
 	if (totalSeconds < 60) return null
 	const hours = Math.floor(totalSeconds / 3600)
 	const minutes = Math.floor((totalSeconds % 3600) / 60)
@@ -366,7 +400,7 @@ const allNewsItems = computed<SolaraNewsItem[]>(() => {
 	return source.slice(0, 30)
 })
 
-const featuredNewsItems = computed(() => allNewsItems.value.slice(0, 5))
+const featuredNewsItems = computed(() => allNewsItems.value.slice(0, 3))
 
 // --- Version History / Updates (last 30 max) ---
 function parseBootstrapReleaseToChangelog(
@@ -461,22 +495,14 @@ const allVersionUpdates = computed<VersionChangelog[]>(() => {
 		merged.push(curated ?? parseBootstrapReleaseToChangelog(release, merged.length === 0))
 	}
 
-	return merged.slice(0, 30).map((entry, idx) => ({
-		...entry,
-		isLatest: idx === 0,
-	}))
+	return merged
+		.sort((a, b) => b.version.localeCompare(a.version, undefined, { numeric: true }))
+		.slice(0, 30)
+		.map((entry, idx) => ({
+			...entry,
+			isLatest: idx === 0,
+		}))
 })
-
-// Horizontal scroll controls for Updates strip
-const updatesStripRef = ref<HTMLElement | null>(null)
-function scrollUpdatesStrip(direction: -1 | 1) {
-	const el = updatesStripRef.value
-	if (!el) return
-	el.scrollBy({
-		left: direction * 340,
-		behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
-	})
-}
 
 // Modals
 const newsDetailModal = useTemplateRef<InstanceType<typeof NewModal>>('newsDetailModal')
@@ -517,192 +543,272 @@ function formatDate(iso?: string | null) {
 <template>
 	<div class="solara-home-root">
 		<section ref="previewStage" class="solara-hero">
-			<div class="scene">
-				<SunsetValley />
-			</div>
-			<div class="welcome">
-				<div class="edition">Minecraft <span>/</span> Java Edition</div>
-				<h1 v-if="username">
-					Welcome Back, <span>{{ username }}</span>
-				</h1>
-				<h1 v-else>Welcome to Solara</h1>
-				<div class="account-actions">
-					<div ref="accountMenuRef" class="relative flex flex-col items-start gap-2.5">
-						<!-- Not Logged In -->
-						<div v-if="!selectedAccount" class="flex flex-col items-center gap-2">
-							<div class="flex flex-wrap items-center gap-2.5">
+			<ScenePicker />
+			<div class="account-actions" :class="{ selecting: expanded }">
+				<div ref="accountMenuRef" class="relative flex flex-col items-start gap-2.5">
+					<!-- Not Logged In -->
+					<div v-if="!selectedAccount" class="flex flex-col items-center gap-2">
+						<div class="flex flex-wrap items-center gap-2.5">
+							<button
+								type="button"
+								:disabled="loginDisabled"
+								class="solara-signin-pill"
+								@click="login()"
+							>
+								<SpinnerIcon v-if="loginDisabled" class="size-5 animate-spin text-brand shrink-0" />
+								<LogInIcon v-else class="size-5 shrink-0" />
+								<span class="max-w-[18rem] truncate">
+									{{
+										loginDisabled ? loginStageMessage || 'Signing In...' : 'Sign in with Microsoft'
+									}}
+								</span>
+							</button>
+							<button
+								v-if="loginDisabled"
+								type="button"
+								class="inline-flex items-center gap-1.5 px-4 py-3 rounded-full text-sm font-semibold border border-solid border-surface-5 bg-surface-2/90 hover:bg-red/15 hover:border-red/40 text-secondary hover:text-red cursor-pointer transition-colors"
+								@click="cancelLogin()"
+							>
+								<XIcon class="size-4" />
+								<span>Cancel</span>
+							</button>
+						</div>
+						<p
+							v-if="loginDisabled && loginSlowWarning"
+							class="m-0 text-xs text-white max-w-[24rem]"
+						>
+							Slow internet detected — still connecting, or click Cancel to retry anytime.
+						</p>
+					</div>
+
+					<!-- Logged In: Player Name Pill + Centered Dropdown -->
+					<div v-else class="relative flex flex-col items-center gap-2">
+						<div v-if="loginDisabled" class="flex flex-wrap items-center justify-center gap-2">
+							<span
+								class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-semibold bg-surface-2 border border-solid border-surface-5 text-contrast"
+							>
+								<SpinnerIcon class="size-3.5 animate-spin text-brand shrink-0" />
+								<span>{{ loginStageMessage || 'Signing In...' }}</span>
+							</span>
+							<button
+								type="button"
+								class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold border border-solid border-surface-5 bg-surface-2 hover:bg-red/15 hover:text-red text-secondary cursor-pointer transition-colors"
+								@click="cancelLogin()"
+							>
+								<XIcon class="size-3.5" />
+								<span>Cancel</span>
+							</button>
+						</div>
+						<button
+							type="button"
+							class="solara-account-pill"
+							@click="accountMenuOpen = !accountMenuOpen"
+						>
+							<div class="relative shrink-0">
+								<Avatar size="24px" :src="avatarUrl" class="rounded-full border border-surface-5" />
+								<span
+									class="absolute -bottom-0.5 -right-0.5 size-2.5 rounded-full bg-emerald-500 border-2 border-surface-2"
+								/>
+							</div>
+							<span class="max-w-[14rem] truncate">{{
+								username || selectedAccount.profile.name
+							}}</span>
+							<DropdownIcon
+								class="size-4 transition-transform duration-200"
+								:class="{ 'rotate-180': accountMenuOpen }"
+							/>
+						</button>
+
+						<!-- Account Dropdown Menu (centered cleanly below pill) -->
+						<Transition
+							enter-active-class="transition duration-150 ease-out"
+							enter-from-class="opacity-0 -translate-y-1 scale-95"
+							enter-to-class="opacity-100 translate-y-0 scale-100"
+							leave-active-class="transition duration-100 ease-in"
+							leave-from-class="opacity-100 translate-y-0 scale-100"
+							leave-to-class="opacity-0 -translate-y-1 scale-95"
+						>
+							<div
+								v-if="accountMenuOpen"
+								class="absolute left-0 top-[calc(100%+0.65rem)] z-50 w-72 rounded-2xl border border-solid border-surface-5 bg-surface-2 p-2.5 shadow-2xl flex flex-col gap-2 text-left"
+							>
+								<div
+									class="px-2 pt-1 pb-0.5 text-[11px] font-bold uppercase tracking-wider text-secondary"
+								>
+									Minecraft Accounts ({{ accounts.length }})
+								</div>
+
+								<div class="flex flex-col gap-1 max-h-48 overflow-y-auto">
+									<div
+										v-for="account in accounts"
+										:key="account.profile.id"
+										class="flex items-center justify-between gap-2 rounded-xl px-2.5 py-2 transition-colors"
+										:class="
+											selectedAccount.profile.id === account.profile.id
+												? 'bg-brand/15 border border-solid border-brand/30'
+												: 'hover:bg-surface-3 border border-solid border-transparent'
+										"
+									>
+										<button
+											type="button"
+											class="flex items-center gap-2.5 bg-transparent border-0 p-0 cursor-pointer flex-1 min-w-0 text-left"
+											@click="handleSelectAccount(account)"
+										>
+											<Avatar
+												:src="getAccountAvatarUrl(account)"
+												size="26px"
+												class="rounded-md shrink-0"
+											/>
+											<span class="text-sm font-semibold text-contrast truncate">
+												{{ account.profile.name }}
+											</span>
+											<CheckIcon
+												v-if="selectedAccount.profile.id === account.profile.id"
+												class="size-4 text-brand ml-auto shrink-0"
+											/>
+										</button>
+										<button
+											type="button"
+											title="Remove account"
+											class="p-1 rounded-lg bg-transparent border-0 text-secondary hover:text-red hover:bg-surface-4 cursor-pointer shrink-0 flex"
+											@click.stop="handleRemoveAccount(account.profile.id)"
+										>
+											<TrashIcon class="size-3.5" />
+										</button>
+									</div>
+								</div>
+
+								<div class="h-px bg-surface-5 my-0.5" />
+
 								<button
 									type="button"
 									:disabled="loginDisabled"
-									class="solara-signin-pill inline-flex items-center justify-center gap-3 px-8 py-3.5 rounded-full text-base font-bold bg-surface-2/90 hover:bg-surface-3 text-contrast cursor-pointer disabled:opacity-80 disabled:cursor-wait"
-									@click="login()"
+									class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl bg-transparent hover:bg-surface-3 border-0 text-sm font-semibold text-contrast cursor-pointer transition-colors disabled:opacity-50"
+									@click="handleAddAccount"
 								>
-									<SpinnerIcon
-										v-if="loginDisabled"
-										class="size-5 animate-spin text-brand shrink-0"
-									/>
-									<LogInIcon v-else class="size-5 shrink-0" />
-									<span class="max-w-[18rem] truncate">
-										{{
-											loginDisabled
-												? loginStageMessage || 'Signing In...'
-												: 'Sign in with Microsoft'
-										}}
-									</span>
+									<SpinnerIcon v-if="loginDisabled" class="size-4 animate-spin text-brand" />
+									<UserPlusIcon v-else class="size-4 text-brand" />
+									<span>Add more accounts</span>
 								</button>
-								<button
-									v-if="loginDisabled"
-									type="button"
-									class="inline-flex items-center gap-1.5 px-4 py-3 rounded-full text-sm font-semibold border border-solid border-surface-5 bg-surface-2/90 hover:bg-red/15 hover:border-red/40 text-secondary hover:text-red cursor-pointer transition-colors"
-									@click="cancelLogin()"
-								>
-									<XIcon class="size-4" />
-									<span>Cancel</span>
-								</button>
-							</div>
-							<p
-								v-if="loginDisabled && loginSlowWarning"
-								class="m-0 text-xs text-white max-w-[24rem]"
-							>
-								Slow internet detected — still connecting, or click Cancel to retry anytime.
-							</p>
-						</div>
 
-						<!-- Logged In: Player Name Pill + Centered Dropdown -->
-						<div v-else class="relative flex flex-col items-center gap-2">
-							<div v-if="loginDisabled" class="flex flex-wrap items-center justify-center gap-2">
-								<span
-									class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-semibold bg-surface-2 border border-solid border-surface-5 text-contrast"
-								>
-									<SpinnerIcon class="size-3.5 animate-spin text-brand shrink-0" />
-									<span>{{ loginStageMessage || 'Signing In...' }}</span>
-								</span>
 								<button
 									type="button"
-									class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold border border-solid border-surface-5 bg-surface-2 hover:bg-red/15 hover:text-red text-secondary cursor-pointer transition-colors"
-									@click="cancelLogin()"
+									class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl bg-transparent hover:bg-red/10 border-0 text-sm font-semibold text-red cursor-pointer transition-colors"
+									@click="handleLogoutCurrent"
 								>
-									<XIcon class="size-3.5" />
-									<span>Cancel</span>
+									<LogOutIcon class="size-4" />
+									<span>Logout</span>
 								</button>
 							</div>
-							<button
-								type="button"
-								class="solara-account-pill inline-flex items-center gap-3 pl-3 pr-5 py-2.5 rounded-full text-base font-bold bg-surface-2/90 hover:bg-surface-3 text-contrast cursor-pointer"
-								@click="accountMenuOpen = !accountMenuOpen"
-							>
-								<div class="relative shrink-0">
-									<Avatar
-										size="34px"
-										:src="avatarUrl"
-										class="rounded-full border border-surface-5"
-									/>
-									<span
-										class="absolute -bottom-0.5 -right-0.5 size-2.5 rounded-full bg-emerald-500 border-2 border-surface-2"
-									/>
-								</div>
-								<span class="max-w-[14rem] truncate">{{ selectedAccount.profile.name }}</span>
-								<DropdownIcon
-									class="size-4 transition-transform duration-200"
-									:class="{ 'rotate-180': accountMenuOpen }"
-								/>
-							</button>
+						</Transition>
+					</div>
+				</div>
+				<button
+					v-if="!loginDisabled"
+					class="preview-control"
+					:aria-label="previewOpen ? 'Hide skin' : 'Preview skin'"
+					type="button"
+					:aria-pressed="previewOpen"
+					@click="togglePreview"
+				>
+					<PaletteIcon class="size-4" />
+					{{ previewOpen ? 'Hide skin' : 'Preview skin' }}
+				</button>
+			</div>
 
-							<!-- Account Dropdown Menu (centered cleanly below pill) -->
-							<Transition
-								enter-active-class="transition duration-150 ease-out"
-								enter-from-class="opacity-0 -translate-y-1 scale-95"
-								enter-to-class="opacity-100 translate-y-0 scale-100"
-								leave-active-class="transition duration-100 ease-in"
-								leave-from-class="opacity-100 translate-y-0 scale-100"
-								leave-to-class="opacity-0 -translate-y-1 scale-95"
+			<div v-if="selected" :key="selected.id" class="launch-copy">
+				<div class="edition">Minecraft <span>Java Edition</span></div>
+				<h1 :title="selected.name">{{ selected.name }}</h1>
+				<div class="instance-meta">
+					<span>{{ formatLoaderName(selected.loader) }} {{ selected.game_version }}</span>
+					<span v-if="formatPlaytime(selected)">{{ formatPlaytime(selected) }} played</span>
+					<span v-if="isInstanceRunning(selected.id)" class="live">Running</span>
+				</div>
+				<div class="play-controls">
+					<div
+						ref="selector"
+						class="play-split"
+						:class="{ running: isInstanceRunning(selected.id) }"
+					>
+						<button
+							type="button"
+							class="play-main"
+							:disabled="!canLaunch(selected)"
+							@click="handleToggleInstance(selected)"
+						>
+							<SpinnerIcon v-if="isInstanceLaunching(selected.id)" class="animate-spin" />
+							<StopCircleIcon v-else-if="isInstanceRunning(selected.id)" />
+							<PlayIcon v-else class="fill-current" />
+							{{ playLabel(selected) }}
+						</button>
+						<button
+							ref="heroButton"
+							type="button"
+							class="choose-instance"
+							aria-label="Choose instance"
+							:aria-expanded="expanded"
+							title="Choose instance"
+							@click="expanded = !expanded"
+						>
+							<DropdownIcon />
+						</button>
+						<Transition name="menu">
+							<div
+								v-if="expanded"
+								class="instance-list"
+								aria-label="Available instances"
+								@focusout="
+									(event) => {
+										if (event.relatedTarget && !selector?.contains(event.relatedTarget as Node))
+											expanded = false
+									}
+								"
 							>
-								<div
-									v-if="accountMenuOpen"
-									class="absolute left-0 top-[calc(100%+0.65rem)] z-50 w-72 rounded-2xl border border-solid border-surface-5 bg-surface-2 p-2.5 shadow-2xl flex flex-col gap-2 text-left"
+								<button
+									v-for="item in sortedInstances"
+									:key="item.id"
+									type="button"
+									:aria-pressed="selected.id === item.id"
+									@click="selectInstance(item.id)"
 								>
-									<div
-										class="px-2 pt-1 pb-0.5 text-[11px] font-bold uppercase tracking-wider text-secondary"
+									<img :src="getInstanceIconUrl(item.icon_path) || biomeCover(item.id)" alt="" />
+									<span class="truncate"
+										>{{ item.name
+										}}<small
+											>{{ formatLoaderName(item.loader) }} · {{ item.game_version }}</small
+										></span
 									>
-										Minecraft Accounts ({{ accounts.length }})
-									</div>
-
-									<div class="flex flex-col gap-1 max-h-48 overflow-y-auto">
-										<div
-											v-for="account in accounts"
-											:key="account.profile.id"
-											class="flex items-center justify-between gap-2 rounded-xl px-2.5 py-2 transition-colors"
-											:class="
-												selectedAccount.profile.id === account.profile.id
-													? 'bg-brand/15 border border-solid border-brand/30'
-													: 'hover:bg-surface-3 border border-solid border-transparent'
-											"
-										>
-											<button
-												type="button"
-												class="flex items-center gap-2.5 bg-transparent border-0 p-0 cursor-pointer flex-1 min-w-0 text-left"
-												@click="handleSelectAccount(account)"
-											>
-												<Avatar
-													:src="getAccountAvatarUrl(account)"
-													size="26px"
-													class="rounded-md shrink-0"
-												/>
-												<span class="text-sm font-semibold text-contrast truncate">
-													{{ account.profile.name }}
-												</span>
-												<CheckIcon
-													v-if="selectedAccount.profile.id === account.profile.id"
-													class="size-4 text-brand ml-auto shrink-0"
-												/>
-											</button>
-											<button
-												type="button"
-												title="Remove account"
-												class="p-1 rounded-lg bg-transparent border-0 text-secondary hover:text-red hover:bg-surface-4 cursor-pointer shrink-0 flex"
-												@click.stop="handleRemoveAccount(account.profile.id)"
-											>
-												<TrashIcon class="size-3.5" />
-											</button>
-										</div>
-									</div>
-
-									<div class="h-px bg-surface-5 my-0.5" />
-
-									<button
-										type="button"
-										:disabled="loginDisabled"
-										class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl bg-transparent hover:bg-surface-3 border-0 text-sm font-semibold text-contrast cursor-pointer transition-colors disabled:opacity-50"
-										@click="handleAddAccount"
-									>
-										<SpinnerIcon v-if="loginDisabled" class="size-4 animate-spin text-brand" />
-										<UserPlusIcon v-else class="size-4 text-brand" />
-										<span>Add more accounts</span>
-									</button>
-
-									<button
-										type="button"
-										class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl bg-transparent hover:bg-red/10 border-0 text-sm font-semibold text-red cursor-pointer transition-colors"
-										@click="handleLogoutCurrent"
-									>
-										<LogOutIcon class="size-4" />
-										<span>Logout</span>
-									</button>
-								</div>
-							</Transition>
-						</div>
+									<CheckIcon v-if="selected.id === item.id" class="size-4 ml-auto text-brand" />
+								</button>
+							</div>
+						</Transition>
 					</div>
 					<button
-						v-if="!loginDisabled"
-						class="preview-control"
 						type="button"
-						:aria-pressed="previewOpen"
-						@click="togglePreview"
+						class="tool"
+						title="Manage instance"
+						aria-label="Manage instance"
+						@click="openInstancePage(selected.id)"
 					>
-						<PaletteIcon class="size-4" />
-						{{ previewOpen ? 'Hide skin' : 'Preview skin' }}
+						<SettingsIcon />
+					</button>
+					<button
+						type="button"
+						class="tool"
+						title="Open folder"
+						aria-label="Open folder"
+						@click="showInstanceInFolder(selected.id).catch(handleError)"
+					>
+						<FolderOpenIcon />
 					</button>
 				</div>
+			</div>
+			<div v-else class="launch-copy">
+				<div class="edition">Minecraft <span>Java Edition</span></div>
+				<h1>Welcome to Solara</h1>
+				<p v-if="!instancesQuery.isPending.value">
+					Create an instance or pick a modpack to get started.
+				</p>
 			</div>
 			<div v-if="previewOpen" class="preview-player">
 				<SkinPreviewRenderer
@@ -718,373 +824,159 @@ function formatDate(iso?: string | null) {
 			</div>
 		</section>
 
-		<div class="flex flex-col gap-8">
-			<section class="flex flex-col gap-4">
-				<div class="flex flex-wrap items-center justify-between gap-3">
-					<div class="flex flex-wrap items-center gap-2.5">
-						<h2 class="text-xl font-extrabold text-contrast tracking-tight m-0">
-							{{ visibleInstances.length ? 'Jump Back In' : 'Get started' }}
-						</h2>
-						<span
-							v-if="visibleInstances.length > 0"
-							class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-surface-3 border border-solid border-surface-5 text-secondary tabular-nums"
-						>
-							{{ visibleInstances.length }}
-							{{ visibleInstances.length === 1 ? 'Instance' : 'Instances' }}
-						</span>
-						<span
-							v-if="runningCount > 0"
-							class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/15 border border-solid border-emerald-500/30 text-emerald-500"
-						>
-							<span class="size-1.5 rounded-full bg-emerald-500" />
-							{{ runningCount }} Running
-						</span>
-					</div>
-
-					<div v-if="visibleInstances.length" class="flex items-center gap-3 shrink-0">
-						<button
-							type="button"
-							class="inline-flex items-center gap-1.5 text-sm font-semibold text-secondary hover:text-brand bg-transparent border-0 cursor-pointer p-0 transition-colors"
-							@click="router.push('/library')"
-						>
-							<LibraryIcon class="size-4" />
-							<span>Open Library</span>
-						</button>
-						<button
-							type="button"
-							class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl border border-solid border-brand/35 bg-brand/12 hover:bg-brand/20 text-xs font-bold text-brand cursor-pointer transition-colors"
-							@click="showCreationModal?.()"
-						>
-							<PlusIcon class="size-3.5" />
-							<span>New Instance</span>
-						</button>
-					</div>
-				</div>
-
-				<!-- Recent Instances Quick-Play Grid -->
-				<div v-if="recentInstances.length > 0" class="play-grid">
-					<article
-						v-for="(inst, index) in recentInstances"
-						:style="{ '--order': index }"
-						:key="inst.id"
-						class="solara-quickplay-card group rounded-2xl border border-solid bg-surface-2 hover:bg-surface-3 p-4 flex flex-col justify-between gap-3 cursor-pointer shadow-sm"
-						:class="
-							isInstanceRunning(inst.id)
-								? 'border-emerald-500/45'
-								: 'border-surface-5 hover:border-brand/55'
-						"
-						@click="openInstancePage(inst.id)"
-					>
-						<div class="flex items-start gap-3 min-w-0">
-							<div class="relative shrink-0">
-								<Avatar
-									:src="getInstanceIconUrl(inst.icon_path)"
-									:alt="inst.name"
-									size="46px"
-									:tint-by="inst.id"
-									pad-transparent-corners
-									class="rounded-xl border border-solid border-surface-5"
-								/>
-								<span
-									v-if="isInstanceRunning(inst.id)"
-									class="absolute -bottom-1 -right-1 size-3 rounded-full bg-emerald-500 border-2 border-surface-2"
-								/>
-							</div>
-
-							<div class="flex flex-col gap-1 min-w-0 flex-1">
-								<h3
-									class="m-0 text-sm font-extrabold text-contrast group-hover:text-brand transition-colors truncate"
-								>
-									{{ inst.name }}
-								</h3>
-								<div class="flex flex-wrap items-center gap-1.5">
-									<span
-										class="inline-flex items-center px-2 py-0.5 rounded-md text-[10.5px] font-bold border border-solid"
-										:class="getLoaderBadgeClass(inst.loader)"
-									>
-										{{ formatLoaderName(inst.loader) }}
-									</span>
-									<span class="text-[11px] font-semibold text-secondary">
-										{{ inst.game_version }}
-									</span>
-								</div>
-							</div>
-						</div>
-
-						<div class="flex items-center justify-between gap-2 text-[11px] text-secondary">
-							<span class="inline-flex items-center gap-1 truncate">
-								<ClockIcon class="size-3.5 shrink-0 opacity-75" />
-								<span class="truncate">{{ formatLastPlayed(inst) }}</span>
-							</span>
-							<span v-if="formatPlaytime(inst)" class="font-semibold tabular-nums shrink-0">
-								{{ formatPlaytime(inst) }}
-							</span>
-						</div>
-
-						<div
-							class="flex items-center gap-2 pt-2.5 border-0 border-t border-solid border-surface-5"
-						>
-							<button
-								type="button"
-								:disabled="
-									isInstanceLaunching(inst.id) ||
-									(!isInstanceRunning(inst.id) &&
-										(inst.launch_blocked || inst.install_stage !== 'installed'))
-								"
-								class="play-action flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border-0 text-xs font-extrabold cursor-pointer transition-all disabled:opacity-60 disabled:cursor-not-allowed"
-								:class="
-									isInstanceRunning(inst.id)
-										? 'bg-red/15 text-red hover:bg-red hover:text-[var(--color-accent-contrast)]'
-										: 'bg-brand text-[var(--color-accent-contrast)] hover:brightness-110'
-								"
-								@click.stop="handleToggleInstance(inst)"
-							>
-								<SpinnerIcon
-									v-if="
-										isInstanceLaunching(inst.id) ||
-										inst.install_stage === 'minecraft_installing' ||
-										inst.install_stage === 'pack_installing'
-									"
-									class="size-3.5 animate-spin"
-								/>
-								<StopCircleIcon v-else-if="isInstanceRunning(inst.id)" class="size-3.5" />
-								<PlayIcon v-else class="size-3.5" />
-								<span>
-									{{
-										isInstanceRunning(inst.id)
-											? 'Stop'
-											: isInstanceLaunching(inst.id)
-												? 'Launching...'
-												: inst.install_stage === 'installed'
-													? 'Play'
-													: 'Installing...'
-									}}
-								</span>
-							</button>
-							<button
-								type="button"
-								class="px-2.5 py-2 rounded-xl border border-solid border-surface-5 bg-surface-3 hover:bg-surface-4 text-xs font-semibold text-secondary hover:text-contrast cursor-pointer transition-colors"
-								@click.stop="openInstancePage(inst.id)"
-							>
-								Open
-							</button>
-						</div>
-					</article>
-				</div>
-
-				<!-- Inviting Empty State when no instances exist yet -->
-				<div v-else-if="instancesQuery.isPending.value" class="text-secondary py-5" role="status">
-					Loading instances…
-				</div>
-				<div v-else-if="instancesQuery.isError.value" class="flex gap-3 items-center" role="alert">
-					Couldn’t load your instances.
-					<Button @click="instancesQuery.refetch()">Retry</Button>
-				</div>
-				<div
-					v-else
-					class="solara-empty-launchpad rounded-2xl border border-solid border-surface-5 bg-surface-2/80 p-6 md:p-7 flex flex-col lg:flex-row items-start sm:items-center justify-between gap-5"
-				>
-					<div class="flex items-center gap-4 min-w-0">
-						<div
-							class="size-12 rounded-2xl bg-brand/12 border border-solid border-brand/25 text-brand flex items-center justify-center shrink-0"
-						>
-							<PlayIcon class="size-5" />
-						</div>
-						<div class="flex flex-col gap-1 min-w-0">
-							<h3 class="m-0 text-base font-extrabold text-contrast">Create your first instance</h3>
-							<p class="m-0 text-xs text-secondary leading-relaxed">
-								Create a custom Fabric, Forge, NeoForge, or Vanilla instance, or install a community
-								modpack.
-							</p>
-						</div>
-					</div>
-					<div class="flex flex-wrap items-center gap-2.5 shrink-0">
-						<Button color="brand" @click="showCreationModal?.()">
-							<PlusIcon />
-							Create Instance
-						</Button>
-						<Button type="outlined" @click="router.push('/browse/modpack')">
-							<PackageIcon />
-							Browse Modpacks
-						</Button>
-					</div>
-				</div>
-
-				<!-- Quick Launchpad Shortcuts Strip (Above News & Updates) -->
-				<div class="shortcut-bar" :class="{ compact: !visibleInstances.length }">
+		<section class="play-shelf">
+			<header v-if="visibleInstances.length" class="shelf-heading">
+				<h2>My instances</h2>
+				<div class="shelf-filters">
+					<button type="button" :aria-pressed="filter === 'recent'" @click="filter = 'recent'">
+						Recent
+					</button>
 					<button
-						v-for="(pad, index) in shortcuts"
-						:style="{ '--order': index }"
+						type="button"
+						:aria-pressed="filter === 'favorites'"
+						@click="filter = 'favorites'"
+					>
+						<StarIcon class="size-3.5" /> Favorites
+					</button>
+				</div>
+				<button class="text-action ml-auto" type="button" @click="router.push('/library')">
+					View library <ChevronRightIcon class="size-4" />
+				</button>
+			</header>
+			<div v-if="recentInstances.length" class="play-grid">
+				<article
+					v-for="(inst, index) in recentInstances"
+					:key="inst.id"
+					:style="{ '--order': index }"
+					class="solara-quickplay-card"
+					:class="{ current: inst.id === selected?.id }"
+				>
+					<button
+						type="button"
+						class="landscape"
+						:aria-label="'Select ' + inst.name"
+						:title="'Show ' + inst.name + ' on Home'"
+						:aria-pressed="selected?.id === inst.id"
+						@click="selectInstance(inst.id)"
+					>
+						<img :src="biomeCover(inst.id)" alt="" />
+						<span v-if="isInstanceRunning(inst.id)" class="status-tag">Running</span>
+						<span v-else-if="inst.id === selected?.id" class="status-tag"
+							><CheckIcon class="size-3" /> Selected</span
+						>
+					</button>
+					<FavoriteButton class="quick-star" :instance="inst" />
+					<div class="card-foot">
+						<button
+							type="button"
+							class="card-name"
+							:title="inst.name + ' · ' + formatLastPlayed(inst)"
+							@click="openInstancePage(inst.id)"
+						>
+							<img
+								v-if="inst.icon_path"
+								:src="getInstanceIconUrl(inst.icon_path) ?? undefined"
+								alt=""
+							/>
+							<span class="min-w-0">
+								<strong>{{ inst.name }}</strong>
+								<small>{{ formatLoaderName(inst.loader) }} · {{ inst.game_version }}</small>
+							</span>
+						</button>
+						<button
+							type="button"
+							class="quick-play"
+							:disabled="!canLaunch(inst)"
+							:aria-label="playLabel(inst)"
+							:title="playLabel(inst)"
+							:class="{ running: isInstanceRunning(inst.id) }"
+							@click="handleToggleInstance(inst)"
+						>
+							<SpinnerIcon v-if="isInstanceLaunching(inst.id)" class="animate-spin" />
+							<StopCircleIcon v-else-if="isInstanceRunning(inst.id)" />
+							<PlayIcon v-else class="fill-current" />
+						</button>
+					</div>
+				</article>
+			</div>
+			<div v-else-if="visibleInstances.length" class="no-stars">
+				<StarIcon class="size-5" /> Star an instance to keep it here.
+				<button class="text-action" @click="filter = 'recent'">See recent instances</button>
+			</div>
+			<!-- Inviting Empty State when no instances exist yet -->
+			<div v-else-if="instancesQuery.isPending.value" class="text-secondary py-5" role="status">
+				Loading instances…
+			</div>
+			<div v-else-if="instancesQuery.isError.value" class="flex gap-3 items-center" role="alert">
+				Couldn’t load your instances.
+				<Button @click="instancesQuery.refetch()">Retry</Button>
+			</div>
+			<div
+				v-else
+				class="solara-empty-launchpad rounded-2xl border border-solid border-surface-5 bg-surface-2/80 p-6 md:p-7 flex flex-col lg:flex-row items-start sm:items-center justify-between gap-5"
+			>
+				<div class="flex items-center gap-4 min-w-0">
+					<div
+						class="size-12 rounded-2xl bg-brand/12 border border-solid border-brand/25 text-brand flex items-center justify-center shrink-0"
+					>
+						<PlayIcon class="size-5" />
+					</div>
+					<div class="flex flex-col gap-1 min-w-0">
+						<h3 class="m-0 text-base font-extrabold text-contrast">Create your first instance</h3>
+						<p class="m-0 text-xs text-secondary leading-relaxed">
+							Create a custom Fabric, Forge, NeoForge, or Vanilla instance, or install a community
+							modpack.
+						</p>
+					</div>
+				</div>
+				<div class="flex flex-wrap items-center gap-2.5 shrink-0">
+					<Button color="brand" @click="showCreationModal?.()">
+						<PlusIcon />
+						Create Instance
+					</Button>
+					<Button type="outlined" @click="router.push('/browse/modpack')">
+						<PackageIcon />
+						Browse Modpacks
+					</Button>
+				</div>
+			</div>
+		</section>
+		<div class="home-bottom">
+			<section>
+				<div class="shelf-heading">
+					<h2>What’s new</h2>
+					<button class="text-action ml-auto" type="button" @click="openAllNews">
+						All news <ChevronRightIcon class="size-4" />
+					</button>
+				</div>
+				<button
+					v-for="item in featuredNewsItems"
+					:key="item.id"
+					type="button"
+					class="release-line"
+					@click="openNewsDetail(item)"
+				>
+					<span>{{ item.publicVersion }}</span>
+					<strong class="truncate">{{ item.title }}</strong>
+					<small>{{ formatDate(item.date) }}</small>
+				</button>
+				<button class="text-action mt-3" @click="openAllVersions">
+					<ClockIcon class="size-4" /> Version history
+				</button>
+			</section>
+			<section>
+				<div class="shelf-heading"><h2>Shortcuts</h2></div>
+				<div class="shortcut-grid">
+					<button
+						v-for="pad in shortcuts"
 						:key="pad.id"
 						type="button"
-						class="solara-launchpad-tile group flex items-center gap-3.5 rounded-2xl border border-solid border-surface-5 bg-surface-2 hover:bg-surface-3 hover:border-brand/45 p-3.5 text-left cursor-pointer"
+						class="solara-launchpad-tile"
 						@click="pad.action()"
 					>
-						<div
-							class="solara-launchpad-icon size-10 rounded-xl flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105"
-							:class="pad.accentClass"
-						>
-							<component :is="pad.icon" class="size-5" />
-						</div>
-						<div class="flex flex-col gap-0.5 min-w-0">
-							<span
-								class="text-sm font-bold text-contrast group-hover:text-brand transition-colors truncate"
-							>
-								{{ pad.title }}
-							</span>
-							<span class="text-xs text-secondary leading-snug">
-								{{ pad.description }}
-							</span>
-						</div>
+						<component :is="pad.icon" :class="pad.accentClass" />
+						{{ pad.title }}
 					</button>
-				</div>
-			</section>
-
-			<!-- Section A: All News from Solara (5 vertical cards + See all news -> last 30 only) -->
-			<section class="flex flex-col gap-4">
-				<div class="flex items-center justify-between gap-4">
-					<h2 class="text-xl font-extrabold text-contrast tracking-tight m-0">
-						All News from Solara
-					</h2>
-					<button
-						type="button"
-						class="text-sm font-semibold text-brand hover:underline bg-transparent border-0 cursor-pointer p-0 shrink-0"
-						@click="openAllNews"
-					>
-						See all news
-					</button>
-				</div>
-
-				<div class="news-grid">
-					<article
-						v-for="item in featuredNewsItems"
-						:key="item.id"
-						class="solara-news-card group rounded-2xl border border-solid border-surface-5 bg-surface-2 hover:border-brand/55 hover:bg-surface-3 transition-all p-4 flex flex-col justify-between min-h-[14.5rem] cursor-pointer shadow-sm"
-						@click="openNewsDetail(item)"
-					>
-						<div class="flex flex-col gap-2.5">
-							<div class="flex items-center justify-between gap-2">
-								<span
-									class="inline-flex px-2 py-0.5 rounded-md text-[11px] font-bold bg-brand/10 text-brand border border-solid border-brand/20"
-								>
-									{{ item.publicVersion }}
-								</span>
-								<span class="text-[11px] text-secondary truncate">
-									{{ formatDate(item.date) }}
-								</span>
-							</div>
-
-							<h3
-								class="text-sm font-bold text-contrast group-hover:text-brand transition-colors m-0 line-clamp-2 leading-snug"
-							>
-								{{ item.title }}
-							</h3>
-
-							<p class="text-xs text-secondary m-0 line-clamp-4 leading-relaxed">
-								{{ item.summary }}
-							</p>
-						</div>
-
-						<div
-							class="pt-3 mt-2 border-0 border-t border-solid border-surface-5/60 flex items-center justify-end"
-						>
-							<button
-								type="button"
-								class="inline-flex items-center gap-1 text-xs font-bold text-brand group-hover:underline bg-transparent border-0 p-0 cursor-pointer"
-								@click.stop="openNewsDetail(item)"
-							>
-								<span>Read more</span>
-							</button>
-						</div>
-					</article>
-				</div>
-			</section>
-
-			<!-- Section B: Release notes (Horizontal boxed row + All version history -> last 30 only) -->
-			<section class="flex flex-col gap-4">
-				<div class="flex items-center justify-between gap-4">
-					<h2 class="text-xl font-extrabold text-contrast tracking-tight m-0">Release notes</h2>
-					<div class="flex items-center gap-3 shrink-0">
-						<div class="hidden sm:flex items-center gap-1">
-							<button
-								type="button"
-								aria-label="Scroll updates left"
-								class="size-7 rounded-lg border border-solid border-surface-5 bg-surface-2 hover:bg-surface-3 text-secondary hover:text-contrast flex items-center justify-center cursor-pointer transition-colors"
-								@click="scrollUpdatesStrip(-1)"
-							>
-								<ChevronLeftIcon class="size-4" />
-							</button>
-							<button
-								type="button"
-								aria-label="Scroll updates right"
-								class="size-7 rounded-lg border border-solid border-surface-5 bg-surface-2 hover:bg-surface-3 text-secondary hover:text-contrast flex items-center justify-center cursor-pointer transition-colors"
-								@click="scrollUpdatesStrip(1)"
-							>
-								<ChevronRightIcon class="size-4" />
-							</button>
-						</div>
-						<button
-							type="button"
-							class="text-sm font-semibold text-brand hover:underline bg-transparent border-0 cursor-pointer p-0"
-							@click="openAllVersions"
-						>
-							All version history
-						</button>
-					</div>
-				</div>
-
-				<!-- Framed Horizontal Row matching sketch -->
-				<div class="rounded-2xl border border-solid border-surface-5 bg-surface-2/60 p-4 shadow-sm">
-					<div
-						ref="updatesStripRef"
-						class="solara-updates-strip flex gap-3.5 overflow-x-auto pb-1 snap-x snap-mandatory"
-					>
-						<article
-							v-for="release in allVersionUpdates"
-							:key="release.version"
-							class="group snap-start shrink-0 w-[16.5rem] sm:w-[17.5rem] rounded-xl border border-solid border-surface-5 bg-surface-2 hover:border-brand/55 hover:bg-surface-3 transition-all p-4 flex flex-col justify-between min-h-[12rem] cursor-pointer"
-							@click="openUpdateDetail(release)"
-						>
-							<div class="flex flex-col gap-2">
-								<div class="flex items-center justify-between gap-2">
-									<span
-										class="px-2.5 py-0.5 rounded-md text-xs font-black"
-										:class="
-											release.isLatest
-												? 'bg-brand text-[var(--color-accent-contrast)]'
-												: 'bg-surface-4 text-contrast'
-										"
-									>
-										{{ release.version }}
-									</span>
-									<span class="text-[11px] text-secondary truncate">
-										{{ release.date }}
-									</span>
-								</div>
-
-								<h3
-									class="text-sm font-bold text-contrast group-hover:text-brand transition-colors m-0 line-clamp-2 leading-snug"
-								>
-									{{ release.title }}
-								</h3>
-
-								<p class="text-xs text-secondary m-0 line-clamp-3 leading-relaxed">
-									{{ release.featuresAdded[0] || release.issuesFixed[0] }}
-								</p>
-							</div>
-
-							<div class="pt-2.5 mt-2 flex items-center justify-between text-xs">
-								<span class="text-[11px] text-secondary">{{ release.channel }}</span>
-								<button
-									type="button"
-									class="font-bold text-brand group-hover:underline bg-transparent border-0 p-0 cursor-pointer"
-									@click.stop="openUpdateDetail(release)"
-								>
-									Read more
-								</button>
-							</div>
-						</article>
-					</div>
 				</div>
 			</section>
 		</div>
@@ -1223,7 +1115,7 @@ function formatDate(iso?: string | null) {
 
 					<div class="rounded-xl border border-solid border-surface-5 bg-surface-3 p-3.5">
 						<h4 class="text-xs font-bold uppercase tracking-wider text-contrast m-0 mb-2">
-							Future Updates Implementation
+							Coming up
 						</h4>
 						<ul class="m-0 pl-4 space-y-1.5 text-xs text-primary list-disc">
 							<li v-for="(fut, i) in activeVersionEntry.futureUpdates" :key="i">
@@ -1242,9 +1134,7 @@ function formatDate(iso?: string | null) {
 		<!-- All Version History Modal (Last 30 Only) -->
 		<NewModal ref="allVersionsModal" header="All Version History" max-width="780px">
 			<div class="flex flex-col gap-3 w-full max-w-[46rem]">
-				<p class="text-xs text-secondary m-0">
-					Showing the latest {{ allVersionUpdates.length }} releases (last 30 only).
-				</p>
+				<p class="text-xs text-secondary m-0">Latest {{ allVersionUpdates.length }} releases</p>
 				<div class="flex flex-col gap-2.5 max-h-[60vh] overflow-y-auto pr-1">
 					<div
 						v-for="release in allVersionUpdates"
@@ -1284,266 +1174,4 @@ function formatDate(iso?: string | null) {
 	</div>
 </template>
 
-<style scoped lang="scss">
-.solara-home-root {
-	grid-template-columns: minmax(0, 1fr);
-	display: grid;
-	align-content: start;
-	gap: 1.6rem;
-	width: min(100%, 86rem);
-	margin: auto;
-	padding: clamp(1rem, 2vw, 2rem) clamp(1rem, 2.4vw, 2.5rem) 3rem;
-}
-.solara-hero {
-	position: relative;
-	z-index: 2;
-	display: flex;
-	align-items: center;
-	isolation: isolate;
-	min-height: clamp(13.5rem, 19vw, 17rem);
-	color: #fff;
-}
-.scene {
-	position: absolute;
-	inset: 0;
-	z-index: -1;
-	overflow: hidden;
-	border-radius: 1.1rem;
-	background: #11142a;
-	&::after {
-		content: '';
-		position: absolute;
-		inset: 0;
-		background: linear-gradient(90deg, #101329 0%, #13162ced 20%, #18172eb8 36%, transparent 65%);
-	}
-}
-.welcome {
-	padding: 1.75rem clamp(1.25rem, 3vw, 3rem);
-	width: 65%;
-}
-.edition {
-	display: flex;
-	align-items: center;
-	gap: 0.6rem;
-	font-size: 0.7rem;
-	letter-spacing: 0.17em;
-	font-weight: 800;
-	text-transform: uppercase;
-	color: #ffcc91;
-	span {
-		color: #f58870;
-	}
-}
-h1 {
-	font-size: clamp(1.8rem, 3.1vw, 3rem);
-	font-weight: 800;
-	letter-spacing: -0.045em;
-	line-height: 1.1;
-	margin: 0.65rem 0 1.35rem;
-	color: white;
-	overflow-wrap: anywhere;
-}
-.account-actions {
-	display: flex;
-	align-items: center;
-	flex-wrap: wrap;
-	gap: 0.75rem;
-}
-.solara-signin-pill,
-.solara-account-pill,
-.preview-control {
-	height: 2.6rem;
-	padding: 0 1rem;
-	border: 0;
-	border-radius: 0.7rem;
-	font-weight: 750;
-	font-size: 0.875rem;
-	background: #fff;
-	color: #101329;
-	cursor: pointer;
-	&:hover {
-		background: #ffdcad;
-	}
-}
-.preview-control {
-	background: #15182dbd;
-	border: 1px solid #ffffff47;
-	color: #fff;
-	display: inline-flex;
-	align-items: center;
-	gap: 0.5rem;
-	&:hover,
-	&[aria-pressed='true'] {
-		background: #363750;
-	}
-}
-.preview-player {
-	position: absolute;
-	right: 10%;
-	height: 100%;
-	width: 25%;
-	background: radial-gradient(ellipse closest-side, #101329a6, transparent);
-}
-.news-grid {
-	display: grid;
-	grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
-	gap: 0.85rem;
-}
-.play-grid,
-.shortcut-bar {
-	display: grid;
-	grid-template-columns: repeat(4, minmax(0, 1fr));
-	gap: 0.85rem;
-}
-.shortcut-bar.compact {
-	grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-.shortcut-bar {
-	padding: 0.45rem 0;
-	border-block: solid 1px var(--surface-5);
-	gap: 0.25rem;
-}
-.solara-launchpad-tile {
-	background: transparent;
-	border: none;
-	padding: 0.8rem;
-	gap: 0.75rem;
-	border-radius: 0.8rem;
-	&:hover {
-		background: var(--surface-3);
-	}
-}
-.solara-quickplay-card,
-.solara-news-card {
-	min-width: 0;
-	transition:
-		translate 180ms ease-out,
-		border-color 150ms,
-		background-color 150ms;
-}
-.solara-quickplay-card:not(:first-child) button.bg-brand {
-	background: color-mix(in srgb, var(--color-brand) 12%, transparent);
-	color: var(--color-brand);
-	&:hover {
-		background: color-mix(in srgb, var(--color-brand) 20%, transparent);
-	}
-}
-@media (prefers-reduced-motion: no-preference) {
-	.edition,
-	h1,
-	.account-actions,
-	.solara-quickplay-card,
-	.solara-launchpad-tile {
-		animation: reveal 330ms cubic-bezier(0.18, 0.8, 0.23, 1) backwards;
-	}
-	h1 {
-		animation-delay: 45ms;
-	}
-	.account-actions {
-		animation-delay: 85ms;
-	}
-	.solara-quickplay-card {
-		animation-delay: calc(90ms + var(--order) * 42ms);
-	}
-	.solara-launchpad-tile {
-		animation-delay: calc(170ms + var(--order) * 38ms);
-	}
-	.solara-quickplay-card:hover,
-	.solara-news-card:hover {
-		translate: 0 -3px;
-	}
-	.play-action {
-		position: relative;
-		overflow: hidden;
-		&::after {
-			content: '';
-			position: absolute;
-			inset: 0;
-			background: linear-gradient(115deg, transparent 30%, #ffffff38, transparent 70%);
-			transform: translateX(-100%);
-		}
-		&:is(:hover, :focus-visible):enabled::after { animation: sweep 520ms ease-out; }
-	}
-	@keyframes sweep { to { transform: translateX(100%); } }
-	.solara-launchpad-tile:hover .solara-launchpad-icon {
-		animation: nod 400ms ease;
-	}
-	@keyframes reveal {
-		from {
-			opacity: 0;
-			translate: 0 10px;
-		}
-	}
-	@keyframes nod {
-		38% {
-			rotate: -12deg;
-		}
-		70% {
-			rotate: 7deg;
-		}
-	}
-}
-@media (max-width: 1080px) {
-	.play-grid,
-	.shortcut-bar {
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-	}
-	.welcome {
-		width: 72%;
-	}
-}
-@media (max-width: 750px) {
-	.scene::after {
-		background: #101329a8;
-	}
-	.welcome {
-		width: 100%;
-	}
-	.preview-player {
-		right: 0;
-	}
-}
-@media (max-width: 580px) {
-	.play-grid,
-	.shortcut-bar {
-		grid-template-columns: minmax(0, 1fr);
-	}
-}
-
-.solara-pad-cyan {
-	background: color-mix(in srgb, var(--color-brand) 14%, transparent);
-	color: var(--color-brand);
-}
-
-.solara-pad-emerald {
-	background: rgba(16, 185, 129, 0.14);
-	color: #10b981;
-}
-
-.light-mode .solara-pad-emerald {
-	color: #059669;
-}
-
-.solara-pad-amber {
-	background: rgba(245, 158, 11, 0.14);
-	color: #f59e0b;
-}
-
-.light-mode .solara-pad-amber {
-	color: #d97706;
-}
-
-.solara-pad-blue {
-	background: rgba(59, 130, 246, 0.14);
-	color: #3b82f6;
-}
-
-.light-mode .solara-pad-blue {
-	color: #2563eb;
-}
-
-.solara-updates-strip {
-	scrollbar-width: thin;
-	scrollbar-color: var(--color-button-bg) transparent;
-}
-</style>
+<style scoped lang="scss" src="./home.scss"></style>

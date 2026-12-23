@@ -1525,12 +1525,16 @@ onBeforeUnmount(() => {
 				</template>
 			</EmptyState>
 
-			<EmptyState
-				v-else-if="screenshots.length === 0 && !groupIdPendingNameEdit"
-				type="no-images"
-				:heading="formatMessage(messages.emptyHeading)"
-				:description="formatMessage(messages.emptyDescription)"
-			/>
+			<section v-else-if="screenshots.length === 0 && !groupIdPendingNameEdit" class="empty-gallery">
+				<div class="photo-fan" aria-hidden="true">
+					<img src="../../../features/home/blossom.png" alt="" />
+					<img src="../../../features/home/frost.png" alt="" />
+					<img src="../../../features/home/grove.png" alt="" />
+				</div>
+				<h2>{{ formatMessage(messages.emptyHeading) }}</h2>
+				<p>{{ formatMessage(messages.emptyDescription) }}</p>
+				<p>Press <kbd>F2</kbd> in Minecraft to capture a screenshot.</p>
+			</section>
 			<EmptyState
 				v-else-if="filteredScreenshots.length === 0 && !groupIdPendingNameEdit"
 				type="no-images"
@@ -1715,3 +1719,24 @@ onBeforeUnmount(() => {
 		</div>
 	</FloatingActionBar>
 </template>
+
+
+<style scoped>
+.empty-gallery { text-align: center; color: var(--color-secondary); }
+.empty-gallery h2 { color: var(--color-contrast); margin: 2.5rem 0 .7rem; }
+.empty-gallery p { margin: .6rem 0; font-size: .9rem; }
+.empty-gallery kbd { background: var(--surface-4); border-radius: .3rem; padding: .14rem .4rem; font-weight: 700; }
+.photo-fan { position: relative; width: 10rem; height: 7rem; margin: auto; }
+.photo-fan img {
+	position: absolute; left: 0; width: 100%; height: 100%; object-fit: cover;
+	border: .35rem solid #faf4ea; border-bottom-width: 1.1rem; border-radius: .4rem;
+	box-shadow: 0 5px 15px #0003; image-rendering: pixelated;
+}
+.photo-fan img:first-child { transform: rotate(-14deg) translate(-40%, 4%); }
+.photo-fan img:nth-child(2) { transform: rotate(14deg) translate(40%, 4%); }
+@media (prefers-reduced-motion: no-preference) {
+	.photo-fan img { transition: transform .25s ease; }
+	.empty-gallery:hover img:first-child { transform: rotate(-18deg) translate(-52%, 1%); }
+	.empty-gallery:hover img:nth-child(2) { transform: rotate(18deg) translate(52%, 1%); }
+}
+</style>

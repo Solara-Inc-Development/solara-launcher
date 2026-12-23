@@ -15,6 +15,8 @@ import dayjs from 'dayjs'
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
+import { biomeCover } from '@/features/home/scenes'
+import { isFavorite } from '@/features/library/use-favorites'
 import NavButton from '@/components/ui/NavButton.vue'
 import { useRunningGames } from '@/app/runtime/running-games'
 import { useAppSettings } from '@/composables/use-app-settings.ts'
@@ -76,7 +78,13 @@ const maxVisible = computed(() =>
 const visibleCount = computed(() =>
 	Math.min(quickInstances.limit.value ?? maxVisible.value, maxVisible.value),
 )
-const recentInstances = computed(() => allInstances.value.slice(0, visibleCount.value))
+const favoriteInstances = computed(() => allInstances.value.filter(isFavorite))
+const recentInstances = computed(() => {
+	const collection = favoriteInstances.value.length
+		? [...favoriteInstances.value, ...allInstances.value.filter((item) => !isFavorite(item))]
+		: allInstances.value
+	return collection.slice(0, visibleCount.value)
+})
 const canDrag = computed(() => maxVisible.value > 0)
 const showOverdrag = ref(false)
 
@@ -345,7 +353,7 @@ function openContextMenu(event, instance) {
 
 <template>
 	<div class="flex min-h-0 flex-1 flex-col items-center w-full">
-		<span v-if="allInstances.length" class="nav-heading">Recent</span>
+		<span v-if="allInstances.length" class="nav-heading">{{ favoriteInstances.length ? 'Quick access' : 'Recent' }}</span>
 		<div ref="container" class="flex min-h-0 flex-1 flex-col items-center gap-1 w-full">
 			<div :aria-label="formatMessage(messages.title)" class="w-full flex flex-col items-center">
 				<TransitionGroup
@@ -363,7 +371,9 @@ function openContextMenu(event, instance) {
 						:is-primary="() => isInstanceActive(instance.id)"
 						@contextmenu.prevent.stop="(event) => openContextMenu(event, instance)"
 					>
+						<img v-if="!instance.icon_path" :src="biomeCover(instance.id)" alt="" class="nav-cover" />
 						<Avatar
+							v-else
 							:src="getInstanceIconUrl(instance.icon_path)"
 							size="28px"
 							:tint-by="instance.id"
@@ -419,6 +429,7 @@ function openContextMenu(event, instance) {
 </template>
 
 <style scoped lang="scss">
+.nav-cover { width: 1.8rem; height: 1.8rem; object-fit: cover; image-rendering: pixelated; border-radius: .48rem; flex: none; }
 .nav-heading {
 	align-self: start;
 	margin: 0 0 0.4rem 0.75rem;

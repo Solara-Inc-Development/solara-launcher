@@ -352,3 +352,25 @@ button:not(:disabled):active {
 	color: var(--color-contrast);
 	margin: .25rem 0 0;
 }
+
+/* Keep contrast high on the OLED canvas while separating the controls from the game art. */
+:root {
+	--solara-chrome: #101319;
+	--solara-panel: #151920;
+}
+html.light-mode {
+	--solara-chrome: #f0f3f8;
+	--solara-panel: #fff;
+}
+.app-grid-layout, .app-contents {
+	--color-brand: #73ecd1;
+	--color-accent-contrast: #062a24;
+}
+html.light-mode .app-grid-layout, html.light-mode .app-contents {
+	--color-brand: #087864;
+	--color-accent-contrast: white;
+}
+.app-contents .solara-quickplay-card,
+.app-contents .solara-launchpad-tile {
+	background-color: var(--solara-panel);
+}

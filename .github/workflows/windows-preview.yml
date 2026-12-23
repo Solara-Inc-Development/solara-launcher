@@ -1,5 +1,5 @@
 name: Build Windows testing candidate
-# Build the opt-in Alpha and the standard Developer Options candidate separately.
+# Opt-in Alpha refresh with local-time pixel scenery and a customizable library.
 on:
   workflow_dispatch:
   push:

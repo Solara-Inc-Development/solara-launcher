@@ -8,6 +8,7 @@ import {
 	PackageIcon,
 	SearchIcon,
 	SpinnerIcon,
+	StarIcon,
 	UpdatedIcon,
 	XIcon,
 } from '@modrinth/assets'
@@ -20,6 +21,7 @@ import { useRoute, useRouter } from 'vue-router'
 
 import { useAppEvent } from '@/composables/use-app-event'
 import { useAppSettings } from '@/composables/use-app-settings.ts'
+import { readPreference, savePreference } from '@/features/home/preferences'
 import { get_search_results_v3 } from '@/helpers/cache.js'
 import { list as listInstances } from '@/helpers/instance'
 import { get as getSettings, set as setSettings } from '@/helpers/settings.ts'
@@ -89,7 +91,8 @@ watch(source, (val) => {
 		// Ignore storage restrictions
 	}
 })
-const viewMode = ref<ViewMode>('grid')
+const viewMode = ref<ViewMode>(readPreference('solara.packs.view') === 'list' ? 'list' : 'grid')
+watch(viewMode, (mode) => savePreference('solara.packs.view', mode))
 const searchQuery = ref(String(route.query.q ?? ''))
 const debouncedQuery = ref(String(route.query.q ?? '').trim())
 
@@ -187,6 +190,43 @@ const hideInstalledModpacks = computed({
 	},
 })
 
+type SavedSearch = { provider: ProviderSource; query: string }
+const savedKey = 'solara.packs.saved'
+function loadSearches(): SavedSearch[] {
+	try {
+		const raw = JSON.parse(readPreference(savedKey) || '[]')
+		if (!Array.isArray(raw)) return []
+		return raw.filter((item) => item && (item.provider === 'modrinth' || item.provider === 'curseforge')
+			&& typeof item.query === 'string' && item.query.trim()).slice(0, 8)
+	} catch {
+		return []
+	}
+}
+const savedSearches = ref(loadSearches())
+const currentBookmark = computed(() => savedSearches.value.find((item) =>
+	item.query.toLowerCase() === searchQuery.value.trim().toLowerCase() && item.provider === source.value,
+))
+function saveSearches(next: SavedSearch[]) {
+	if (savePreference(savedKey, JSON.stringify(next))) savedSearches.value = next
+	else handleError(new Error('Could not save searches on this device.'))
+}
+function removeSearch(item: SavedSearch) {
+	saveSearches(savedSearches.value.filter((entry) => entry !== item))
+}
+function toggleSearch() {
+	if (currentBookmark.value) return removeSearch(currentBookmark.value)
+	const query = searchQuery.value.trim()
+	if (query && savedSearches.value.length < 8) {
+		saveSearches([{ provider: source.value, query }, ...savedSearches.value])
+	}
+}
+function runSavedSearch(item: SavedSearch) {
+	resetFilters()
+	source.value = item.provider
+	searchQuery.value = item.query
+	debouncedQuery.value = item.query
+}
+
 const hasActiveFilters = computed(
 	() =>
 		searchQuery.value.trim() !== '' ||
@@ -222,7 +262,7 @@ watch(
 
 function switchPage(nextPage: number) {
 	page.value = Math.max(1, Math.min(totalPages.value, nextPage))
-	window.scrollTo({ top: 0, behavior: 'smooth' })
+	document.querySelector('.app-viewport')?.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })
 }
 
 async function refreshInstalledIds() {
@@ -549,7 +589,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-	<div class="mx-auto flex w-full max-w-[1320px] flex-col gap-5 px-6 py-6">
+	<div class="modpack-browser mx-auto flex w-full max-w-[1320px] flex-col gap-5 px-6 py-6">
 		<!-- Top Header & Source Switcher -->
 		<header class="flex flex-wrap items-center justify-between gap-4">
 			<div class="flex flex-col gap-1">
@@ -676,6 +716,7 @@ onBeforeUnmount(() => {
 					<input
 						v-model="searchQuery"
 						type="text"
+						aria-label="Search modpacks"
 						:placeholder="
 							source === 'modrinth'
 								? 'Search Modrinth modpacks (e.g. Fabulously Optimized, Cobblemon)...'
@@ -683,6 +724,11 @@ onBeforeUnmount(() => {
 						"
 						class="w-full border-none bg-transparent text-sm text-contrast outline-none placeholder:text-secondary"
 					/>
+					<button v-if="searchQuery.trim()" type="button" class="save-search"
+						:aria-pressed="!!currentBookmark" :aria-label="currentBookmark ? 'Unsave search' : 'Save search'"
+						:disabled="!currentBookmark && savedSearches.length >= 8"
+						:title="currentBookmark ? 'Unsave search' : savedSearches.length >= 8 ? 'Remove a saved search first' : 'Save search on this device'"
+						@click="toggleSearch"><StarIcon class="size-4" /></button>
 					<button
 						v-if="searchQuery"
 						type="button"
@@ -704,6 +750,15 @@ onBeforeUnmount(() => {
 				</div>
 			</div>
 
+			<div v-if="savedSearches.length" class="saved-searches" aria-label="Saved searches">
+				<span>Saved</span>
+				<div v-for="item in savedSearches" :key="item.provider + item.query">
+					<button type="button" :title="item.provider + ' · ' + item.query" @click="runSavedSearch(item)">
+						{{ item.query }} <small>{{ item.provider === 'modrinth' ? 'Modrinth' : 'CurseForge' }}</small>
+					</button>
+					<button type="button" :aria-label="'Remove saved search ' + item.query" @click="removeSearch(item)"><XIcon class="size-3" /></button>
+				</div>
+			</div>
 			<!-- Row 2: Loader Pills + Combobox Filters + Hide Installed -->
 			<div class="flex flex-wrap items-center justify-between gap-2.5">
 				<div
@@ -798,10 +853,10 @@ onBeforeUnmount(() => {
 				<PackageIcon class="size-6 text-secondary" />
 			</div>
 			<h2 class="m-0 text-base font-bold text-contrast">
-				CurseForge catalog is awaiting server API key
+				CurseForge is unavailable
 			</h2>
 			<p class="m-0 max-w-md text-sm leading-relaxed text-secondary">
-				CurseForge modpack search is routed securely through Solara's private server.
+				Try Modrinth while this catalog is offline.
 			</p>
 			<Button size="sm" @click="source = 'modrinth'">Browse Modrinth Modpacks</Button>
 		</div>
@@ -836,6 +891,7 @@ onBeforeUnmount(() => {
 				v-if="modrinthHits.length === 0"
 				class="flex flex-col items-center justify-center gap-3 rounded-2xl border border-solid border-surface-5 bg-surface-3 p-12 text-center"
 			>
+				<img class="empty-land" src="../home/twilight.png" alt="" />
 				<p class="m-0 text-sm font-semibold text-contrast">No Modrinth modpacks matched your filters.</p>
 				<Button v-if="hasActiveFilters" size="sm" @click="resetFilters">Clear filters</Button>
 			</div>
@@ -1090,6 +1146,7 @@ onBeforeUnmount(() => {
 				v-if="curseforgeItems.length === 0"
 				class="flex flex-col items-center justify-center gap-3 rounded-2xl border border-solid border-surface-5 bg-surface-3 p-12 text-center"
 			>
+				<img class="empty-land" src="../home/canyon.png" alt="" />
 				<p class="m-0 text-sm font-semibold text-contrast">No CurseForge modpacks matched your filters.</p>
 				<Button v-if="hasActiveFilters" size="sm" @click="resetFilters">Clear filters</Button>
 			</div>
@@ -1399,4 +1456,19 @@ onBeforeUnmount(() => {
 	border: 1px solid rgba(255, 255, 255, 0.16);
 	backdrop-filter: blur(6px);
 }
+.modpack-browser > section:first-of-type { background: var(--solara-panel); }
+.save-search, .saved-searches button {
+	display: flex; align-items: center; justify-content: center; gap: .5rem; font: inherit; border: none;
+	color: var(--color-secondary); background: transparent; cursor: pointer; padding: .35rem;
+}
+.save-search[aria-pressed=true] svg { color: #edae38; fill: currentColor; }
+.save-search:hover, .saved-searches button:hover { color: var(--color-contrast); }
+.saved-searches {
+	display: flex; gap: .65rem; flex-wrap: wrap; align-items: center; font-weight: 650;
+	font-size: .78rem; color: var(--color-secondary);
+}
+.saved-searches > div { display: flex; align-items: center; gap: .1rem; border-radius: .6rem; background: var(--surface-4); padding: 0 .25rem; }
+.saved-searches button:first-child { max-width: 16rem; overflow: hidden; white-space: nowrap; display: block; text-overflow: ellipsis; color: var(--color-contrast); }
+.saved-searches small { color: var(--color-secondary); margin-left: .25rem; }
+.empty-land { width: 8rem; border-radius: .8rem; image-rendering: pixelated; }
 </style>
