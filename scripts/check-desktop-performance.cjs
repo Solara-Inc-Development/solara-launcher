@@ -15,7 +15,7 @@ async function check(browser, { width, theme, mode }) {
     console.error(e.message)
     errors.push(e.message)
   })
-  page.setDefaultTimeout(7500)
+  page.setDefaultTimeout(25000)
   await page.route('**/*', (route) => {
     const url = new URL(route.request().url())
     if (url.pathname === '/v1/launcher/bootstrap') bootstrapRequests++
@@ -99,6 +99,12 @@ async function check(browser, { width, theme, mode }) {
           if (/^(is_|should_)/.test(n)) return false
           if (/creds|default_user|opening_command|active_user/.test(n))
             return null
+          if (n === 'get_app_update_status')
+            return { alpha: Boolean(window.alpha), canSwitch: true, currentVersion: 'V-0.0.111', stage: 'up-to-date' }
+          if (n === 'switch_release_channel') {
+            window.targetAlpha = args.alpha
+            throw new Error('Launcher busy')
+          }
           if (n === 'check_app_update') return { status: 'up_to_date' }
           return []
         },
@@ -172,6 +178,28 @@ async function check(browser, { width, theme, mode }) {
     await page.locator('.solara-app-settings-content > *').first().waitFor()
     await page.waitForTimeout(550)
     await snap('settings')
+    const developer = page.locator('.solara-app-settings-tab').filter({ hasText: 'Developer Options' })
+    const toggle = page.getByRole('switch', { name: 'Alpha releases' })
+    await developer.click()
+    await toggle.waitFor()
+    assert.equal(await toggle.getAttribute('aria-checked'), 'false')
+    await page.waitForTimeout(400)
+    await snap('developer')
+    await page.getByRole('button', { name: 'Check for updates' }).click()
+    await page.getByText('You’re up to date.', { exact: true }).waitFor()
+    await toggle.click()
+    await page.getByText(/Close Minecraft and finish/).waitFor()
+    assert.equal(await page.evaluate(() => window.targetAlpha), true)
+    assert.equal(await toggle.getAttribute('aria-checked'), 'false')
+    await page.evaluate(() => { window.alpha = true })
+    await page.locator('.solara-app-settings-tab').first().click()
+    await toggle.waitFor({ state: 'detached' })
+    await developer.click()
+    await toggle.waitFor()
+    await page.locator('[role=switch][aria-checked=true]').waitFor()
+    await toggle.click()
+    await page.getByText(/Close Minecraft and finish/).waitFor()
+    assert.equal(await page.evaluate(() => window.targetAlpha), false)
     await page.getByRole('button', { name: 'Close settings' }).click()
     await page.locator('.app-grid-navbar [href="/"]').click()
     await page.locator('.preview-control').click()

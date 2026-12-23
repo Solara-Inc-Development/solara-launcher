@@ -409,6 +409,7 @@ fn main() {
             is_dev,
             are_updates_enabled,
             check_app_update,
+            switch_release_channel,
             install_app_update,
             get_app_update_status,
             get_update_size,

@@ -42,6 +42,8 @@ const WindowSettings = defineAsyncComponent(() => import('@/features/settings/in
 const ResourceManagementSettings = defineAsyncComponent(() => import('@/features/settings/system/resource-management-settings/index.vue'))
 const TroubleshootingSettings = defineAsyncComponent(() => import('@/features/settings/system/troubleshooting-settings.vue'))
 
+const DeveloperOptions = defineAsyncComponent(() => import('@/features/settings/system/developer-options.vue'))
+const switchingChannel = ref(false)
 const appSettings = useAppSettings()
 const appTheme = useTheme()
 
@@ -149,6 +151,17 @@ const tabs = [
 		icon: WrenchIcon,
 		content: TroubleshootingSettings,
 	},
+	{
+		id: 'developer',
+		name: defineMessage({
+			id: 'app.settings.tabs.developer-options',
+			defaultMessage: 'Developer Options',
+		}),
+		subtitle: 'Choose a release channel and check your installed build.',
+		category: tabCategories.system,
+		icon: CodeIcon,
+		content: DeveloperOptions,
+	},
 ]
 
 const availableTabs = computed(() =>
@@ -185,7 +198,7 @@ const {
 } = useUnsavedChangesHost()
 
 function setTab(index: number) {
-	if (index === selectedTab.value) return
+	if (switchingChannel.value || index === selectedTab.value) return
 	if (!canLeaveCurrentTab()) return
 	const clamped = Math.max(0, Math.min(index, availableTabs.value.length - 1))
 	selectedTab.value = clamped
@@ -195,13 +208,13 @@ function setTab(index: number) {
 }
 
 function close(): boolean {
-	if (!canLeaveCurrentTab()) return false
+	if (switchingChannel.value || !canLeaveCurrentTab()) return false
 	modal.value?.hide()
 	return true
 }
 
 function handleBeforeHide(): boolean {
-	return canLeaveCurrentTab()
+	return !switchingChannel.value && canLeaveCurrentTab()
 }
 
 provideAppSettingsModal({
@@ -415,7 +428,8 @@ const messages = defineMessages({
 
 					<div ref="contentScrollRef" class="solara-app-settings-content">
 						<Suspense>
-							<component :is="activeTab.content" :key="activeTab.id" />
+							<DeveloperOptions v-if="activeTab.id === 'developer'" @switching="switchingChannel = $event" />
+							<component v-else :is="activeTab.content" :key="activeTab.id" />
 							<template #fallback>
 								<div class="flex items-center justify-center py-12 text-sm text-secondary">
 									Loading settings...
