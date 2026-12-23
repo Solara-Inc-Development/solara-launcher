@@ -17,6 +17,11 @@ pub async fn install_app_update(app: tauri::AppHandle) -> Result<Value> {
 }
 
 #[tauri::command]
+pub async fn switch_release_channel(app: tauri::AppHandle, alpha: bool) -> Result<()> {
+    Box::pin(async move { Ok(app_updates::switch_channel(&app, alpha).await?) }).await
+}
+
+#[tauri::command]
 pub fn get_app_update_status() -> Value {
     app_updates::snapshot()
 }

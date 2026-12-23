@@ -18,14 +18,24 @@ use tokio::sync::RwLock;
 pub static READY: AtomicBool = AtomicBool::new(false);
 pub static OPERATIONS: RwLock<()> = RwLock::const_new(());
 static CHECK_LOCK: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+static SWITCHING: AtomicBool = AtomicBool::new(false);
 static STATUS: Mutex<Option<Value>> = Mutex::new(None);
 static CYCLING: AtomicBool = AtomicBool::new(false);
 static DOWNLOADING: AtomicBool = AtomicBool::new(false);
 static INSTALL_AFTER_DOWNLOAD: AtomicBool = AtomicBool::new(false);
 
+// The installed executable is the durable channel choice. Local and ordinary builds opt out.
+pub fn is_alpha() -> bool {
+    option_env!("SOLARA_RELEASE_CHANNEL") == Some("alpha")
+}
+
+const ALPHA_FEED: &str = "https://github.com/Solara-Inc-Development/solara-launcher/releases/download/alpha-channel/latest.json";
+const BASE_FEED: &str = "https://github.com/Solara-Inc-Development/solara-launcher/releases/download/base-channel/latest.json";
+
 struct CycleGuard;
 impl Drop for CycleGuard {
     fn drop(&mut self) {
+        SWITCHING.store(false, Ordering::SeqCst);
         CYCLING.store(false, Ordering::SeqCst);
     }
 }
@@ -88,6 +98,8 @@ fn build_status(
     let progress_percent = compute_progress_percent(state, downloaded, total);
     json!({
         "state": state,
+        "alpha": is_alpha(),
+        "canSwitch": cfg!(windows) && !cfg!(debug_assertions),
         "stage": state,
         "version": version,
         "publicVersion": public_version,
@@ -112,6 +124,12 @@ fn set_status(
     error: Option<&str>,
 ) -> Value {
     let value = build_status(state, version, notes, downloaded, total, error);
+    if SWITCHING.load(Ordering::SeqCst) {
+        if let Some(handle) = app {
+            let _ = handle.emit("release-channel-progress", &value);
+        }
+        return value;
+    }
     if let Ok(mut guard) = STATUS.lock() {
         *guard = Some(value.clone());
     }
@@ -182,13 +200,9 @@ async fn idle() -> bool {
     if !READY.load(Ordering::SeqCst) {
         return false;
     }
-    // If Theseus state is not initialized yet (e.g. during early startup splash), no Minecraft
-    // instance can be running yet — treat as idle instead of blocking automatic updates.
-    let running_processes = theseus::process::get_all()
-        .await
-        .map(|procs| !procs.is_empty())
-        .unwrap_or(false);
-    !running_processes
+    matches!(theseus::process::get_all().await, Ok(items) if items.is_empty())
+        && matches!(theseus::install::list_jobs(false).await, Ok(items) if items.iter().all(|job| job.status.is_finished()))
+        && matches!(theseus::EventState::list_progress_bars().await, Ok(items) if items.is_empty())
 }
 
 pub fn configured_pubkey() -> Option<&'static str> {
@@ -202,10 +216,19 @@ pub fn configured_endpoints() -> anyhow::Result<Vec<reqwest::Url>> {
     Ok(vec![update_policy::GITHUB_LATEST_MANIFEST_URL.parse()?])
 }
 
-pub fn verify_minisign_signature(
+fn signed_version_matches(comment: &str, version: &str, alpha: bool) -> bool {
+    let suffix = if alpha { "-alpha" } else { "" };
+    let expected = format!("version:{version}{suffix}");
+    let mut fields = comment.split('\t').filter(|field| field.starts_with("version:"));
+    fields.next() == Some(expected.as_str()) && fields.next().is_none()
+}
+
+fn verify_minisign_signature(
     pubkey_b64: &str,
     signature_b64: &str,
     payload: &[u8],
+    version: &str,
+    alpha: bool,
 ) -> anyhow::Result<()> {
     let pubkey_box = String::from_utf8(
         BASE64_STANDARD
@@ -227,6 +250,9 @@ pub fn verify_minisign_signature(
     pubkey
         .verify(payload, &signature, false)
         .map_err(|e| anyhow!("Minisign signature verification failed: {e}"))?;
+    if !signed_version_matches(signature.trusted_comment(), version, alpha) {
+        bail!("Signed build does not match this version and channel");
+    }
     Ok(())
 }
 
@@ -272,7 +298,7 @@ fn download_client() -> &'static reqwest::Client {
 }
 
 fn update_cache_dir(app: &tauri::AppHandle) -> anyhow::Result<PathBuf> {
-    Ok(app.path().app_cache_dir()?.join("app-update"))
+    Ok(app.path().app_cache_dir()?.join(if is_alpha() { "app-update-alpha" } else { "app-update" }))
 }
 
 async fn clear_cached_update(cache_dir: &Path) {
@@ -303,7 +329,7 @@ async fn read_verified_cached_update(
 ) -> Option<(PendingUpdateMeta, Vec<u8>)> {
     let meta = read_pending_meta(cache_dir).await?;
     let bytes = tokio::fs::read(cache_dir.join("pending.bin")).await.ok()?;
-    if verify_minisign_signature(pubkey, &meta.signature, &bytes).is_ok() {
+    if verify_minisign_signature(pubkey, &meta.signature, &bytes, &meta.version, is_alpha()).is_ok() {
         Some((meta, bytes))
     } else {
         None
@@ -332,10 +358,25 @@ async fn fetch_manifest_from(
     let manifest: Value = resp.json().await?;
     update_policy::validate_latest_manifest(&manifest)
         .map_err(|e| anyhow!("Invalid update manifest from {url}: {e}"))?;
+    let alpha = url == ALPHA_FEED;
+    if alpha != (manifest["channel"] == "alpha") {
+        bail!("Unexpected release channel");
+    }
+    if alpha || url == BASE_FEED {
+        let prefix = if alpha { "alpha" } else { "base" };
+        let version = manifest["version"].as_str().unwrap_or_default();
+        let expected = format!("https://github.com/Solara-Inc-Development/solara-launcher/releases/download/{prefix}-V-{version}/solaralauncher.exe");
+        if manifest["platforms"]["windows-x86_64"]["url"] != expected {
+            bail!("Unexpected channel asset");
+        }
+    }
     Ok(manifest)
 }
 
-async fn fetch_latest_manifest() -> anyhow::Result<Value> {
+async fn fetch_latest_manifest(alpha: bool) -> anyhow::Result<Value> {
+    if alpha {
+        return fetch_manifest_from(manifest_client_default(), ALPHA_FEED).await;
+    }
     // Race pooled IPv4-first and dual-stack clients across GitHub Releases CDN and Solara API
     // so broken Windows IPv6 SYN stalls (21s+) never delay update checks. Every candidate
     // response still passes strict `validate_latest_manifest` checks (trusted URL + signature).
@@ -381,8 +422,12 @@ async fn download_and_verify_to_cache(
     notes: Option<&str>,
     download_url: &str,
     signature: &str,
+    alpha: bool,
 ) -> anyhow::Result<Vec<u8>> {
-    tokio::fs::create_dir_all(cache_dir).await?;
+    let switching = alpha != is_alpha();
+    if !switching {
+        tokio::fs::create_dir_all(cache_dir).await?;
+    }
     set_status(Some(app), "downloading", Some(version), notes, 0, None, None);
 
     let mut resp = match download_client()
@@ -422,9 +467,12 @@ async fn download_and_verify_to_cache(
     let total = resp.content_length();
     let mut downloaded = 0u64;
     let mut last_emitted = 0u64;
+    const MAX_DOWNLOAD: u64 = 256 * 1024 * 1024;
+    anyhow::ensure!(total.unwrap_or_default() <= MAX_DOWNLOAD, "Update too large");
     let mut buf = Vec::with_capacity(total.unwrap_or(32 * 1024 * 1024) as usize);
     while let Some(chunk) = resp.chunk().await? {
         downloaded = downloaded.saturating_add(chunk.len() as u64);
+        anyhow::ensure!(downloaded <= MAX_DOWNLOAD, "Update too large");
         buf.extend_from_slice(&chunk);
         if downloaded.saturating_sub(last_emitted) >= 262_144
             || total.is_some_and(|t| downloaded >= t)
@@ -442,7 +490,7 @@ async fn download_and_verify_to_cache(
         }
     }
 
-    verify_minisign_signature(key, signature, &buf).map_err(|e| {
+    verify_minisign_signature(key, signature, &buf, version, alpha).map_err(|e| {
         let msg = e.to_string();
         set_status(
             Some(app),
@@ -456,6 +504,11 @@ async fn download_and_verify_to_cache(
         e
     })?;
 
+    // A switch must never become a pending update on the current channel.
+    if switching {
+        anyhow::ensure!(is_x64_pe(&buf), "Expected a standalone Windows build");
+        return Ok(buf);
+    }
     let tmp_bin = cache_dir.join("pending.bin.tmp");
     tokio::fs::write(&tmp_bin, &buf).await?;
     tokio::fs::rename(&tmp_bin, cache_dir.join("pending.bin")).await?;
@@ -695,6 +748,11 @@ async fn apply_verified_bytes(
                 .creation_flags(CREATE_NEW_PROCESS_GROUP)
                 .spawn()
                 .map_err(|e| {
+                    // Leave the previous executable in place if Windows rejects the relaunch.
+                    let backup = sibling_with_suffix(&current_exe, ".old");
+                    if std::fs::rename(&backup, &current_exe).is_err() {
+                        tracing::error!("Could not restore launcher backup after failed relaunch");
+                    }
                     let msg = e.to_string();
                     set_status(
                         Some(app),
@@ -775,6 +833,7 @@ fn spawn_background_download(
             notes.as_deref(),
             &download_url,
             &signature,
+            is_alpha(),
         )
         .await
         {
@@ -785,6 +844,7 @@ fn spawn_background_download(
             }
             Err(err) => {
                 INSTALL_AFTER_DOWNLOAD.store(false, Ordering::SeqCst);
+                set_status(Some(&app), "retry-later", None, None, 0, None, Some("Download failed"));
                 tracing::warn!("Background update download failed: {err}");
             }
         }
@@ -863,7 +923,7 @@ pub async fn check_only(app: &tauri::AppHandle) -> anyhow::Result<Value> {
     }
 
     preserved_checking_status(Some(app), &prev);
-    let manifest = match fetch_latest_manifest().await {
+    let manifest = match fetch_latest_manifest(is_alpha()).await {
         Ok(m) => m,
         Err(e) => {
             let msg = e.to_string();
@@ -908,7 +968,7 @@ pub async fn check_only(app: &tauri::AppHandle) -> anyhow::Result<Value> {
         let bytes = tokio::fs::read(cache_dir.join("pending.bin"))
             .await
             .ok()
-            .filter(|b| verify_minisign_signature(key, &signature, b).is_ok());
+            .filter(|b| verify_minisign_signature(key, &signature, b, &version, is_alpha()).is_ok());
         if let Some(b) = bytes {
             let existing = read_pending_meta(&cache_dir).await;
             let meta = PendingUpdateMeta {
@@ -991,6 +1051,7 @@ pub async fn check_only(app: &tauri::AppHandle) -> anyhow::Result<Value> {
 /// download is already running, or downloads and installs right away) when the user clicks
 /// "Update Now" or "Restart to Update".
 pub async fn install_now(app: &tauri::AppHandle) -> anyhow::Result<Value> {
+    let _check_guard = CHECK_LOCK.lock().await;
     // Never queue an automatic restart while a background download is still in progress:
     // let the download finish to "ready" so the user clicks "Update Now" when ready.
     if DOWNLOADING.load(Ordering::SeqCst) {
@@ -1039,7 +1100,7 @@ pub async fn install_now(app: &tauri::AppHandle) -> anyhow::Result<Value> {
 
     let prev = snapshot();
     let _ = preserved_checking_status(Some(app), &prev);
-    let manifest = fetch_latest_manifest()
+    let manifest = fetch_latest_manifest(is_alpha())
         .await
         .context("Failed to contact update service")?;
     let remote_version = manifest["version"].as_str().unwrap_or_default();
@@ -1071,7 +1132,7 @@ pub async fn install_now(app: &tauri::AppHandle) -> anyhow::Result<Value> {
     let cached = tokio::fs::read(cache_dir.join("pending.bin"))
         .await
         .ok()
-        .filter(|bytes| verify_minisign_signature(key, signature, bytes).is_ok());
+        .filter(|bytes| verify_minisign_signature(key, signature, bytes, &version, is_alpha()).is_ok());
 
     let bytes = if let Some(bytes) = cached {
         bytes
@@ -1089,6 +1150,7 @@ pub async fn install_now(app: &tauri::AppHandle) -> anyhow::Result<Value> {
             notes.as_deref(),
             download_url,
             signature,
+            is_alpha(),
         )
         .await?
     };
@@ -1102,6 +1164,40 @@ pub async fn install_now(app: &tauri::AppHandle) -> anyhow::Result<Value> {
         true,
     )
     .await
+}
+
+// Only an explicit switch may go to a lower version. Never roll back to a
+// pre-channel build, which would leave the user without a switch.
+fn supports_switch(manifest: &Value) -> bool {
+    manifest["version"].as_str()
+        .and_then(update_policy::parse_semver_tuple)
+        .is_some_and(|v| v >= (0, 0, 111))
+}
+
+pub async fn switch_channel(app: &tauri::AppHandle, alpha: bool) -> anyhow::Result<()> {
+    anyhow::ensure!(cfg!(windows) && !cfg!(debug_assertions), "Windows releases only");
+    anyhow::ensure!(alpha != is_alpha(), "Channel already installed");
+    let _lock = CHECK_LOCK.lock().await;
+    anyhow::ensure!(!DOWNLOADING.load(Ordering::SeqCst) && !CYCLING.swap(true, Ordering::SeqCst), "Update in progress");
+    let _cycle = CycleGuard;
+    anyhow::ensure!(idle().await, "Launcher busy");
+    let key = configured_pubkey().context("Missing updater key")?;
+    let cache_dir = update_cache_dir(app)?;
+    let mut manifest = fetch_latest_manifest(alpha).await?;
+    if !alpha && !supports_switch(&manifest) {
+        // For opt-in testers before the standard rollout reaches the new settings.
+        manifest = fetch_manifest_from(manifest_client_default(), BASE_FEED).await?;
+    }
+    anyhow::ensure!(supports_switch(&manifest), "No compatible build yet");
+    let version = manifest["version"].as_str().context("Missing version")?;
+    let notes = manifest["notes"].as_str();
+    let win = &manifest["platforms"]["windows-x86_64"];
+    let url = win["url"].as_str().context("Missing URL")?;
+    let signature = win["signature"].as_str().context("Missing signature")?;
+    SWITCHING.store(true, Ordering::SeqCst);
+    let bytes = download_and_verify_to_cache(app, &cache_dir, key, version, notes, url, signature, alpha).await?;
+    apply_verified_bytes(app, &cache_dir, version, notes, &bytes, true).await?;
+    Ok(())
 }
 
 pub async fn trigger(app: &tauri::AppHandle) -> anyhow::Result<Value> {
@@ -1157,6 +1253,19 @@ pub fn start(app: tauri::AppHandle) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn channel_is_bound_to_signed_version() {
+        let comment = "timestamp:123\tfile:solaralauncher.exe\tversion:0.0.111-alpha";
+        assert!(signed_version_matches(comment, "0.0.111", true));
+        assert!(!signed_version_matches(comment, "0.0.111", false));
+        assert!(!signed_version_matches(comment, "0.0.112", true));
+        assert!(signed_version_matches("version:0.0.112", "0.0.112", false));
+        assert!(!signed_version_matches("version:0.0.112", "0.0.112", true));
+        assert!(!signed_version_matches("version:0.0.112\tversion:0.0.112-alpha", "0.0.112", false));
+        assert!(!supports_switch(&json!({"version":"0.0.110"})));
+        assert!(supports_switch(&json!({"version":"0.0.111"})));
+    }
 
     #[test]
     fn public_version_formats_canonical_v_prefix() {
