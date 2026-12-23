@@ -1520,7 +1520,7 @@ h1 {
 	color: #10b981;
 }
 
-:global(.light-mode) .solara-pad-emerald {
+.light-mode .solara-pad-emerald {
 	color: #059669;
 }
 
@@ -1529,7 +1529,7 @@ h1 {
 	color: #f59e0b;
 }
 
-:global(.light-mode) .solara-pad-amber {
+.light-mode .solara-pad-amber {
 	color: #d97706;
 }
 
@@ -1538,7 +1538,7 @@ h1 {
 	color: #3b82f6;
 }
 
-:global(.light-mode) .solara-pad-blue {
+.light-mode .solara-pad-blue {
 	color: #2563eb;
 }
 

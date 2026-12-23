@@ -299,11 +299,11 @@ const isWaiting = computed(
 	background: color-mix(in srgb, var(--surface-4) 78%, rgba(245, 158, 11, 0.1));
 }
 
-:global(.light-mode) .solara-dl-card {
+.light-mode .solara-dl-card {
 	background: #f4f7fb;
 }
 
-:global(.light-mode) .solara-dl-card:hover {
+.light-mode .solara-dl-card:hover {
 	background: #ebf1f8;
 }
 
@@ -336,15 +336,15 @@ const isWaiting = computed(
 	color: var(--color-secondary);
 }
 
-:global(.light-mode) .solara-dl-status-pill.tone-cyan {
+.light-mode .solara-dl-status-pill.tone-cyan {
 	color: #0284c7;
 }
 
-:global(.light-mode) .solara-dl-status-pill.tone-emerald {
+.light-mode .solara-dl-status-pill.tone-emerald {
 	color: #059669;
 }
 
-:global(.light-mode) .solara-dl-status-pill.tone-amber {
+.light-mode .solara-dl-status-pill.tone-amber {
 	color: #d97706;
 }
 

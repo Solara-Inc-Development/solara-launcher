@@ -17,6 +17,7 @@ const emit = defineEmits<{
 	'open-settings': []
 }>()
 
+const isAlpha = import.meta.env.VITE_SOLARA_RELEASE_CHANNEL === 'alpha'
 const router = useRouter()
 const { formatMessage } = useVIntl()
 const messages = defineMessages({
@@ -40,6 +41,7 @@ const messages = defineMessages({
 				<SolaraIcon class="size-7 shrink-0 transition-transform duration-200 group-hover:scale-105" />
 				<span class="font-extrabold text-[13.5px] tracking-tight text-contrast whitespace-nowrap">
 					Solara Launcher
+					<span v-if="isAlpha" class="ml-1 text-[10px] font-bold tracking-wider text-brand">ALPHA</span>
 				</span>
 			</RouterLink>
 

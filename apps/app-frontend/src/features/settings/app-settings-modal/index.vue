@@ -469,7 +469,7 @@ const messages = defineMessages({
 		0 0 0 1px color-mix(in srgb, var(--surface-5) 65%, transparent);
 }
 
-:global(.light-mode) .solara-app-settings-shell {
+.light-mode .solara-app-settings-shell {
 	box-shadow:
 		0 24px 64px rgba(15, 23, 42, 0.18),
 		0 0 0 1px var(--surface-5);

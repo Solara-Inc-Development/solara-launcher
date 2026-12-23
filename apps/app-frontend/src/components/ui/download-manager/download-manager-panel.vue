@@ -288,7 +288,7 @@ defineExpose({ focus: () => panel.value?.focus() })
 		0 0 0 1px color-mix(in srgb, var(--surface-5) 65%, rgba(56, 189, 248, 0.16));
 }
 
-:global(.light-mode) .solara-dl-panel {
+.light-mode .solara-dl-panel {
 	--solara-dl-bg: #ffffff;
 	box-shadow:
 		0 20px 44px rgba(15, 23, 42, 0.14),
@@ -304,7 +304,7 @@ defineExpose({ focus: () => panel.value?.focus() })
 	color: #38bdf8;
 }
 
-:global(.light-mode) .solara-dl-speed-chip {
+.light-mode .solara-dl-speed-chip {
 	background: rgba(2, 132, 199, 0.1);
 	color: #0284c7;
 }
@@ -328,7 +328,7 @@ defineExpose({ focus: () => panel.value?.focus() })
 	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16);
 }
 
-:global(.light-mode) .solara-dl-tab.is-active {
+.light-mode .solara-dl-tab.is-active {
 	background: #ffffff;
 	box-shadow: 0 1px 4px rgba(15, 23, 42, 0.1);
 }
@@ -338,7 +338,7 @@ defineExpose({ focus: () => panel.value?.focus() })
 	color: #38bdf8;
 }
 
-:global(.light-mode) .solara-dl-tab-count {
+.light-mode .solara-dl-tab-count {
 	background: rgba(2, 132, 199, 0.12);
 	color: #0284c7;
 }
