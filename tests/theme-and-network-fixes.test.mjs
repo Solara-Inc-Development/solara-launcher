@@ -15,7 +15,9 @@ test('Main AppSettingsModal adapts to White/light theme without hardcoded OLED b
 	assert.doesNotMatch(src, /hover:bg-white\/10/)
 	assert.match(src, /background:\s*var\(--color-bg\)/)
 	assert.match(src, /background:\s*color-mix\(in srgb, var\(--surface-2\)/)
-	assert.match(src, /:global\(\.light-mode\)\s+\.solara-app-settings-shell/)
+	// Vue drops the trailing selector if only the ancestor is inside :global().
+	assert.match(src, /^\.light-mode\s+\.solara-app-settings-shell\s*\{/m)
+	assert.doesNotMatch(src, /:global\(\.light-mode\)\s+\.solara-app-settings-shell/)
 })
 
 test('Shell sidebar, project header, window settings, and update modal use theme-aware surfaces', () => {

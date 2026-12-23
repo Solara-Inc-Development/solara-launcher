@@ -8,8 +8,7 @@ on:
 permissions:
   contents: write
 concurrency:
-  # The first paired builds have reserved their numbers. Allow the follow-up Alpha to compile.
-  group: ${{ github.ref_name == 'solara-alpha' && github.event.before == '347a1a5f87adc3e4a9a9f4e65183c2a1e58a3822' && github.run_attempt == 1 && 'solara-alpha-followup' || 'solara-windows-build-allocation' }}
+  group: solara-windows-build-allocation
   cancel-in-progress: false
 jobs:
   preview:
