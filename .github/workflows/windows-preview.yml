@@ -8,7 +8,9 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: solara-windows-build-allocation
+  # This one paired bootstrap is pushed only after Alpha has reserved its unique number.
+  # All subsequent builds, including reruns, use the shared allocation queue.
+  group: ${{ github.ref_name == 'solara-base' && github.event.created && github.run_attempt == 1 && 'solara-paired-bootstrap' || 'solara-windows-build-allocation' }}
   cancel-in-progress: false
 jobs:
   preview:

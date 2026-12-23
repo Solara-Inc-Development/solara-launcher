@@ -1,0 +1,61 @@
+name: Publish signed opt-in testing build
+on:
+  push:
+    tags: ['alpha-V-*', 'base-V-*']
+permissions:
+  contents: write
+concurrency:
+  group: solara-channel-publish
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Locate the reviewed candidate
+        id: candidate
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_REF_NAME" =~ ^(alpha|base)-V-0\.0\.([1-9][0-9]*)$ ]]
+          echo "branch=solara-candidate-${BASH_REMATCH[2]}" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.candidate.outputs.branch }}
+          path: candidate
+          persist-credentials: false
+      - name: Verify signed channel, version, application and source
+        run: node scripts/prepare-channel.mjs "$GITHUB_REF_NAME" candidate assets
+      - name: Publish a versioned prerelease and refresh only its channel
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          tag="$GITHUB_REF_NAME"
+          channel="${tag%%-*}"
+          pointer="$channel-channel"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release download "$tag" --dir existing
+            for file in solaralauncher.exe solaralauncher.exe.sig source.zip latest.json; do
+              cmp "assets/$file" "existing/$file"
+            done
+          else
+            gh release create "$tag" assets/{solaralauncher.exe,solaralauncher.exe.sig,source.zip,latest.json} \
+              --verify-tag --prerelease --latest=false --title "Solara Launcher $tag" --notes-file assets/notes.md
+          fi
+          if gh release view "$pointer" >/dev/null 2>&1; then
+            test "$(gh release view "$pointer" --json isPrerelease --jq .isPrerelease)" = true
+            gh release download "$pointer" -p latest.json -D previous
+            node -e 'const n = p => Number(require("./"+p+"/latest.json").version.split(".")[2]); if (!(n("assets") >= n("previous"))) throw Error("Refusing an older channel pointer")'
+            gh release upload "$pointer" assets/latest.json --clobber
+          else
+            gh release create "$pointer" assets/latest.json --target "$GITHUB_SHA" \
+              --prerelease --latest=false --title "Solara $channel update feed" --notes "Update metadata for opt-in Windows testing builds."
+          fi
