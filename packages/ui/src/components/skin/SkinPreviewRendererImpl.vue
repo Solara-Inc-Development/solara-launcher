@@ -60,6 +60,7 @@
 			@pointerup="onPointerUp"
 			@pointerleave="onPointerUp"
 		>
+			<PreviewClock />
 			<Suspense>
 				<Group
 					:rotation="animatedModelGroupRotation"
@@ -102,10 +103,11 @@
 
 <script setup lang="ts">
 import { ClassicPlayerModel, SlimPlayerModel, UnfoldHorizontalIcon } from '@modrinth/assets'
-import { TresCanvas } from '@tresjs/core'
+import { TresCanvas, useLoop } from '@tresjs/core'
 import * as THREE from 'three'
 import {
 	computed,
+	defineComponent,
 	nextTick,
 	onMounted,
 	onUnmounted,
@@ -245,6 +247,7 @@ function observeSubtitleElement() {
 }
 
 const {
+	advanceAnimation,
 	cleanupAnimationState,
 	clickImpulseOffsetX,
 	clickImpulseRotationZ,
@@ -258,6 +261,16 @@ const {
 	playClickInteraction,
 	stopAnimations,
 } = useSkinPreviewAnimation(toRef(props, 'animationConfig'))
+
+// Subscribe inside TresCanvas so each player uses only its own canvas clock.
+const PreviewClock = defineComponent({
+	setup() {
+		const { onBeforeRender } = useLoop()
+		const { off } = onBeforeRender(({ delta }) => advanceAnimation(Math.min(delta, 0.1)))
+		onUnmounted(off)
+		return () => null
+	},
+})
 
 const {
 	ignoreControlClick,

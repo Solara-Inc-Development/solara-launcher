@@ -23,23 +23,24 @@ import {
 } from '@modrinth/ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { getVersion } from '@tauri-apps/api/app'
-import { computed, ref } from 'vue'
+import { computed, defineAsyncComponent, ref } from 'vue'
 
 import { useAppSettings } from '@/composables/use-app-settings.ts'
 import { useTheme } from '@/composables/use-theme.ts'
-import AppearanceSettings from '@/features/settings/display/appearance-settings.vue'
-import FeatureFlagSettings from '@/features/settings/display/feature-flag-settings.vue'
-import JavaAndMemorySettings from '@/features/settings/instance-defaults/java-and-memory-settings/index.vue'
-import LaunchHooksSettings from '@/features/settings/instance-defaults/launch-hooks-settings.vue'
-import WindowSettings from '@/features/settings/instance-defaults/window-settings.vue'
 import type { InstanceDefaultsTab } from '@/features/settings/settings-actions'
-import ResourceManagementSettings from '@/features/settings/system/resource-management-settings/index.vue'
-import TroubleshootingSettings from '@/features/settings/system/troubleshooting-settings.vue'
 import { appSettingsKeys, appSettingsQueryOptions, set } from '@/helpers/settings.ts'
 import { injectAppUpdateDownloadProgress } from '@/providers/download-progress.ts'
 import { useUnsavedChangesHost } from '@/shared/unsaved-changes/use-unsaved-changes-host'
 
 import { provideAppSettingsModal } from './context'
+
+const AppearanceSettings = defineAsyncComponent(() => import('@/features/settings/display/appearance-settings.vue'))
+const FeatureFlagSettings = defineAsyncComponent(() => import('@/features/settings/display/feature-flag-settings.vue'))
+const JavaAndMemorySettings = defineAsyncComponent(() => import('@/features/settings/instance-defaults/java-and-memory-settings/index.vue'))
+const LaunchHooksSettings = defineAsyncComponent(() => import('@/features/settings/instance-defaults/launch-hooks-settings.vue'))
+const WindowSettings = defineAsyncComponent(() => import('@/features/settings/instance-defaults/window-settings.vue'))
+const ResourceManagementSettings = defineAsyncComponent(() => import('@/features/settings/system/resource-management-settings/index.vue'))
+const TroubleshootingSettings = defineAsyncComponent(() => import('@/features/settings/system/troubleshooting-settings.vue'))
 
 const appSettings = useAppSettings()
 const appTheme = useTheme()
@@ -318,7 +319,6 @@ const messages = defineMessages({
 		:on-hide="handleBeforeHide"
 	>
 		<div class="solara-app-settings-shell">
-			<div class="solara-settings-accent-bar" aria-hidden="true" />
 
 			<div class="solara-app-settings-body">
 				<!-- Left Solara Navigation Sidebar -->
@@ -347,6 +347,7 @@ const messages = defineMessages({
 								:key="tab.id"
 								type="button"
 								class="solara-app-settings-tab"
+								:aria-current="selectedTab === index ? 'page' : undefined"
 								:class="{ 'is-active': selectedTab === index }"
 								@click="setTab(index)"
 							>
@@ -460,17 +461,16 @@ const messages = defineMessages({
 		0 0 0 1px var(--surface-5);
 }
 
-.solara-settings-accent-bar {
-	height: 2px;
-	width: 100%;
-	flex-shrink: 0;
-	background: linear-gradient(90deg, var(--color-brand) 0%, #6ce4ff 52%, #f4c15d 100%);
-	opacity: 0.9;
+@media (prefers-reduced-motion: no-preference) {
+	.solara-tab-indicator { animation: mark-tab 240ms ease-out; }
+	.solara-app-settings-content > :first-child { animation: show-tab 180ms ease-out; }
+	@keyframes mark-tab { from { transform: scaleY(.1); } }
+	@keyframes show-tab { from { opacity: 0; translate: 6px 0; } }
 }
 
 .solara-app-settings-body {
 	display: grid;
-	grid-template-columns: 244px minmax(0, 1fr);
+	grid-template-columns: 14rem minmax(0, 1fr);
 	flex: 1;
 	min-height: 0;
 }
@@ -489,9 +489,7 @@ const messages = defineMessages({
 	align-items: center;
 	gap: 0.7rem;
 	padding: 0.65rem 0.75rem;
-	border-radius: 14px;
-	background: color-mix(in srgb, var(--color-brand) 9%, var(--surface-3));
-	border: 1px solid color-mix(in srgb, var(--color-brand) 22%, transparent);
+	border-bottom: 1px solid var(--surface-5);
 	margin-bottom: 0.85rem;
 }
 

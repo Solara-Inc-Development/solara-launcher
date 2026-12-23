@@ -146,15 +146,16 @@ import {
 	injectNotificationManager,
 	useVIntl,
 } from '@modrinth/ui'
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { useQuery } from '@tanstack/vue-query'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 
 import AppUpdateButton from '@/components/ui/app-update-button/index.vue'
 import DownloadManager from '@/components/ui/download-manager/index.vue'
-import { useAppEvent } from '@/composables/use-app-event'
+import { useRunningGames } from '@/app/runtime/running-games'
 import { trackEvent } from '@/helpers/analytics'
-import { get_many as getInstances } from '@/helpers/instance'
-import { get_all as getRunningProcesses, kill as killProcess } from '@/helpers/process'
+import { instanceListQueryOptions } from '@/pages/instance/query-options'
+import { kill as killProcess } from '@/helpers/process'
 import type { GameInstance } from '@/helpers/types'
 import { appUpdateState } from '@/providers/app-update'
 
@@ -234,38 +235,20 @@ const messages = defineMessages({
 	},
 })
 
-const currentProcesses = ref<RunningProcess[]>([])
-const selectedProcess = ref<RunningProcess | undefined>()
-
-const refresh = async () => {
-	const processes = ((await getRunningProcesses().catch((error) => {
-		handleError(error)
-		return []
-	})) ?? []) as Array<{ uuid: string; instance_id: string }>
-	const instanceIds = processes.map((process) => process.instance_id)
-	const instances: GameInstance[] = await getInstances(instanceIds).catch((error) => {
-		handleError(error)
-		return []
+const { processes, refresh } = useRunningGames()
+const { data: instances } = useQuery(instanceListQueryOptions())
+const currentProcesses = computed<RunningProcess[]>(() => {
+	if (!processes.value.length) return []
+	const byId = new Map(instances.value?.map((instance) => [instance.id, instance]))
+	return processes.value.flatMap((process) => {
+		const instance = byId.get(process.instance_id)
+		return instance ? [{ ...process, instance }] : []
 	})
-
-	currentProcesses.value = processes
-		.map((process) => {
-			const instance = instances.find((item) => process.instance_id === item.id)
-			if (!instance) {
-				return null
-			}
-			return {
-				...process,
-				instance,
-			}
-		})
-		.filter((process): process is RunningProcess => process !== null)
-	if (!selectedProcess.value || !currentProcesses.value.includes(selectedProcess.value)) {
-		selectedProcess.value = currentProcesses.value[0]
-	}
-}
-
-await refresh()
+})
+const selectedProcess = ref<RunningProcess | undefined>()
+watch(currentProcesses, (list) => {
+	selectedProcess.value = list.find((item) => item.uuid === selectedProcess.value?.uuid) ?? list[0]
+}, { immediate: true })
 
 const offline = ref(!navigator.onLine)
 function handleOffline() {
@@ -278,10 +261,6 @@ function handleOnline() {
 onMounted(() => {
 	window.addEventListener('offline', handleOffline)
 	window.addEventListener('online', handleOnline)
-})
-
-useAppEvent('process', async () => {
-	await refresh()
 })
 
 const stop = async (process: RunningProcess) => {

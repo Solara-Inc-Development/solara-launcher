@@ -43,22 +43,18 @@ import { saveWindowState, StateFlags } from '@tauri-apps/plugin-window-state'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 
 import { useAppSettings } from '@/composables/use-app-settings.ts'
-import { get as getSettings } from '@/helpers/settings.ts'
-import { getOS } from '@/helpers/utils.js'
+import { type } from '@tauri-apps/plugin-os'
 
 const appSettings = useAppSettings()
 
-const nativeDecorations = ref(false)
 const isMaximized = ref(false)
-const os = ref('')
+const os = type()
 const controlsEl = ref(null)
 
 const alwaysShowAppControls = computed(() => appSettings.getFeatureFlag('always_show_app_controls'))
 
 const showControls = computed(
-	() =>
-		alwaysShowAppControls.value ||
-		(!nativeDecorations.value && (os.value === 'Windows' || os.value === 'Linux')),
+	() => alwaysShowAppControls.value || os === 'windows' || os === 'linux',
 )
 
 function setWindowControlsWidth(width) {
@@ -81,28 +77,23 @@ watch(controlsEl, (el) => {
 	setWindowControlsWidth(el.getBoundingClientRect().width)
 })
 
-onMounted(async () => {
-	os.value = await getOS()
-
-	await getSettings()
-	nativeDecorations.value = false
-
-	if (os.value !== 'MacOS') {
-		await getCurrentWindow().setDecorations(false)
+let unlistenResize
+let resizeTimer
+onMounted(() => {
+	const appWindow = getCurrentWindow()
+	const syncMaximized = async () => {
+		isMaximized.value = await appWindow.isMaximized()
 	}
-
-	isMaximized.value = await getCurrentWindow().isMaximized()
-
-	const unlisten = await getCurrentWindow().onResized(async () => {
-		isMaximized.value = await getCurrentWindow().isMaximized()
-	})
-
-	onUnmounted(() => {
-		unlisten()
+	void syncMaximized()
+	unlistenResize = appWindow.onResized(() => {
+		clearTimeout(resizeTimer)
+		resizeTimer = setTimeout(syncMaximized, 90)
 	})
 })
 
 onUnmounted(() => {
+	clearTimeout(resizeTimer)
+	void unlistenResize?.then((stop) => stop())
 	resizeObserver?.disconnect()
 	document.documentElement.style.removeProperty('--window-controls-width')
 })

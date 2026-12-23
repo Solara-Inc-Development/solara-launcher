@@ -72,6 +72,7 @@
 						v-for="tab in tabs"
 						:key="tab.href"
 						:to="tab.href"
+						:aria-current="isTabActive(tab.href) ? 'page' : undefined"
 						:class="[
 							'inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-[13px] font-semibold no-underline transition-all duration-150',
 							isTabActive(tab.href)
@@ -1072,6 +1073,14 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
+.solara-instance-tabs nav a[aria-current="page"] {
+	background: color-mix(in srgb, var(--color-brand) 12%, transparent);
+	color: var(--color-brand);
+}
+@media (prefers-reduced-motion: no-preference) {
+	.solara-instance-tabs a[aria-current="page"] svg { animation: select-section .25s ease-out; }
+	@keyframes select-section { from { scale: .75; rotate: -10deg; } }
+}
 .solara-instance-tabs {
 	border-bottom: 1px solid color-mix(in srgb, var(--surface-5) 35%, transparent);
 }

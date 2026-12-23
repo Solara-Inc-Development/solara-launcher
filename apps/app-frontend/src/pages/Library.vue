@@ -8,15 +8,14 @@ import {
 	XIcon,
 } from '@modrinth/assets'
 import { Button, Combobox } from '@modrinth/ui'
-import { useQuery, useQueryClient } from '@tanstack/vue-query'
+import { useQuery } from '@tanstack/vue-query'
 import dayjs from 'dayjs'
 import { computed, inject, ref } from 'vue'
 import { useRouter } from 'vue-router'
 
 import Instance from '@/components/ui/Instance.vue'
-import { useAppEvent } from '@/composables/use-app-event'
 import { useHiddenInstances } from '@/features/library/hidden-instances/use-hidden-instances'
-import { instanceKeys, instanceListQueryOptions } from '@/pages/instance/query-options'
+import { instanceListQueryOptions } from '@/pages/instance/query-options'
 import { useRootBreadcrumb } from '@/shared/breadcrumbs'
 
 defineOptions({
@@ -32,15 +31,10 @@ useRootBreadcrumb({
 })
 
 const router = useRouter()
-const queryClient = useQueryClient()
 const showCreationModal = inject<(() => void) | undefined>('showCreationModal', undefined)
 
 const instancesQuery = useQuery(instanceListQueryOptions())
 const { hiddenIds } = useHiddenInstances()
-
-useAppEvent('instance', () => {
-	void queryClient.invalidateQueries({ queryKey: instanceKeys.list() })
-})
 
 const searchQuery = ref('')
 const selectedLoader = ref<string>('all')
@@ -79,7 +73,7 @@ const filteredInstances = computed(() => {
 		)
 	})
 
-	return [...list].sort((a, b) => {
+	return list.sort((a, b) => {
 		if (sortBy.value === 'name') {
 			return a.name.localeCompare(b.name)
 		}
@@ -123,26 +117,11 @@ function openBrowseModpacks() {
 	<div class="solara-library-page w-full max-w-6xl mx-auto px-6 md:px-10 py-7 flex flex-col gap-6">
 		<!-- Header -->
 		<header class="flex flex-wrap items-center justify-between gap-4">
-			<div class="flex items-center gap-3.5">
-				<div
-					class="size-11 rounded-2xl border border-solid border-brand/30 bg-brand/10 text-brand flex items-center justify-center shrink-0"
-				>
-					<LibraryIcon class="size-5" />
-				</div>
-				<div class="flex flex-col gap-0.5">
-					<div class="flex items-center gap-2.5">
-						<h1 class="text-2xl font-extrabold text-contrast tracking-tight m-0">Library</h1>
-						<span
-							class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-bg-raised text-secondary tabular-nums"
-						>
-							{{ visibleInstances.length }}
-							{{ visibleInstances.length === 1 ? 'Instance' : 'Instances' }}
-						</span>
-					</div>
-					<p class="text-sm text-secondary m-0">
-						Launch, manage, and organize your Minecraft instances.
-					</p>
-				</div>
+			<div>
+				<div class="section-label">Minecraft / Java Edition</div>
+				<h1 class="view-title">
+					Library <span class="text-secondary text-lg">{{ visibleInstances.length }}</span>
+				</h1>
 			</div>
 
 			<div class="flex items-center gap-2.5">
@@ -160,7 +139,7 @@ function openBrowseModpacks() {
 		<!-- Pure-OLED Open Search & Filter Strip -->
 		<section
 			v-if="visibleInstances.length > 0"
-			class="flex flex-wrap items-center justify-between gap-3"
+			class="filter-strip flex flex-wrap items-center justify-between gap-3"
 		>
 			<div class="relative flex-1 min-w-[14rem] max-w-md">
 				<SearchIcon
@@ -224,6 +203,13 @@ function openBrowseModpacks() {
 
 		<!-- Empty library state -->
 		<div
+			v-else-if="instancesQuery.isError.value && visibleInstances.length === 0"
+			class="flex items-center gap-3" role="alert"
+		>
+			Couldn’t load your instances.
+			<Button @click="instancesQuery.refetch()">Retry</Button>
+		</div>
+		<div
 			v-else-if="visibleInstances.length === 0"
 			class="rounded-3xl bg-bg-raised px-6 py-16 flex flex-col items-center justify-center text-center gap-4"
 		>
@@ -235,8 +221,7 @@ function openBrowseModpacks() {
 			<div class="flex flex-col gap-1.5 max-w-md">
 				<h2 class="text-xl font-extrabold text-contrast m-0">No instances yet</h2>
 				<p class="text-sm text-secondary m-0 leading-relaxed">
-					Create your first Minecraft instance or install a modpack from ModPackInstaller to see it
-					in your Library.
+					Create an instance or browse modpacks to get started.
 				</p>
 			</div>
 			<div class="flex flex-wrap items-center justify-center gap-3 mt-1">
@@ -266,7 +251,7 @@ function openBrowseModpacks() {
 		<!-- Smooth Pure-OLED Instances Grid -->
 		<section
 			v-else
-			class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5"
+			class="library-grid"
 		>
 			<div
 				v-for="(instance, idx) in filteredInstances"
@@ -281,6 +266,22 @@ function openBrowseModpacks() {
 </template>
 
 <style scoped>
+.library-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+	gap: .9rem;
+}
+.filter-strip {
+	padding-block: 1rem;
+	border-block: 1px solid var(--surface-5);
+}
+.solara-library-card {
+	border: 1px solid var(--surface-4);
+}
+.solara-library-card:hover {
+	border-color: var(--color-brand);
+}
+
 .solara-oled-input {
 	border: 1px solid transparent;
 }

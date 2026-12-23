@@ -1,6 +1,5 @@
-import { useRenderLoop } from '@tresjs/core'
 import * as THREE from 'three'
-import { computed, type ComputedRef, type Ref, ref, watch } from 'vue'
+import { computed, type ComputedRef, type Ref, ref, shallowRef, watch } from 'vue'
 
 import { useDebugLogger } from '../debug-logger'
 import {
@@ -42,10 +41,9 @@ type MaybeReadonlyRef<T> = Ref<T> | ComputedRef<T>
 export function useSkinPreviewAnimation(
 	animationConfig: MaybeReadonlyRef<SkinPreviewAnimationConfig | undefined>,
 ) {
-	const mixer = ref<THREE.AnimationMixer | null>(null)
-	const actions = ref<Record<string, THREE.AnimationAction>>({})
+	const mixer = shallowRef<THREE.AnimationMixer | null>(null)
+	const actions = shallowRef<Record<string, THREE.AnimationAction>>({})
 	const solaraController = new SolaraCharacterActionController()
-	const clock = new THREE.Clock()
 	const currentAnimation = ref<string>('')
 	const randomAnimationTimer = ref<number | null>(null)
 	const lastRandomAnimation = ref<string>('')
@@ -74,7 +72,6 @@ export function useSkinPreviewAnimation(
 
 		mixer.value = new THREE.AnimationMixer(loadedScene)
 		solaraController.attach(loadedScene)
-		clock.start()
 		actions.value = {}
 
 		clips.forEach((clip) => {
@@ -443,10 +440,7 @@ export function useSkinPreviewAnimation(
 		{ deep: true },
 	)
 
-	const { onLoop } = useRenderLoop()
-	onLoop(() => {
-		const delta = clock.getDelta()
-
+	function advanceAnimation(delta: number) {
 		if (mixer.value) {
 			mixer.value.update(delta)
 		}
@@ -454,9 +448,10 @@ export function useSkinPreviewAnimation(
 		solaraController.update(delta)
 		updateClickImpulse(delta)
 		updateDamageFlash(delta)
-	})
+	}
 
 	return {
+		advanceAnimation,
 		clickImpulseOffsetX,
 		clickImpulseRotationZ,
 		clickImpulseScaleX,

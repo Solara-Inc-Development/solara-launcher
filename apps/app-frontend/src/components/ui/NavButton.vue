@@ -6,6 +6,7 @@
 		v-bind="$attrs"
 		:disabled="isLink ? undefined : disabled"
 		:active-class="isLink && isSubpage ? '' : undefined"
+		:aria-label="label"
 		data-tauri-drag-region-exclude
 		:class="[
 			'nav-button solara-nav-btn size-10 rounded-xl flex items-center justify-center cursor-pointer select-none transition-colors duration-150',
@@ -19,6 +20,7 @@
 		@click="onClick"
 	>
 		<slot />
+		<span v-if="label" class="nav-label truncate">{{ label }}</span>
 	</component>
 </template>
 
@@ -34,6 +36,7 @@ type RouteFunction = (route: RouteLocationNormalizedLoaded) => boolean
 const props = withDefaults(
 	defineProps<{
 		to: (() => void) | string
+		label?: string
 		isPrimary?: RouteFunction
 		isSubpage?: RouteFunction
 		highlightOverride?: boolean
@@ -72,6 +75,40 @@ defineOptions({
 		height: 1.2rem;
 		flex-shrink: 0;
 	}
+}
+
+.nav-label { display: none; }
+
+@media (min-width: 1150px) {
+	.solara-nav-btn:has(.nav-label) {
+		width: 100%;
+		padding: 0 .75rem;
+		gap: .75rem;
+		justify-content: flex-start;
+		font-size: .875rem;
+		font-weight: 650;
+		.nav-label { display: block; }
+		&.quick-instance-item { padding: 0 .45rem; font-size: .8rem; gap: .65rem; }
+	}
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.solara-nav-btn {
+		:deep(svg) { transition: transform 190ms cubic-bezier(.17,.82,.3,1.45); }
+		&:hover :deep(svg) { transform: scale(1.1) rotate(-6deg); }
+		&.solara-nav-cta:hover :deep(svg) { transform: rotate(90deg); }
+		&.router-link-active::before {
+			position: absolute;
+			content: '';
+			width: 3px;
+			height: 1.25rem;
+			border-radius: 3px;
+			background: currentColor;
+			left: 0;
+			animation: mark 250ms ease-out;
+		}
+	}
+	@keyframes mark { from { transform: scaleY(.1); } }
 }
 
 .solara-nav-default {

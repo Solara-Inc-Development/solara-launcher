@@ -60,7 +60,6 @@ a {
 	color: inherit;
 	text-decoration: none;
 	-webkit-font-smoothing: antialiased;
-	will-change: filter;
 }
 
 .badge {
@@ -243,11 +242,11 @@ textarea {
 }
 
 .solara-animate-in {
-	animation: solaraFadeSlideUp 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
+	animation: solaraFadeSlideUp 260ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 
 .solara-card-animate {
-	animation: solaraCardEnter 280ms cubic-bezier(0.16, 1, 0.3, 1) both;
+	animation: solaraCardEnter 280ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
 	transition:
 		transform 200ms cubic-bezier(0.16, 1, 0.3, 1),
 		border-color 180ms ease,
@@ -256,8 +255,8 @@ textarea {
 }
 
 /* Smooth page entrance inside launcher viewport */
-.app-viewport > * {
-	animation: solaraFadeSlideUp 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+.app-viewport > :not(.loading-indicator-container, [id], .solara-home-root) {
+	animation: solaraFadeSlideUp 220ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 
 /* Tactile micro-press feedback on buttons & interactive nav links */
@@ -273,7 +272,7 @@ a[class*='rounded'] {
 }
 
 button:not(:disabled):active {
-	transform: scale(0.975);
+	scale: 0.975;
 }
 
 /* Elevated card hover lift across Solara views */
@@ -295,21 +294,61 @@ button:not(:disabled):active {
 
 /* Smooth modal entrance */
 [role='dialog'] {
-	animation: solaraPopIn 210ms cubic-bezier(0.16, 1, 0.3, 1) both;
+	animation: solaraPopIn 210ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 
-/* Respect OS Reduced Motion preference */
+/* Limit entrance effects to the first visible rows, even in large libraries. */
+.solara-card-animate:nth-child(n + 13) {
+	animation: none;
+}
+
+.solara-library-card, .solara-mp-card, .solara-news-card, .solara-mod-card {
+	content-visibility: auto;
+	contain-intrinsic-block-size: auto 8rem;
+}
+
+.solara-news-card, .solara-mp-card {
+	contain-intrinsic-block-size: auto 16rem;
+}
+
+.app-grid-navbar, .app-viewport {
+	:focus-visible {
+		outline: 2px solid var(--color-brand);
+		outline-offset: 2px;
+	}
+}
+
 @media (prefers-reduced-motion: reduce) {
-	.solara-animate-in,
-	.solara-card-animate,
-	.app-viewport > *,
-	[role='dialog'] {
-		animation: none !important;
+	*, *::before, *::after {
+		animation-duration: .01ms !important;
+		animation-delay: 0ms !important;
+		animation-iteration-count: 1 !important;
+		transition-duration: .01ms !important;
+		transition-delay: 0ms !important;
+		scroll-behavior: auto !important;
 	}
 
 	button:not(:disabled):active,
 	.solara-mp-card:hover,
 	.solara-mod-card:hover {
+		scale: none !important;
 		transform: none !important;
 	}
+}
+
+.section-label {
+	font-size: .675rem;
+	font-weight: 750;
+	text-transform: uppercase;
+	letter-spacing: .14em;
+	color: var(--color-brand);
+}
+
+.view-title {
+	font-size: 2rem;
+	font-weight: 800;
+	line-height: 1.16;
+	letter-spacing: -.04em;
+	color: var(--color-contrast);
+	margin: .25rem 0 0;
 }

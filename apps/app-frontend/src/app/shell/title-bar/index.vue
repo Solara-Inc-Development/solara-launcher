@@ -10,14 +10,11 @@ import WindowControls from './window-controls.vue'
 defineProps<{
 	canNavigateBack: boolean
 	canNavigateForward: boolean
-	showSidebarToggle?: boolean
-	sidebarToggled?: boolean
 }>()
 
 const emit = defineEmits<{
 	'create-instance': []
 	'open-settings': []
-	'toggle-sidebar': []
 }>()
 
 const router = useRouter()
@@ -38,7 +35,7 @@ const messages = defineMessages({
 			<RouterLink
 				to="/"
 				data-tauri-drag-region-exclude
-				class="group flex shrink-0 items-center gap-2 rounded-xl px-1.5 py-1 no-underline select-none transition-colors hover:bg-[color-mix(in_srgb,var(--color-contrast)_5%,transparent)]"
+				class="title-brand group flex shrink-0 items-center gap-2 rounded-xl px-1.5 py-1 no-underline select-none transition-colors hover:bg-[color-mix(in_srgb,var(--color-contrast)_5%,transparent)]"
 			>
 				<SolaraIcon class="size-7 shrink-0 transition-transform duration-200 group-hover:scale-105" />
 				<span class="font-extrabold text-[13.5px] tracking-tight text-contrast whitespace-nowrap">
@@ -73,7 +70,7 @@ const messages = defineMessages({
 			</div>
 		</div>
 
-		<!-- CENTER: Live Quick Search Bar (Replaces Modrinth Breadcrumbs!) -->
+
 		<div data-tauri-drag-region class="flex flex-1 items-center justify-center min-w-0 px-2">
 			<Suspense>
 				<QuickSearchBar
@@ -96,6 +93,9 @@ const messages = defineMessages({
 </template>
 
 <style scoped>
+@media (min-width: 1150px) {
+	.title-brand { min-width: calc(var(--left-bar-width) - 1.25rem); }
+}
 .app-title-bar {
 	height: var(--top-bar-height);
 	padding-right: calc(var(--window-controls-width, 0px) + 0.35rem);

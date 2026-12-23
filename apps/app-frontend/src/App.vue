@@ -47,7 +47,7 @@ import {
 	useVIntl,
 } from '@modrinth/ui'
 import { renderString } from '@modrinth/utils/parse'
-import { useQueries, useQuery, useQueryClient } from '@tanstack/vue-query'
+import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { getVersion } from '@tauri-apps/api/app'
 import { convertFileSrc, invoke } from '@tauri-apps/api/core'
 import { listen } from '@tauri-apps/api/event'
@@ -56,12 +56,13 @@ import { fetch as tauriFetch } from '@tauri-apps/plugin-http'
 import { openUrl } from '@tauri-apps/plugin-opener'
 import { type } from '@tauri-apps/plugin-os'
 import { saveWindowState, StateFlags } from '@tauri-apps/plugin-window-state'
+import { useMediaQuery } from '@vueuse/core'
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { RouterView, useRoute, useRouter } from 'vue-router'
 
+import { createRunningGames, provideRunningGames } from '@/app/runtime/running-games'
 import { useRouteLoading } from '@/app/runtime/use-route-loading'
 import { useSharedInstanceLockSync } from '@/app/runtime/use-shared-instance-lock-sync'
-import AppSidebar from '@/app/shell/sidebar/index.vue'
 import AppTitleBar from '@/app/shell/title-bar/index.vue'
 import { trackExternalFileDownload } from '@/components/ui/download-manager/external-file-downloads'
 import ErrorModal from '@/components/ui/ErrorModal.vue'
@@ -91,7 +92,6 @@ import {
 	createInstanceLaunchState,
 	provideInstanceLaunchState,
 } from '@/features/instances/launch-state'
-import { maxMemoryQueryOptions } from '@/features/java/queries'
 import SharedInstanceLockNotice from '@/features/library/shared-instances/shared-instance-lock-notice.vue'
 import SharedInstanceModals from '@/features/library/shared-instances/shared-instance-modals.vue'
 import { provideMinecraftAccounts } from '@/features/minecraft-accounts/context'
@@ -111,7 +111,6 @@ import {
 import { debugAnalytics, initAnalytics, trackEvent } from '@/helpers/analytics'
 import { check_reachable } from '@/helpers/auth.js'
 import { get_user, get_user_many, get_version } from '@/helpers/cache.js'
-import { gameSettingsQueryOptions } from '@/helpers/game-options'
 import { install_create_modpack_instance, install_get_modpack_preview } from '@/helpers/install'
 import {
 	can_current_user_use_shared_instances,
@@ -130,20 +129,15 @@ import {
 import { mergeUrlQuery, parseModrinthLink } from '@/helpers/project-links.ts'
 import {
 	appSettingsKeys,
-	appSettingsQueryOptions,
 	get as getSettings,
 	set as setSettings,
 } from '@/helpers/settings.ts'
 import { debugStartup, traceStartupStep } from '@/helpers/startup-debug'
 import { get_opening_command, initialize_state } from '@/helpers/state'
 import {
-	gameOptionsSyncSourcesQueryOptions,
 	globalSyncedOptionsQueryOptions,
-	initializedSyncedOptionsQueryOptions,
 	syncedOptionsKeys,
-	syncedServersQueryOptions,
 } from '@/helpers/synced-options'
-import { syncedPackQueryOptions } from '@/helpers/synced-packs'
 import { hasActivePride26Midas, hasMidasBadge } from '@/helpers/user-campaigns.ts'
 import { get_user_preferences } from '@/helpers/user-preferences.ts'
 import { parse_modrinth_user_link } from '@/helpers/users'
@@ -158,11 +152,7 @@ import {
 } from '@/helpers/utils.js'
 import { start_join_server, start_join_singleplayer_world } from '@/helpers/worlds.ts'
 import i18n, { setLocale } from '@/i18n.config'
-import {
-	instanceKeys,
-	instanceListQueryOptions,
-	screenshotKeys,
-} from '@/pages/instance/query-options'
+import { screenshotKeys } from '@/pages/instance/query-options'
 import { createFileDownload } from '@/platform/adapters/file-download'
 import { createIconCache } from '@/platform/adapters/icon-cache'
 import { createAppClient } from '@/platform/modrinth-client'
@@ -188,7 +178,6 @@ import { setupAuthProvider } from '@/providers/setup/auth'
 import { setupAppUserPreferencesProvider } from '@/providers/setup/user-preferences.ts'
 import { createBreadcrumbManager, provideBreadcrumbManager } from '@/shared/breadcrumbs'
 import { appMessages } from '@/utils/app-messages'
-
 import { AppNotificationManager } from './providers/app-notifications'
 import { AppPopupNotificationManager } from './providers/app-popup-notifications'
 
@@ -196,6 +185,7 @@ debugStartup('App setup entered')
 const appSettings = useAppSettings()
 const appTheme = useTheme()
 const quickInstances = useQuickInstanceLimit()
+const compactNav = useMediaQuery('(max-width: 1149px)')
 const router = useRouter()
 const route = useRoute()
 const { channel: appEventChannel, events: appEvents } = setupAppEventsProvider()
@@ -221,26 +211,9 @@ async function handleFullscreenChange() {
 	}
 }
 
-const APP_LEFT_NAV_WIDTH = '4.25rem'
-const APP_SIDEBAR_WIDTH = 300
 const credentials = ref(null)
 const storedModrinthAccounts = ref([])
 let credentialsRefreshId = 0
-const sidebarToggled = ref(true)
-watch(
-	() => appSettings.toggleSidebar,
-	(toggleSidebar) => {
-		sidebarToggled.value = !toggleSidebar
-	},
-)
-const forceSidebar = computed(
-	() =>
-		route.path.startsWith('/browse') ||
-		route.path.startsWith('/project') ||
-		route.path.startsWith('/user'),
-)
-const sidebarVisible = computed(() => false)
-
 const notificationManager = new AppNotificationManager()
 provideNotificationManager(notificationManager)
 const { handleError, addNotification } = notificationManager
@@ -275,8 +248,8 @@ providePageContext({
 	showAds: showAd,
 	adConsentAvailable,
 	floatingActionBarOffsets: {
-		left: ref(APP_LEFT_NAV_WIDTH),
-		right: computed(() => (sidebarVisible.value ? `${APP_SIDEBAR_WIDTH}px` : '0.5rem')),
+		left: ref('var(--left-bar-width)'),
+		right: ref('0.5rem'),
 	},
 	featureFlags: {
 		serverRamAsBytesAlwaysOn: computed(() =>
@@ -368,32 +341,11 @@ const os = ref('')
 const isDevEnvironment = ref(false)
 
 const stateInitialized = ref(false)
-const globalSyncedOptionsQuery = useQuery({
-	...globalSyncedOptionsQueryOptions(),
-	enabled: computed(() => stateInitialized.value),
-})
-useQueries({
-	queries: computed(() =>
-		[
-			appSettingsQueryOptions(),
-			instanceListQueryOptions(),
-			maxMemoryQueryOptions(),
-			gameSettingsQueryOptions(),
-			initializedSyncedOptionsQueryOptions(),
-			gameOptionsSyncSourcesQueryOptions(),
-			syncedServersQueryOptions(),
-			syncedPackQueryOptions('resourcepack'),
-			syncedPackQueryOptions('datapack'),
-		].map((options) => ({
-			...options,
-			enabled: stateInitialized.value && options.enabled !== false,
-		})),
-	),
-})
-
+const runningGames = createRunningGames(appEvents, handleError)
+provideRunningGames(runningGames)
 const criticalErrorMessage = ref()
 
-const isMaximized = ref(false)
+let unlistenResize
 const isFullscreen = ref(false)
 
 watch([os, isFullscreen], ([osName, fullscreen]) => {
@@ -458,6 +410,7 @@ onUnmounted(async () => {
 	document.querySelector('body').removeEventListener('contextmenu', handleContextMenu)
 	document.removeEventListener('fullscreenchange', handleFullscreenChange)
 	unlistenEditMenu?.()
+	unlistenResize?.()
 	clearDelayedUpdatePopup()
 
 	if (fullscreenAdsWindowHold) {
@@ -623,7 +576,15 @@ function handleAdsConsentRequired(required) {
 
 async function setupApp() {
 	tags.initialize()
-	await traceStartupStep('Initialize onboarding checklist', () => onboardingChecklist.initialize())
+	const [settings, platform, dev, version, fullscreen] = await Promise.all([
+		traceStartupStep('Read startup settings', getSettings),
+		traceStartupStep('Read operating system', getOS),
+		traceStartupStep('Read development mode', isDev),
+		traceStartupStep('Read app version', getVersion),
+		type() === 'macos' ? getCurrentWindow().isFullscreen() : false,
+		traceStartupStep('Initialize onboarding checklist', () => onboardingChecklist.initialize()),
+	])
+	queryClient.setQueryData(appSettingsKeys.all, settings)
 
 	const {
 		theme,
@@ -643,7 +604,7 @@ async function setupApp() {
 		developer_mode,
 		feature_flags,
 		pending_update_toast_for_version,
-	} = await traceStartupStep('Read startup settings', getSettings)
+	} = settings
 
 	// Initialize locale from saved settings
 	if (locale) {
@@ -651,16 +612,9 @@ async function setupApp() {
 	}
 
 	Object.assign(appSettings.featureFlags, feature_flags)
-	isMaximized.value = await traceStartupStep('Read window maximized state', () =>
-		getCurrentWindow().isMaximized(),
-	)
-	isFullscreen.value = await traceStartupStep('Read window fullscreen state', () =>
-		getCurrentWindow().isFullscreen(),
-	)
-	os.value = await traceStartupStep('Read operating system', getOS)
-	const dev = await traceStartupStep('Read development mode', isDev)
+	isFullscreen.value = fullscreen
+	os.value = platform
 	isDevEnvironment.value = dev
-	const version = await traceStartupStep('Read app version', getVersion)
 	appSettings.nativeDecorations = false
 	if (os.value !== 'MacOS') {
 		await traceStartupStep('Apply window decorations', () =>
@@ -695,16 +649,16 @@ async function setupApp() {
 	appSettings.friendsPendingCollapsed = friends_pending_collapsed
 	appSettings.devMode = developer_mode
 	stateInitialized.value = true
+	void runningGames.refresh()
 	debugStartup('App state initialized')
 	await traceStartupStep('Render initialized app', nextTick)
 	await newUpdateModal.value?.notifyForVersion(version, pending_update_toast_for_version)
 
-	await traceStartupStep('Register window resize listener', () =>
-		getCurrentWindow().onResized(async () => {
-			isMaximized.value = await getCurrentWindow().isMaximized()
+	if (platform === 'MacOS') {
+		unlistenResize = await getCurrentWindow().onResized(async () => {
 			isFullscreen.value = await getCurrentWindow().isFullscreen()
-		}),
-	)
+		})
+	}
 
 	if (telemetry) {
 		initAnalytics()
@@ -956,8 +910,7 @@ watch(
 					const showAllScreenshots = behavior.show_all_screenshots
 					if (typeof showAllScreenshots === 'boolean') {
 						const globalSyncedOptions =
-							globalSyncedOptionsQuery.data.value ??
-							(await queryClient.fetchQuery(globalSyncedOptionsQueryOptions()))
+							await queryClient.fetchQuery(globalSyncedOptionsQueryOptions())
 						if (globalSyncedOptions.screenshots !== showAllScreenshots) {
 							const updatedGlobalSyncedOptions = await set_global_synced_option(
 								'screenshots',
@@ -1245,7 +1198,6 @@ onMounted(() => {
 	void checkUpdates()
 })
 
-const sidebar = ref(null)
 const mcAccounts = useMinecraftAccounts(appEvents)
 provideMinecraftAccounts(
 	computed(() => ({
@@ -1874,33 +1826,19 @@ provideAppUpdateDownloadProgress(appUpdateDownload)
 		<SharedInstanceModals ref="sharedInstanceModals" />
 		<aside
 			aria-label="Primary navigation"
-			class="app-grid-navbar bg-bg-raised flex flex-col items-center px-3 pt-1.5 pb-2.5 gap-1 w-[--left-bar-width]"
+			class="app-grid-navbar bg-bg-raised flex flex-col items-center px-3 pt-1.5 pb-2.5 gap-1 w-[var(--left-bar-width)]"
 		>
 			<NavButton
-				v-tooltip.right="formatMessage(messages.home)"
+				label="Home"
+				v-tooltip.right="compactNav ? formatMessage(messages.home) : undefined"
 				to="/"
 				:is-primary="(r) => r.path === '/'"
 			>
 				<HomeIcon />
 			</NavButton>
 			<NavButton
-				v-tooltip.right="'Modpacks'"
-				to="/browse/modpack"
-				:is-primary="(r) => r.path.startsWith('/browse') && !r.query.i && !r.query.sid"
-				:is-subpage="(r) => r.path.startsWith('/project') && !r.query.i && !r.query.sid"
-			>
-				<PackageIcon />
-			</NavButton>
-			<NavButton
-				v-if="appSettings.showSkinSelectorInSidebar"
-				v-tooltip.right="'Skin Studio'"
-				to="/skins"
-				:is-primary="(r) => r.path.startsWith('/skins')"
-			>
-				<PaletteIcon />
-			</NavButton>
-			<NavButton
-				v-tooltip.right="'Library'"
+				label="Library"
+				v-tooltip.right="compactNav ? 'Library' : undefined"
 				to="/library"
 				:is-primary="(r) => r.path === '/library'"
 				:is-subpage="
@@ -1910,17 +1848,36 @@ provideAppUpdateDownloadProgress(appUpdateDownload)
 			>
 				<LibraryIcon />
 			</NavButton>
+			<NavButton
+				label="Modpacks"
+				v-tooltip.right="compactNav ? 'Modpacks' : undefined"
+				to="/browse/modpack"
+				:is-primary="(r) => r.path.startsWith('/browse') && !r.query.i && !r.query.sid"
+				:is-subpage="(r) => r.path.startsWith('/project') && !r.query.i && !r.query.sid"
+			>
+				<PackageIcon />
+			</NavButton>
+			<NavButton
+				label="Skin Studio"
+				v-if="appSettings.showSkinSelectorInSidebar"
+				v-tooltip.right="compactNav ? 'Skin Studio' : undefined"
+				to="/skins"
+				:is-primary="(r) => r.path.startsWith('/skins')"
+			>
+				<PaletteIcon />
+			</NavButton>
 			<div
 				role="separator"
 				aria-orientation="horizontal"
-				class="w-7 h-px my-1 shrink-0 rounded-full bg-[color-mix(in_srgb,var(--color-contrast)_16%,transparent)]"
+				class="nav-divider"
 			/>
 			<suspense>
 				<QuickInstanceSwitcher />
 			</suspense>
 			<NavButton
+				label="New instance"
 				variant="cta"
-				v-tooltip.right="formatMessage(messages.createNewInstance)"
+				v-tooltip.right="compactNav ? formatMessage(messages.createNewInstance) : undefined"
 				:to="() => void installationModal?.show()"
 				:disabled="offline"
 			>
@@ -1932,7 +1889,8 @@ provideAppUpdateDownloadProgress(appUpdateDownload)
 				class="w-7 h-px my-0.5 shrink-0 rounded-full bg-[color-mix(in_srgb,var(--color-contrast)_16%,transparent)]"
 			/>
 			<NavButton
-				v-tooltip.right="formatMessage(commonMessages.settingsLabel)"
+				label="Settings"
+				v-tooltip.right="compactNav ? formatMessage(commonMessages.settingsLabel) : undefined"
 				:to="settingsActions.openSettings"
 			>
 				<SettingsIcon />
@@ -1941,18 +1899,14 @@ provideAppUpdateDownloadProgress(appUpdateDownload)
 		<AppTitleBar
 			:can-navigate-back="canNavigateBack"
 			:can-navigate-forward="canNavigateForward"
-			:show-sidebar-toggle="false"
-			:sidebar-toggled="false"
 			@create-instance="installationModal?.show()"
 			@open-settings="settingsActions.openSettings()"
-			@toggle-sidebar="sidebarToggled = !sidebarToggled"
 		/>
 	</div>
 	<div
 		v-if="stateInitialized"
 		class="app-contents"
 		:class="{
-			'sidebar-enabled': sidebarVisible,
 			'disable-advanced-rendering': !appTheme.advancedRendering,
 		}"
 	>
@@ -2008,12 +1962,7 @@ provideAppUpdateDownloadProgress(appUpdateDownload)
 				</template>
 			</RouterView>
 		</div>
-		<AppSidebar
-			v-if="false"
-			ref="sidebar"
-			:visible="false"
-			@create-instance="installationModal?.show()"
-		/>
+
 	</div>
 	<I18nDebugPanel />
 	<NotificationPanel :has-sidebar="false" />
@@ -2077,7 +2026,6 @@ provideAppUpdateDownloadProgress(appUpdateDownload)
 .app-contents {
 	--top-bar-height: 3.25rem;
 	--frame-inset: 0.5rem;
-	--left-bar-width: 4.25rem;
 	--right-bar-width: 0px;
 }
 
@@ -2089,6 +2037,13 @@ provideAppUpdateDownloadProgress(appUpdateDownload)
 	position: relative;
 	background-color: var(--color-raised-bg);
 	height: 100vh;
+}
+
+.nav-divider {
+	width: 88%;
+	height: 1px;
+	margin: .75rem 0;
+	background: var(--surface-5);
 }
 
 .app-grid-navbar {
@@ -2119,11 +2074,7 @@ provideAppUpdateDownloadProgress(appUpdateDownload)
 	overflow: hidden;
 
 	display: grid;
-	grid-template-columns: 1fr;
-
-	&.sidebar-enabled {
-		grid-template-columns: 1fr;
-	}
+	grid-template-columns: minmax(0, 1fr);
 }
 
 .loading-indicator-container {
@@ -2226,7 +2177,11 @@ provideAppUpdateDownloadProgress(appUpdateDownload)
 <style>
 :root {
 	--top-bar-height: 3.25rem;
-	--left-bar-width: 4.25rem;
+	--left-bar-width: 11.75rem;
+}
+
+@media (max-width: 1149px) {
+	:root { --left-bar-width: 4.25rem; }
 }
 
 .os-theme-dark,

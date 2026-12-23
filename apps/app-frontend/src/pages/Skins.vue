@@ -32,7 +32,7 @@ import {
 } from '@modrinth/ui'
 import { arrayBufferToBase64 } from '@modrinth/utils'
 import { useQuery } from '@tanstack/vue-query'
-import { computedAsync } from '@vueuse/core'
+import { computedAsync, useDocumentVisibility, useWindowFocus } from '@vueuse/core'
 import { computed, onMounted, onUnmounted, ref, useTemplateRef, watch } from 'vue'
 
 import EarsModIcon from '@/assets/skins/ears-mod.png'
@@ -1031,10 +1031,8 @@ async function processSkinFileBuffer(buffer: Uint8Array | ArrayBuffer) {
 	}
 }
 
-watch(
-	() => selectedSkin.value?.cape_id,
-	() => {},
-)
+const studioFocused = useWindowFocus()
+const studioVisibility = useDocumentVisibility()
 
 watch(selectedSkin, () => {
 	earsFeaturesEnabled.value = true
@@ -1134,17 +1132,14 @@ await loadSkins()
 		@proceed="deleteSkin"
 	/>
 
-	<div class="solara-skin-studio w-full max-w-[1440px] mx-auto px-6 md:px-8 py-6 flex flex-col gap-6" :class="{ 'pb-28': !currentUser }">
+	<div class="solara-skin-studio w-full max-w-[1440px] mx-auto px-6 md:px-8 py-6 flex flex-col gap-6">
 		<!-- ============================================================
 		     TOP SOLARA STUDIO COMMAND BAR
 		     ============================================================ -->
-		<header class="solara-studio-header rounded-2xl bg-surface-2/85 backdrop-blur-md px-5 py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+		<header class="solara-studio-header pb-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
 			<div class="flex flex-col gap-1">
 				<div class="flex items-center gap-2.5 flex-wrap">
-					<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-[0.16em] bg-brand/12 text-brand">
-						<SparklesIcon class="size-3" />
-						<span>Solara Skin Studio</span>
-					</span>
+					<span class="section-label">Appearance / Minecraft</span>
 					<span
 						v-if="username"
 						class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-surface-3 text-contrast"
@@ -1159,8 +1154,8 @@ await loadSkins()
 						<span>Guest Preview</span>
 					</span>
 				</div>
-				<h1 class="m-0 text-2xl md:text-3xl font-black text-contrast tracking-tight">
-					Wardrobe &amp; Cape Editor
+				<h1 class="view-title">
+					Skin Studio
 				</h1>
 			</div>
 
@@ -1232,6 +1227,51 @@ await loadSkins()
 		<div class="solara-studio-grid">
 			<!-- LEFT PANEL: WARDROBE & CAPE DECK -->
 			<section class="flex flex-col gap-5 min-w-0">
+				<!-- Guest Sign-In Strip (when not signed in) -->
+				<div v-if="!currentUser" class="w-full">
+					<div
+						class="mx-auto flex w-full max-w-4xl flex-wrap items-center justify-between gap-4 rounded-2xl bg-surface-3 px-4 py-3"
+					>
+						<div class="flex min-w-0 items-center gap-3">
+							<div class="size-9 rounded-xl bg-brand/15 text-brand flex items-center justify-center shrink-0">
+								<InfoIcon class="size-5" />
+							</div>
+							<div class="flex min-w-0 flex-col">
+								<p class="m-0 text-sm font-bold text-contrast">
+									{{ formatMessage(messages.demoTitle) }}
+								</p>
+								<p class="m-0 text-xs text-secondary">
+									{{ formatMessage(messages.demoDescription) }}
+								</p>
+							</div>
+						</div>
+						<div class="flex flex-wrap items-center gap-2">
+							<Button
+								type="colored"
+								color="brand"
+								size="md"
+								:disabled="mc.loginDisabled.value"
+								@click="login"
+							>
+								<SpinnerIcon v-if="mc.loginDisabled.value" class="size-4 animate-spin" />
+								<LogInIcon v-else class="size-4" />
+								<span>{{
+									mc.loginDisabled.value ? mc.loginStageMessage.value || 'Signing In...' : 'Sign In'
+								}}</span>
+							</Button>
+							<Button
+								v-if="mc.loginDisabled.value"
+								type="outlined"
+								color="red"
+								size="md"
+								@click="mc.cancelLogin()"
+							>
+								<XIcon class="size-4" />
+								<span>Cancel</span>
+							</Button>
+						</div>
+					</div>
+				</div>
 				<!-- TAB 1: MY SKINS -->
 				<template v-if="studioTab === 'my-skins'">
 					<!-- Interactive Drag & Drop Upload Banner -->
@@ -1585,8 +1625,9 @@ await loadSkins()
 					</div>
 
 					<!-- 3D Animated Character Viewport -->
-					<div class="relative z-10 w-full h-[22.5rem] xl:h-[25.5rem] flex items-center justify-center">
+					<div class="relative z-10 w-full studio-model flex items-center justify-center">
 						<SkinPreviewRenderer
+							v-if="studioFocused && studioVisibility === 'visible'"
 							:cape-src="capeTexture"
 							:texture-src="activeStudioTexture"
 							:ears-texture-src="selectedSkin?.texture"
@@ -1599,6 +1640,7 @@ await loadSkins()
 							class="h-full w-full"
 							@ears-features-detected="selectedSkinHasEarsFeatures = $event"
 						/>
+						<span v-else class="text-sm text-secondary">Preview paused</span>
 					</div>
 
 					<!-- Solara Character Pose Quick-Trigger Strip -->
@@ -1691,54 +1733,17 @@ await loadSkins()
 		</div>
 	</div>
 
-	<!-- Guest Sign-In Strip (when not signed in) -->
-	<div v-if="!currentUser" class="sticky w-full bottom-0 z-20 px-6 pb-4">
-		<div
-			class="mx-auto flex w-full max-w-4xl items-center justify-between gap-4 rounded-2xl bg-surface-3/95 backdrop-blur-xl px-5 py-3.5 shadow-2xl"
-		>
-			<div class="flex min-w-0 items-center gap-3">
-				<div class="size-9 rounded-xl bg-brand/15 text-brand flex items-center justify-center shrink-0">
-					<InfoIcon class="size-5" />
-				</div>
-				<div class="flex min-w-0 flex-col">
-					<p class="m-0 text-sm font-bold text-contrast">
-						{{ formatMessage(messages.demoTitle) }}
-					</p>
-					<p class="m-0 text-xs text-secondary">
-						{{ formatMessage(messages.demoDescription) }}
-					</p>
-				</div>
-			</div>
-			<div class="flex flex-wrap items-center gap-2">
-				<Button
-					type="colored"
-					color="brand"
-					size="md"
-					:disabled="mc.loginDisabled.value"
-					@click="login"
-				>
-					<SpinnerIcon v-if="mc.loginDisabled.value" class="size-4 animate-spin" />
-					<LogInIcon v-else class="size-4" />
-					<span>{{
-						mc.loginDisabled.value ? mc.loginStageMessage.value || 'Signing In...' : 'Sign In'
-					}}</span>
-				</Button>
-				<Button
-					v-if="mc.loginDisabled.value"
-					type="outlined"
-					color="red"
-					size="md"
-					@click="mc.cancelLogin()"
-				>
-					<XIcon class="size-4" />
-					<span>Cancel</span>
-				</Button>
-			</div>
-		</div>
-	</div>
+
 </template>
 
 <style lang="scss" scoped>
+.studio-model { height: clamp(17rem, calc(100vh - 26rem), 25.5rem); }
+.solara-studio-header { border-bottom: 1px solid var(--surface-5); }
+.solara-pedestal-card {
+	border: 1px solid var(--surface-5);
+	background-image: radial-gradient(var(--surface-5) .8px, transparent .8px);
+	background-size: 14px 14px;
+}
 .solara-studio-grid {
 	display: grid;
 	grid-template-columns: minmax(0, 1.55fr) minmax(20rem, 1fr);

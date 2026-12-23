@@ -16,11 +16,10 @@ import { useQuery } from '@tanstack/vue-query'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 
-import { useAppEvent } from '@/composables/use-app-event'
+import { useRunningGames } from '@/app/runtime/running-games'
 import { handleSevereError } from '@/composables/use-error.js'
 import { useHiddenInstances } from '@/features/library/hidden-instances/use-hidden-instances'
 import { getInstanceIconUrl, kill, run } from '@/helpers/instance'
-import { get_all } from '@/helpers/process'
 import type { GameInstance } from '@/helpers/types'
 import { instanceListQueryOptions } from '@/pages/instance/query-options'
 
@@ -38,7 +37,7 @@ const rootRef = ref<HTMLElement | null>(null)
 const inputRef = ref<HTMLInputElement | null>(null)
 const open = ref(false)
 const query = ref('')
-const runningIds = ref<string[]>([])
+const { ids: runningIds, refresh: refreshProcesses } = useRunningGames()
 
 const visibleInstances = computed<GameInstance[]>(() =>
 	((instancesQuery.data.value ?? []) as GameInstance[]).filter(
@@ -120,13 +119,9 @@ function runNavItem(action: () => unknown) {
 	closeDropdown()
 }
 
-async function refreshProcesses() {
-	const list = ((await get_all().catch(handleError)) ?? []) as Array<{ instance_id: string }>
-	runningIds.value = list.map((p) => p.instance_id)
-}
 
 async function toggleInstancePlay(instance: GameInstance) {
-	if (runningIds.value.includes(instance.id)) {
+	if (runningIds.value.has(instance.id)) {
 		await kill(instance.id).catch(handleError)
 	} else if (!instance.launch_blocked && instance.install_stage === 'installed') {
 		await run(instance.id).catch((err) => handleSevereError(err, { instanceId: instance.id }))
@@ -154,10 +149,8 @@ function handleOutsideClick(event: MouseEvent) {
 	}
 }
 
-useAppEvent('process', refreshProcesses)
 
 onMounted(() => {
-	void refreshProcesses()
 	window.addEventListener('keydown', handleGlobalKeydown)
 	document.addEventListener('mousedown', handleOutsideClick)
 })
@@ -184,7 +177,7 @@ onBeforeUnmount(() => {
 				ref="inputRef"
 				v-model="query"
 				type="text"
-				placeholder="Quick search modpacks, instances, actions..."
+				placeholder="Search instances, modpacks or actions"
 				aria-label="Quick search"
 				class="min-w-0 flex-1 border-0 bg-transparent p-0 text-xs font-medium text-contrast placeholder:text-secondary focus:outline-none"
 				@focus="open = true"
@@ -284,16 +277,16 @@ onBeforeUnmount(() => {
 						</button>
 						<button
 							type="button"
-							:title="runningIds.includes(inst.id) ? 'Stop' : 'Play'"
+							:title="runningIds.has(inst.id) ? 'Stop' : 'Play'"
 							class="flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-lg border-0 transition-colors"
 							:class="
-								runningIds.includes(inst.id)
+								runningIds.has(inst.id)
 									? 'bg-red/15 text-red hover:bg-red/25'
 									: 'bg-brand/15 text-brand hover:bg-brand hover:text-[var(--color-accent-contrast)]'
 							"
 							@click.stop="toggleInstancePlay(inst)"
 						>
-							<StopCircleIcon v-if="runningIds.includes(inst.id)" class="size-4" />
+							<StopCircleIcon v-if="runningIds.has(inst.id)" class="size-4" />
 							<PlayIcon v-else class="size-3.5" />
 						</button>
 					</div>
@@ -342,6 +335,15 @@ onBeforeUnmount(() => {
 	box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-brand) 16%, transparent);
 }
 
+@media (prefers-reduced-motion: no-preference) {
+	.solara-quick-search-pill.is-focused > svg { animation: search-focus .25s ease-out; }
+	.solara-search-dropdown > :nth-child(-n + 5) { animation: show-result .18s ease-out backwards; }
+	.solara-search-dropdown > :nth-child(2) { animation-delay: 30ms; }
+	.solara-search-dropdown > :nth-child(3) { animation-delay: 60ms; }
+	@keyframes search-focus { 45% { rotate: -18deg; scale: 1.13; } }
+	@keyframes show-result { from { opacity: 0; translate: 0 -4px; } }
+}
+
 .solara-kbd {
 	background-color: color-mix(in srgb, var(--color-raised-bg) 88%, transparent);
 	border: 1px solid var(--surface-4);
@@ -350,6 +352,6 @@ onBeforeUnmount(() => {
 .solara-search-dropdown {
 	background-color: color-mix(in srgb, var(--color-bg) 95%, var(--color-raised-bg));
 	border: 1px solid var(--surface-5);
-	backdrop-filter: blur(18px);
+
 }
 </style>

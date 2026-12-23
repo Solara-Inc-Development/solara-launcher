@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import {
 	CheckIcon,
-	ChevronDownIcon,
 	ChevronLeftIcon,
 	ChevronRightIcon,
 	ClockIcon,
@@ -16,37 +15,42 @@ import {
 	PlayIcon,
 	PlusIcon,
 	SettingsIcon,
-	SolaraIcon,
 	SpinnerIcon,
 	StopCircleIcon,
 	TrashIcon,
 	UserPlusIcon,
 	XIcon,
 } from '@modrinth/assets'
-import { Avatar, Button, injectNotificationManager, NewModal, SkinPreviewRenderer } from '@modrinth/ui'
-import { useQuery, useQueryClient } from '@tanstack/vue-query'
+import {
+	Avatar,
+	Button,
+	injectNotificationManager,
+	NewModal,
+	SkinPreviewRenderer,
+} from '@modrinth/ui'
+import { useQuery } from '@tanstack/vue-query'
 import dayjs from 'dayjs'
 import { computed, inject, onBeforeUnmount, onMounted, ref, useTemplateRef } from 'vue'
 import { useRouter } from 'vue-router'
 
+import SunsetValley from '@/features/home/SunsetValley.vue'
 import defaultSteveSkin from '@/assets/skins/steve.png'
-import { useAppEvent } from '@/composables/use-app-event'
+import { useRunningGames } from '@/app/runtime/running-games'
 import { handleSevereError } from '@/composables/use-error.js'
 import { product } from '@/config'
 import { useHiddenInstances } from '@/features/library/hidden-instances/use-hidden-instances'
 import { useMinecraftAccounts } from '@/features/minecraft-accounts/use-minecraft-accounts'
 import {
 	bootstrapReleasesQueryOptions,
-	newsArticlesQueryOptions,
+	releasesToNews,
 	type ReleaseNews,
 	type SolaraNewsItem,
 } from '@/features/news/queries'
 import { injectSettingsActions } from '@/features/settings/settings-actions'
 import { getInstanceIconUrl, kill as killInstance, run as runInstance } from '@/helpers/instance'
-import { get_all as getRunningProcesses } from '@/helpers/process'
 import type { GameInstance } from '@/helpers/types'
 import { VERIFIED_VERSION_HISTORY, type VersionChangelog } from '@/helpers/version-history'
-import { instanceKeys, instanceListQueryOptions } from '@/pages/instance/query-options'
+import { instanceListQueryOptions } from '@/pages/instance/query-options'
 import { useRootBreadcrumb } from '@/shared/breadcrumbs'
 
 defineOptions({
@@ -95,25 +99,35 @@ function handleDocumentClick(event: MouseEvent) {
 }
 
 function handleEscapeKey(event: KeyboardEvent) {
+	if (event.key === 'Escape') hidePreview()
 	if (event.key === 'Escape' && accountMenuOpen.value) {
 		accountMenuOpen.value = false
 	}
 }
 
-// Detect WebGL support so 3D skin viewer never crashes on software-only environments
-const webglSupported = ref(true)
-function checkWebGLSupport(): boolean {
-	try {
-		const canvas = document.createElement('canvas')
-		const gl = canvas.getContext('webgl2') || canvas.getContext('webgl')
-		return Boolean(gl)
-	} catch {
-		return false
+const previewOpen = ref(false)
+const previewStage = ref<HTMLElement>()
+let observer: IntersectionObserver | undefined
+
+function togglePreview() {
+	if (previewOpen.value) {
+		previewOpen.value = false
+		return
 	}
+	const gl = document.createElement('canvas').getContext('webgl2')
+	if (!gl) {
+		handleError(new Error('3D preview requires WebGL 2. Check hardware acceleration.'))
+		return
+	}
+	gl.getExtension('WEBGL_lose_context')?.loseContext()
+	previewOpen.value = true
+}
+
+function hidePreview() {
+	previewOpen.value = false
 }
 
 const router = useRouter()
-const queryClient = useQueryClient()
 const { handleError } = injectNotificationManager()
 const showCreationModal = inject<(() => void) | undefined>('showCreationModal', undefined)
 const settingsActions = injectSettingsActions(null)
@@ -121,25 +135,8 @@ const settingsActions = injectSettingsActions(null)
 // --- Jump Back In (Real Instances + Running Processes) ---
 const instancesQuery = useQuery(instanceListQueryOptions())
 const { hiddenIds } = useHiddenInstances()
-const runningInstanceIds = ref<string[]>([])
+const { ids: runningInstanceIds, refresh: refreshRunningProcesses } = useRunningGames()
 const launchingInstanceIds = ref<Set<string>>(new Set())
-
-async function refreshRunningProcesses() {
-	try {
-		const list = ((await getRunningProcesses()) ?? []) as Array<{ instance_id: string }>
-		runningInstanceIds.value = list.map((p) => p.instance_id)
-	} catch {
-		// Non-fatal in preview or offline environments
-	}
-}
-
-useAppEvent('instance', () => {
-	void queryClient.invalidateQueries({ queryKey: instanceKeys.list() })
-})
-
-useAppEvent('process', () => {
-	void refreshRunningProcesses()
-})
 
 const visibleInstances = computed<GameInstance[]>(() =>
 	((instancesQuery.data.value ?? []) as GameInstance[]).filter(
@@ -150,8 +147,8 @@ const visibleInstances = computed<GameInstance[]>(() =>
 const recentInstances = computed<GameInstance[]>(() =>
 	[...visibleInstances.value]
 		.sort((a, b) => {
-			const aRunning = runningInstanceIds.value.includes(a.id) ? 1 : 0
-			const bRunning = runningInstanceIds.value.includes(b.id) ? 1 : 0
+			const aRunning = runningInstanceIds.value.has(a.id) ? 1 : 0
+			const bRunning = runningInstanceIds.value.has(b.id) ? 1 : 0
 			if (aRunning !== bRunning) return bRunning - aRunning
 			const aTime = Math.max(
 				a.last_played ? dayjs(a.last_played).valueOf() : 0,
@@ -167,10 +164,10 @@ const recentInstances = computed<GameInstance[]>(() =>
 		.slice(0, 4),
 )
 
-const runningCount = computed(() => runningInstanceIds.value.length)
+const runningCount = computed(() => runningInstanceIds.value.size)
 
 function isInstanceRunning(id: string): boolean {
-	return runningInstanceIds.value.includes(id)
+	return runningInstanceIds.value.has(id)
 }
 
 function isInstanceLaunching(id: string): boolean {
@@ -243,8 +240,8 @@ async function handleToggleInstance(inst: GameInstance) {
 const quickLaunchpadItems = [
 	{
 		id: 'modpacks',
-		title: 'Modpack Installer',
-		description: 'Browse & install Modrinth and CurseForge modpacks.',
+		title: 'Modpacks',
+		description: 'Modrinth & CurseForge',
 		icon: PackageIcon,
 		accentClass: 'solara-pad-cyan',
 		action: () => void router.push('/browse/modpack'),
@@ -252,7 +249,7 @@ const quickLaunchpadItems = [
 	{
 		id: 'create',
 		title: 'Create Instance',
-		description: 'Build a Fabric, Forge, NeoForge, Quilt, or Vanilla profile.',
+		description: 'Choose a version',
 		icon: PlusIcon,
 		accentClass: 'solara-pad-emerald',
 		action: () => showCreationModal?.(),
@@ -260,29 +257,40 @@ const quickLaunchpadItems = [
 	{
 		id: 'skins',
 		title: 'Skin Studio',
-		description: 'Customize your 3D Minecraft skin, animations, and capes.',
+		description: 'Skins & capes',
 		icon: PaletteIcon,
 		accentClass: 'solara-pad-amber',
 		action: () => void router.push('/skins'),
 	},
 	{
 		id: 'settings',
-		title: 'Launcher Settings',
-		description: 'Switch White or OLED theme, Java, RAM, and Discord RPC.',
+		title: 'Settings',
+		description: 'Java, memory & theme',
 		icon: SettingsIcon,
 		accentClass: 'solara-pad-blue',
 		action: () => settingsActions?.openSettings(),
 	},
 ] as const
 
+const shortcuts = computed(() =>
+	visibleInstances.value.length ? quickLaunchpadItems : quickLaunchpadItems.slice(2),
+)
+
 onMounted(() => {
-	webglSupported.value = checkWebGLSupport()
-	void refreshRunningProcesses()
+	observer = new IntersectionObserver(([entry]) => {
+		if (!entry.isIntersecting) hidePreview()
+	})
+	if (previewStage.value) observer.observe(previewStage.value)
+	document.addEventListener('visibilitychange', hidePreview)
+	window.addEventListener('blur', hidePreview)
 	document.addEventListener('click', handleDocumentClick)
 	document.addEventListener('keydown', handleEscapeKey)
 })
 
 onBeforeUnmount(() => {
+	observer?.disconnect()
+	document.removeEventListener('visibilitychange', hidePreview)
+	window.removeEventListener('blur', hidePreview)
 	document.removeEventListener('click', handleDocumentClick)
 	document.removeEventListener('keydown', handleEscapeKey)
 })
@@ -331,15 +339,7 @@ async function handleRemoveAccount(id: string) {
 	}
 }
 
-function scrollToBelowFold() {
-	const el = document.getElementById('solara-below-fold')
-	if (el) {
-		el.scrollIntoView({ behavior: 'smooth', block: 'start' })
-	}
-}
-
 // --- News (last 30 max) ---
-const newsQuery = useQuery(newsArticlesQueryOptions())
 const bootstrapQuery = useQuery(bootstrapReleasesQueryOptions())
 
 const fallbackNewsItems = computed<SolaraNewsItem[]>(() =>
@@ -361,7 +361,7 @@ const fallbackNewsItems = computed<SolaraNewsItem[]>(() =>
 )
 
 const allNewsItems = computed<SolaraNewsItem[]>(() => {
-	const live = newsQuery.data.value ?? []
+	const live = releasesToNews(bootstrapQuery.data.value ?? [])
 	const source = live.length > 0 ? live : fallbackNewsItems.value
 	return source.slice(0, 30)
 })
@@ -369,7 +369,10 @@ const allNewsItems = computed<SolaraNewsItem[]>(() => {
 const featuredNewsItems = computed(() => allNewsItems.value.slice(0, 5))
 
 // --- Version History / Updates (last 30 max) ---
-function parseBootstrapReleaseToChangelog(release: ReleaseNews, isLatest: boolean): VersionChangelog {
+function parseBootstrapReleaseToChangelog(
+	release: ReleaseNews,
+	isLatest: boolean,
+): VersionChangelog {
 	const raw = (release.notes ?? '').trim()
 	const lines = raw
 		.split('\n')
@@ -469,7 +472,10 @@ const updatesStripRef = ref<HTMLElement | null>(null)
 function scrollUpdatesStrip(direction: -1 | 1) {
 	const el = updatesStripRef.value
 	if (!el) return
-	el.scrollBy({ left: direction * 340, behavior: 'smooth' })
+	el.scrollBy({
+		left: direction * 340,
+		behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+	})
 }
 
 // Modals
@@ -509,77 +515,39 @@ function formatDate(iso?: string | null) {
 </script>
 
 <template>
-	<div class="solara-home-root w-full flex flex-col pb-16">
-		<!-- ============================================================
-		     1. ABOVE-THE-FOLD HERO (Full Initial Screen)
-		     Centered premium Welcome + Sign In / Account Pill
-		     3D Animated Player Skin pinned all the way to the right side
-		     ============================================================ -->
-		<section
-			class="solara-hero relative w-full min-h-[calc(100vh-4.75rem)] flex flex-col justify-between overflow-x-clip px-6 md:px-10 py-8 md:py-10"
-		>
-			<!-- Subtle ambient premium backdrop glow -->
-			<div class="solara-hero-ambient pointer-events-none absolute inset-0" />
-
-			<!-- Main Hero Stage -->
-			<div
-				class="relative z-30 flex-1 w-full flex flex-col lg:flex-row items-center justify-center my-auto gap-8"
-			>
-				<!-- DEAD-CENTER Beautified Welcome Block with Floating Solara Logo Above -->
-				<div
-					class="solara-welcome-center relative z-20 flex flex-col items-center text-center justify-center gap-5 mx-auto w-full max-w-[30rem] xl:max-w-[34rem]"
-				>
-					<!-- Animated Solara Logo directly above Welcome -->
-					<div class="solara-hero-logo-stage relative size-[5.5rem] xl:size-[6.25rem] flex items-center justify-center select-none">
-						<div class="solara-logo-aura pointer-events-none absolute -inset-3 rounded-full" />
-						<div class="solara-logo-float relative z-10 size-[4.5rem] xl:size-[5.25rem] flex items-center justify-center">
-							<SolaraIcon class="size-full block" />
-						</div>
-					</div>
-
-					<div
-						class="solara-eyebrow inline-flex items-center gap-2 px-4 py-1 rounded-full text-[11px] font-bold uppercase tracking-[0.2em] bg-surface-2/85 text-brand backdrop-blur-md"
-					>
-						<span class="size-1.5 rounded-full bg-brand animate-pulse" />
-						<span>Solara Launcher</span>
-					</div>
-
-					<div class="flex flex-col items-center gap-2 w-full">
-						<h1
-							class="text-4xl sm:text-5xl xl:text-[3.65rem] font-black text-contrast tracking-tight leading-[1.06] m-0"
-						>
-							<span class="solara-welcome-lead block">Welcome Back,</span>
-							<span
-								class="solara-username-text block mt-1.5 max-w-full truncate px-2 pb-1"
-							>
-								{{ username || 'Player' }}
-							</span>
-						</h1>
-
-						<span class="solara-welcome-divider block h-[2.5px] w-16 rounded-full my-1" />
-
-						<p
-							class="solara-greeting-text text-base sm:text-lg xl:text-xl text-secondary font-medium tracking-wide m-0"
-						>
-							Good To See You Back :]
-						</p>
-					</div>
-
-					<!-- Centered Sign In Pill (logged out) OR Player Name + Dropdown Pill (logged in) -->
-					<div ref="accountMenuRef" class="relative mt-2 flex flex-col items-center gap-2.5">
+	<div class="solara-home-root">
+		<section ref="previewStage" class="solara-hero">
+			<div class="scene">
+				<SunsetValley />
+			</div>
+			<div class="welcome">
+				<div class="edition">Minecraft <span>/</span> Java Edition</div>
+				<h1 v-if="username">
+					Welcome Back, <span>{{ username }}</span>
+				</h1>
+				<h1 v-else>Welcome to Solara</h1>
+				<div class="account-actions">
+					<div ref="accountMenuRef" class="relative flex flex-col items-start gap-2.5">
 						<!-- Not Logged In -->
 						<div v-if="!selectedAccount" class="flex flex-col items-center gap-2">
-							<div class="flex flex-wrap items-center justify-center gap-2.5">
+							<div class="flex flex-wrap items-center gap-2.5">
 								<button
 									type="button"
 									:disabled="loginDisabled"
-									class="solara-signin-pill inline-flex items-center justify-center gap-3 px-8 py-3.5 rounded-full text-base font-bold bg-surface-2/90 hover:bg-surface-3 text-contrast cursor-pointer backdrop-blur-md disabled:opacity-80 disabled:cursor-wait"
+									class="solara-signin-pill inline-flex items-center justify-center gap-3 px-8 py-3.5 rounded-full text-base font-bold bg-surface-2/90 hover:bg-surface-3 text-contrast cursor-pointer disabled:opacity-80 disabled:cursor-wait"
 									@click="login()"
 								>
-									<SpinnerIcon v-if="loginDisabled" class="size-5 animate-spin text-brand shrink-0" />
-									<LogInIcon v-else class="size-5 text-brand shrink-0" />
+									<SpinnerIcon
+										v-if="loginDisabled"
+										class="size-5 animate-spin text-brand shrink-0"
+									/>
+									<LogInIcon v-else class="size-5 shrink-0" />
 									<span class="max-w-[18rem] truncate">
-										{{ loginDisabled ? loginStageMessage || 'Signing In...' : 'Sign In' }}
+										{{
+											loginDisabled
+												? loginStageMessage || 'Signing In...'
+												: 'Sign in with Microsoft'
+										}}
 									</span>
 								</button>
 								<button
@@ -594,7 +562,7 @@ function formatDate(iso?: string | null) {
 							</div>
 							<p
 								v-if="loginDisabled && loginSlowWarning"
-								class="m-0 text-xs text-secondary max-w-[24rem]"
+								class="m-0 text-xs text-white max-w-[24rem]"
 							>
 								Slow internet detected — still connecting, or click Cancel to retry anytime.
 							</p>
@@ -620,7 +588,7 @@ function formatDate(iso?: string | null) {
 							</div>
 							<button
 								type="button"
-								class="solara-account-pill inline-flex items-center gap-3 pl-3 pr-5 py-2.5 rounded-full text-base font-bold bg-surface-2/90 hover:bg-surface-3 text-contrast cursor-pointer backdrop-blur-md"
+								class="solara-account-pill inline-flex items-center gap-3 pl-3 pr-5 py-2.5 rounded-full text-base font-bold bg-surface-2/90 hover:bg-surface-3 text-contrast cursor-pointer"
 								@click="accountMenuOpen = !accountMenuOpen"
 							>
 								<div class="relative shrink-0">
@@ -635,7 +603,7 @@ function formatDate(iso?: string | null) {
 								</div>
 								<span class="max-w-[14rem] truncate">{{ selectedAccount.profile.name }}</span>
 								<DropdownIcon
-									class="size-4 text-secondary transition-transform duration-200"
+									class="size-4 transition-transform duration-200"
 									:class="{ 'rotate-180': accountMenuOpen }"
 								/>
 							</button>
@@ -651,9 +619,11 @@ function formatDate(iso?: string | null) {
 							>
 								<div
 									v-if="accountMenuOpen"
-									class="absolute left-1/2 -translate-x-1/2 top-[calc(100%+0.65rem)] z-50 w-72 rounded-2xl border border-solid border-surface-5 bg-surface-2 p-2.5 shadow-2xl flex flex-col gap-2 text-left"
+									class="absolute left-0 top-[calc(100%+0.65rem)] z-50 w-72 rounded-2xl border border-solid border-surface-5 bg-surface-2 p-2.5 shadow-2xl flex flex-col gap-2 text-left"
 								>
-									<div class="px-2 pt-1 pb-0.5 text-[11px] font-bold uppercase tracking-wider text-secondary">
+									<div
+										class="px-2 pt-1 pb-0.5 text-[11px] font-bold uppercase tracking-wider text-secondary"
+									>
 										Minecraft Accounts ({{ accounts.length }})
 									</div>
 
@@ -722,67 +692,38 @@ function formatDate(iso?: string | null) {
 							</Transition>
 						</div>
 					</div>
-				</div>
-
-				<!-- FAR-RIGHT SIDE: 3D Animated Player Skin pinned cleanly to the right edge -->
-				<div
-					class="solara-skin-dock relative lg:absolute lg:right-0 xl:right-2 lg:top-1/2 lg:-translate-y-1/2 z-10 flex flex-col items-center justify-center"
-				>
-					<div
-						class="solara-skin-stage relative w-[15.5rem] xl:w-[18.5rem] h-[24rem] xl:h-[29rem] flex items-center justify-center"
+					<button
+						v-if="!loginDisabled"
+						class="preview-control"
+						type="button"
+						:aria-pressed="previewOpen"
+						@click="togglePreview"
 					>
-						<div class="solara-skin-glow pointer-events-none absolute inset-4 rounded-full" />
-
-						<SkinPreviewRenderer
-							v-if="webglSupported"
-							:texture-src="heroSkinTexture"
-							:ears-texture-src="equippedSkin?.texture"
-							:cape-src="heroCapeTexture"
-							:variant="heroSkinVariant"
-							:nametag="username || undefined"
-							framing="modal"
-							:initial-rotation="-Math.PI / 9"
-							:animation-config="heroAnimationConfig"
-							class="h-full w-full relative z-10"
-						/>
-
-						<div
-							v-else
-							class="relative z-10 flex flex-col items-center justify-center gap-3 p-6 rounded-3xl border border-solid border-surface-5 bg-surface-2/80"
-						>
-							<Avatar :src="avatarUrl" size="112px" class="rounded-2xl border border-surface-5" />
-							<span class="text-sm font-bold text-contrast">{{ username || 'Player' }}</span>
-						</div>
-					</div>
+						<PaletteIcon class="size-4" />
+						{{ previewOpen ? 'Hide skin' : 'Preview skin' }}
+					</button>
 				</div>
 			</div>
-
-			<!-- Scroll Cue at bottom of first screen -->
-			<div class="relative z-10 flex justify-center pt-2">
-				<button
-					type="button"
-					class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-surface-2/50 hover:bg-surface-2 border border-solid border-surface-5/60 hover:border-brand/40 text-xs font-semibold text-secondary hover:text-contrast cursor-pointer transition-all"
-					@click="scrollToBelowFold"
-				>
-					<span>Scroll down to Play, News &amp; Updates</span>
-					<ChevronDownIcon class="size-4 text-brand animate-bounce" />
-				</button>
+			<div v-if="previewOpen" class="preview-player">
+				<SkinPreviewRenderer
+					:texture-src="heroSkinTexture"
+					:ears-texture-src="equippedSkin?.texture"
+					:cape-src="heroCapeTexture"
+					:variant="heroSkinVariant"
+					framing="modal"
+					:initial-rotation="-Math.PI / 9"
+					:animation-config="heroAnimationConfig"
+					class="h-full w-full"
+				/>
 			</div>
 		</section>
 
-		<!-- ============================================================
-		     2. BELOW THE FOLD (# After player or user scrolls down)
-		     ============================================================ -->
-		<div
-			id="solara-below-fold"
-			class="w-full max-w-6xl mx-auto px-6 md:px-10 flex flex-col gap-12 pt-10 border-0 border-t border-solid border-surface-5"
-		>
-			<!-- Section 0: Jump Back In (Quick-Play Instances) -->
+		<div class="flex flex-col gap-8">
 			<section class="flex flex-col gap-4">
 				<div class="flex flex-wrap items-center justify-between gap-3">
 					<div class="flex flex-wrap items-center gap-2.5">
-						<h2 class="text-xl md:text-2xl font-extrabold text-contrast tracking-tight m-0">
-							Jump Back In
+						<h2 class="text-xl font-extrabold text-contrast tracking-tight m-0">
+							{{ visibleInstances.length ? 'Jump Back In' : 'Get started' }}
 						</h2>
 						<span
 							v-if="visibleInstances.length > 0"
@@ -795,12 +736,12 @@ function formatDate(iso?: string | null) {
 							v-if="runningCount > 0"
 							class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/15 border border-solid border-emerald-500/30 text-emerald-500"
 						>
-							<span class="size-1.5 rounded-full bg-emerald-500 animate-pulse" />
+							<span class="size-1.5 rounded-full bg-emerald-500" />
 							{{ runningCount }} Running
 						</span>
 					</div>
 
-					<div class="flex items-center gap-3 shrink-0">
+					<div v-if="visibleInstances.length" class="flex items-center gap-3 shrink-0">
 						<button
 							type="button"
 							class="inline-flex items-center gap-1.5 text-sm font-semibold text-secondary hover:text-brand bg-transparent border-0 cursor-pointer p-0 transition-colors"
@@ -821,14 +762,12 @@ function formatDate(iso?: string | null) {
 				</div>
 
 				<!-- Recent Instances Quick-Play Grid -->
-				<div
-					v-if="recentInstances.length > 0"
-					class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"
-				>
+				<div v-if="recentInstances.length > 0" class="play-grid">
 					<article
-						v-for="inst in recentInstances"
+						v-for="(inst, index) in recentInstances"
+						:style="{ '--order': index }"
 						:key="inst.id"
-						class="solara-quickplay-card group rounded-2xl border border-solid bg-surface-2 hover:bg-surface-3 p-4 flex flex-col justify-between gap-4 cursor-pointer shadow-sm"
+						class="solara-quickplay-card group rounded-2xl border border-solid bg-surface-2 hover:bg-surface-3 p-4 flex flex-col justify-between gap-3 cursor-pointer shadow-sm"
 						:class="
 							isInstanceRunning(inst.id)
 								? 'border-emerald-500/45'
@@ -848,7 +787,7 @@ function formatDate(iso?: string | null) {
 								/>
 								<span
 									v-if="isInstanceRunning(inst.id)"
-									class="absolute -bottom-1 -right-1 size-3 rounded-full bg-emerald-500 border-2 border-surface-2 animate-pulse"
+									class="absolute -bottom-1 -right-1 size-3 rounded-full bg-emerald-500 border-2 border-surface-2"
 								/>
 							</div>
 
@@ -882,7 +821,9 @@ function formatDate(iso?: string | null) {
 							</span>
 						</div>
 
-						<div class="flex items-center gap-2 pt-2.5 border-0 border-t border-solid border-surface-5/65">
+						<div
+							class="flex items-center gap-2 pt-2.5 border-0 border-t border-solid border-surface-5"
+						>
 							<button
 								type="button"
 								:disabled="
@@ -890,7 +831,7 @@ function formatDate(iso?: string | null) {
 									(!isInstanceRunning(inst.id) &&
 										(inst.launch_blocked || inst.install_stage !== 'installed'))
 								"
-								class="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border-0 text-xs font-extrabold cursor-pointer transition-all disabled:opacity-60 disabled:cursor-not-allowed"
+								class="play-action flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border-0 text-xs font-extrabold cursor-pointer transition-all disabled:opacity-60 disabled:cursor-not-allowed"
 								:class="
 									isInstanceRunning(inst.id)
 										? 'bg-red/15 text-red hover:bg-red hover:text-[var(--color-accent-contrast)]'
@@ -899,7 +840,11 @@ function formatDate(iso?: string | null) {
 								@click.stop="handleToggleInstance(inst)"
 							>
 								<SpinnerIcon
-									v-if="isInstanceLaunching(inst.id) || inst.install_stage === 'minecraft_installing' || inst.install_stage === 'pack_installing'"
+									v-if="
+										isInstanceLaunching(inst.id) ||
+										inst.install_stage === 'minecraft_installing' ||
+										inst.install_stage === 'pack_installing'
+									"
 									class="size-3.5 animate-spin"
 								/>
 								<StopCircleIcon v-else-if="isInstanceRunning(inst.id)" class="size-3.5" />
@@ -928,9 +873,16 @@ function formatDate(iso?: string | null) {
 				</div>
 
 				<!-- Inviting Empty State when no instances exist yet -->
+				<div v-else-if="instancesQuery.isPending.value" class="text-secondary py-5" role="status">
+					Loading instances…
+				</div>
+				<div v-else-if="instancesQuery.isError.value" class="flex gap-3 items-center" role="alert">
+					Couldn’t load your instances.
+					<Button @click="instancesQuery.refetch()">Retry</Button>
+				</div>
 				<div
 					v-else
-					class="solara-empty-launchpad rounded-2xl border border-solid border-surface-5 bg-surface-2/80 p-6 md:p-7 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-5"
+					class="solara-empty-launchpad rounded-2xl border border-solid border-surface-5 bg-surface-2/80 p-6 md:p-7 flex flex-col lg:flex-row items-start sm:items-center justify-between gap-5"
 				>
 					<div class="flex items-center gap-4 min-w-0">
 						<div
@@ -939,12 +891,10 @@ function formatDate(iso?: string | null) {
 							<PlayIcon class="size-5" />
 						</div>
 						<div class="flex flex-col gap-1 min-w-0">
-							<h3 class="m-0 text-base font-extrabold text-contrast">
-								Ready to start your first Minecraft profile?
-							</h3>
+							<h3 class="m-0 text-base font-extrabold text-contrast">Create your first instance</h3>
 							<p class="m-0 text-xs text-secondary leading-relaxed">
-								Create a custom Fabric, Forge, NeoForge, or Vanilla instance, or install a
-								community modpack in one click.
+								Create a custom Fabric, Forge, NeoForge, or Vanilla instance, or install a community
+								modpack.
 							</p>
 						</div>
 					</div>
@@ -961,9 +911,10 @@ function formatDate(iso?: string | null) {
 				</div>
 
 				<!-- Quick Launchpad Shortcuts Strip (Above News & Updates) -->
-				<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 pt-2">
+				<div class="shortcut-bar" :class="{ compact: !visibleInstances.length }">
 					<button
-						v-for="pad in quickLaunchpadItems"
+						v-for="(pad, index) in shortcuts"
+						:style="{ '--order': index }"
 						:key="pad.id"
 						type="button"
 						class="solara-launchpad-tile group flex items-center gap-3.5 rounded-2xl border border-solid border-surface-5 bg-surface-2 hover:bg-surface-3 hover:border-brand/45 p-3.5 text-left cursor-pointer"
@@ -976,10 +927,12 @@ function formatDate(iso?: string | null) {
 							<component :is="pad.icon" class="size-5" />
 						</div>
 						<div class="flex flex-col gap-0.5 min-w-0">
-							<span class="text-sm font-bold text-contrast group-hover:text-brand transition-colors truncate">
+							<span
+								class="text-sm font-bold text-contrast group-hover:text-brand transition-colors truncate"
+							>
 								{{ pad.title }}
 							</span>
-							<span class="text-[11.5px] text-secondary line-clamp-2 leading-snug">
+							<span class="text-xs text-secondary leading-snug">
 								{{ pad.description }}
 							</span>
 						</div>
@@ -990,7 +943,7 @@ function formatDate(iso?: string | null) {
 			<!-- Section A: All News from Solara (5 vertical cards + See all news -> last 30 only) -->
 			<section class="flex flex-col gap-4">
 				<div class="flex items-center justify-between gap-4">
-					<h2 class="text-xl md:text-2xl font-extrabold text-contrast tracking-tight m-0">
+					<h2 class="text-xl font-extrabold text-contrast tracking-tight m-0">
 						All News from Solara
 					</h2>
 					<button
@@ -1002,7 +955,7 @@ function formatDate(iso?: string | null) {
 					</button>
 				</div>
 
-				<div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+				<div class="news-grid">
 					<article
 						v-for="item in featuredNewsItems"
 						:key="item.id"
@@ -1032,25 +985,25 @@ function formatDate(iso?: string | null) {
 							</p>
 						</div>
 
-						<div class="pt-3 mt-2 border-0 border-t border-solid border-surface-5/60 flex items-center justify-end">
+						<div
+							class="pt-3 mt-2 border-0 border-t border-solid border-surface-5/60 flex items-center justify-end"
+						>
 							<button
 								type="button"
 								class="inline-flex items-center gap-1 text-xs font-bold text-brand group-hover:underline bg-transparent border-0 p-0 cursor-pointer"
 								@click.stop="openNewsDetail(item)"
 							>
-								<span>... Read more</span>
+								<span>Read more</span>
 							</button>
 						</div>
 					</article>
 				</div>
 			</section>
 
-			<!-- Section B: All updates of solara launcher (Horizontal boxed row + All version history -> last 30 only) -->
+			<!-- Section B: Release notes (Horizontal boxed row + All version history -> last 30 only) -->
 			<section class="flex flex-col gap-4">
 				<div class="flex items-center justify-between gap-4">
-					<h2 class="text-xl md:text-2xl font-extrabold text-contrast tracking-tight m-0">
-						All updates of solara launcher
-					</h2>
+					<h2 class="text-xl font-extrabold text-contrast tracking-tight m-0">Release notes</h2>
 					<div class="flex items-center gap-3 shrink-0">
 						<div class="hidden sm:flex items-center gap-1">
 							<button
@@ -1081,9 +1034,7 @@ function formatDate(iso?: string | null) {
 				</div>
 
 				<!-- Framed Horizontal Row matching sketch -->
-				<div
-					class="rounded-2xl border border-solid border-surface-5 bg-surface-2/60 p-4 shadow-sm"
-				>
+				<div class="rounded-2xl border border-solid border-surface-5 bg-surface-2/60 p-4 shadow-sm">
 					<div
 						ref="updatesStripRef"
 						class="solara-updates-strip flex gap-3.5 overflow-x-auto pb-1 snap-x snap-mandatory"
@@ -1129,7 +1080,7 @@ function formatDate(iso?: string | null) {
 									class="font-bold text-brand group-hover:underline bg-transparent border-0 p-0 cursor-pointer"
 									@click.stop="openUpdateDetail(release)"
 								>
-									... Read more
+									Read more
 								</button>
 							</div>
 						</article>
@@ -1143,7 +1094,11 @@ function formatDate(iso?: string | null) {
 		     ============================================================ -->
 
 		<!-- News Detail Modal -->
-		<NewModal ref="newsDetailModal" :header="activeNewsItem?.title || 'Solara News'" max-width="640px">
+		<NewModal
+			ref="newsDetailModal"
+			:header="activeNewsItem?.title || 'Solara News'"
+			max-width="640px"
+		>
 			<div v-if="activeNewsItem" class="flex flex-col gap-4 w-full max-w-[36rem]">
 				<div class="flex items-center gap-2 text-xs text-secondary">
 					<span class="px-2 py-0.5 rounded bg-brand/15 text-brand font-bold">
@@ -1157,8 +1112,13 @@ function formatDate(iso?: string | null) {
 				<div
 					class="rounded-xl border border-solid border-surface-5 bg-surface-3 p-4 max-h-[50vh] overflow-y-auto"
 				>
-					<ul v-if="activeNewsItem.bullets.length > 0" class="m-0 pl-5 space-y-2 text-sm text-primary">
-						<li v-for="(bullet, idx) in activeNewsItem.bullets" :key="idx">{{ bullet }}</li>
+					<ul
+						v-if="activeNewsItem.bullets.length > 0"
+						class="m-0 pl-5 space-y-2 text-sm text-primary"
+					>
+						<li v-for="(bullet, idx) in activeNewsItem.bullets" :key="idx">
+							{{ bullet }}
+						</li>
 					</ul>
 					<p v-else class="m-0 text-sm text-primary whitespace-pre-wrap leading-relaxed">
 						{{ activeNewsItem.notes }}
@@ -1201,7 +1161,9 @@ function formatDate(iso?: string | null) {
 								</span>
 								<span class="text-sm font-bold text-contrast truncate">{{ item.title }}</span>
 							</div>
-							<p class="text-xs text-secondary m-0 line-clamp-2">{{ item.summary }}</p>
+							<p class="text-xs text-secondary m-0 line-clamp-2">
+								{{ item.summary }}
+							</p>
 						</div>
 						<div class="flex flex-col items-end gap-1 shrink-0">
 							<span class="text-[11px] text-secondary">{{ formatDate(item.date) }}</span>
@@ -1218,12 +1180,16 @@ function formatDate(iso?: string | null) {
 		<!-- Single Update Changelog Detail Modal -->
 		<NewModal
 			ref="updateDetailModal"
-			:header="activeVersionEntry ? `Solara Launcher ${activeVersionEntry.version}` : 'Update Changelog'"
+			:header="
+				activeVersionEntry ? `Solara Launcher ${activeVersionEntry.version}` : 'Update Changelog'
+			"
 			max-width="680px"
 		>
 			<div v-if="activeVersionEntry" class="flex flex-col gap-4 w-full max-w-[40rem]">
 				<div class="flex flex-wrap items-center gap-2">
-					<span class="px-2.5 py-0.5 rounded-md text-xs font-black bg-brand text-[var(--color-accent-contrast)]">
+					<span
+						class="px-2.5 py-0.5 rounded-md text-xs font-black bg-brand text-[var(--color-accent-contrast)]"
+					>
 						{{ activeVersionEntry.version }}
 					</span>
 					<span class="text-base font-bold text-contrast">{{ activeVersionEntry.title }}</span>
@@ -1238,7 +1204,9 @@ function formatDate(iso?: string | null) {
 							Features Added
 						</h4>
 						<ul class="m-0 pl-4 space-y-1.5 text-xs text-primary list-disc">
-							<li v-for="(feat, i) in activeVersionEntry.featuresAdded" :key="i">{{ feat }}</li>
+							<li v-for="(feat, i) in activeVersionEntry.featuresAdded" :key="i">
+								{{ feat }}
+							</li>
 						</ul>
 					</div>
 
@@ -1247,7 +1215,9 @@ function formatDate(iso?: string | null) {
 							Issues Fixed
 						</h4>
 						<ul class="m-0 pl-4 space-y-1.5 text-xs text-primary list-disc">
-							<li v-for="(fix, i) in activeVersionEntry.issuesFixed" :key="i">{{ fix }}</li>
+							<li v-for="(fix, i) in activeVersionEntry.issuesFixed" :key="i">
+								{{ fix }}
+							</li>
 						</ul>
 					</div>
 
@@ -1256,7 +1226,9 @@ function formatDate(iso?: string | null) {
 							Future Updates Implementation
 						</h4>
 						<ul class="m-0 pl-4 space-y-1.5 text-xs text-primary list-disc">
-							<li v-for="(fut, i) in activeVersionEntry.futureUpdates" :key="i">{{ fut }}</li>
+							<li v-for="(fut, i) in activeVersionEntry.futureUpdates" :key="i">
+								{{ fut }}
+							</li>
 						</ul>
 					</div>
 				</div>
@@ -1313,164 +1285,229 @@ function formatDate(iso?: string | null) {
 </template>
 
 <style scoped lang="scss">
-.solara-hero-ambient {
-	background:
-		radial-gradient(
-			46% 48% at 50% 38%,
-			color-mix(in srgb, var(--color-brand) 12%, transparent) 0%,
-			rgba(255, 181, 90, 0.04) 44%,
-			transparent 74%
-		),
-		radial-gradient(
-			28% 48% at 90% 50%,
-			color-mix(in srgb, var(--color-brand) 12%, transparent) 0%,
-			transparent 70%
-		);
+.solara-home-root {
+	grid-template-columns: minmax(0, 1fr);
+	display: grid;
+	align-content: start;
+	gap: 1.6rem;
+	width: min(100%, 86rem);
+	margin: auto;
+	padding: clamp(1rem, 2vw, 2rem) clamp(1rem, 2.4vw, 2.5rem) 3rem;
 }
-
-.solara-eyebrow {
-	border: 1px solid color-mix(in srgb, var(--color-brand) 32%, transparent);
-	box-shadow: 0 4px 20px -8px color-mix(in srgb, var(--color-brand) 45%, transparent);
+.solara-hero {
+	position: relative;
+	z-index: 2;
+	display: flex;
+	align-items: center;
+	isolation: isolate;
+	min-height: clamp(13.5rem, 19vw, 17rem);
+	color: #fff;
 }
-
-.solara-welcome-lead {
-	letter-spacing: -0.025em;
-}
-
-.solara-welcome-divider {
-	background: linear-gradient(90deg, transparent 0%, #3dd6f5 32%, #ffb55a 68%, transparent 100%);
-	opacity: 0.9;
-}
-
-.solara-greeting-text {
-	color: color-mix(in srgb, var(--color-contrast) 72%, var(--color-secondary));
-}
-
-.solara-logo-aura {
-	background: radial-gradient(
-		circle at center,
-		rgba(61, 214, 245, 0.28) 0%,
-		rgba(255, 181, 90, 0.14) 48%,
-		transparent 74%
-	);
-	filter: blur(20px);
-	animation: solara-aura-pulse 4.4s ease-in-out infinite;
-}
-
-.solara-logo-float {
-	animation: solara-logo-bob 4s ease-in-out infinite;
-	filter: drop-shadow(0 12px 26px rgba(61, 214, 245, 0.28))
-		drop-shadow(0 4px 12px rgba(255, 181, 90, 0.16));
-}
-
-@keyframes solara-logo-bob {
-	0%,
-	100% {
-		transform: translateY(0px) scale(1);
-	}
-	50% {
-		transform: translateY(-6px) scale(1.03);
+.scene {
+	position: absolute;
+	inset: 0;
+	z-index: -1;
+	overflow: hidden;
+	border-radius: 1.1rem;
+	background: #11142a;
+	&::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		background: linear-gradient(90deg, #101329 0%, #13162ced 20%, #18172eb8 36%, transparent 65%);
 	}
 }
-
-@keyframes solara-aura-pulse {
-	0%,
-	100% {
-		opacity: 0.72;
-		transform: scale(0.94);
-	}
-	50% {
-		opacity: 1;
-		transform: scale(1.08);
-	}
+.welcome {
+	padding: 1.75rem clamp(1.25rem, 3vw, 3rem);
+	width: 65%;
 }
-
-@media (prefers-reduced-motion: reduce) {
-	.solara-logo-aura,
-	.solara-logo-float {
-		animation: none;
+.edition {
+	display: flex;
+	align-items: center;
+	gap: 0.6rem;
+	font-size: 0.7rem;
+	letter-spacing: 0.17em;
+	font-weight: 800;
+	text-transform: uppercase;
+	color: #ffcc91;
+	span {
+		color: #f58870;
 	}
 }
-
-.solara-username-text {
-	color: var(--color-brand);
-	background: linear-gradient(
-		120deg,
-		#7be8ff 0%,
-		#3dd6f5 42%,
-		#67e8f9 68%,
-		#ffb55a 100%
-	);
-	-webkit-background-clip: text;
-	background-clip: text;
-	-webkit-text-fill-color: transparent;
-	filter: drop-shadow(0 6px 24px rgba(61, 214, 245, 0.22));
+h1 {
+	font-size: clamp(1.8rem, 3.1vw, 3rem);
+	font-weight: 800;
+	letter-spacing: -0.045em;
+	line-height: 1.1;
+	margin: 0.65rem 0 1.35rem;
+	color: white;
+	overflow-wrap: anywhere;
 }
-
-:global(.light-mode) .solara-username-text {
-	background: linear-gradient(
-		120deg,
-		#0e7490 0%,
-		#0891b2 44%,
-		#0284c7 72%,
-		#d97706 100%
-	);
-	-webkit-background-clip: text;
-	background-clip: text;
-	-webkit-text-fill-color: transparent;
-	filter: drop-shadow(0 4px 14px rgba(14, 116, 144, 0.16));
+.account-actions {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 0.75rem;
 }
-
-.solara-skin-glow {
-	background: radial-gradient(
-		circle at center,
-		color-mix(in srgb, var(--color-brand) 22%, transparent) 0%,
-		transparent 68%
-	);
-	filter: blur(26px);
-}
-
 .solara-signin-pill,
-.solara-account-pill {
-	border: 2px solid color-mix(in srgb, var(--color-brand) 65%, transparent);
-	box-shadow: 0 8px 28px -12px color-mix(in srgb, var(--color-brand) 42%, transparent);
-	transition:
-		border-color 0.2s ease,
-		background-color 0.2s ease,
-		box-shadow 0.2s ease,
-		transform 0.15s ease;
+.solara-account-pill,
+.preview-control {
+	height: 2.6rem;
+	padding: 0 1rem;
+	border: 0;
+	border-radius: 0.7rem;
+	font-weight: 750;
+	font-size: 0.875rem;
+	background: #fff;
+	color: #101329;
+	cursor: pointer;
+	&:hover {
+		background: #ffdcad;
+	}
 }
-
-.solara-signin-pill:hover,
-.solara-account-pill:hover {
-	border-color: var(--color-brand);
-	transform: translateY(-1px);
-	box-shadow: 0 12px 32px -10px color-mix(in srgb, var(--color-brand) 58%, transparent);
+.preview-control {
+	background: #15182dbd;
+	border: 1px solid #ffffff47;
+	color: #fff;
+	display: inline-flex;
+	align-items: center;
+	gap: 0.5rem;
+	&:hover,
+	&[aria-pressed='true'] {
+		background: #363750;
+	}
 }
-
+.preview-player {
+	position: absolute;
+	right: 10%;
+	height: 100%;
+	width: 25%;
+	background: radial-gradient(ellipse closest-side, #101329a6, transparent);
+}
+.news-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+	gap: 0.85rem;
+}
+.play-grid,
+.shortcut-bar {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: 0.85rem;
+}
+.shortcut-bar.compact {
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.shortcut-bar {
+	padding: 0.45rem 0;
+	border-block: solid 1px var(--surface-5);
+	gap: 0.25rem;
+}
+.solara-launchpad-tile {
+	background: transparent;
+	border: none;
+	padding: 0.8rem;
+	gap: 0.75rem;
+	border-radius: 0.8rem;
+	&:hover {
+		background: var(--surface-3);
+	}
+}
 .solara-quickplay-card,
-.solara-launchpad-tile,
 .solara-news-card {
+	min-width: 0;
 	transition:
-		transform 0.18s ease,
-		border-color 0.18s ease,
-		background-color 0.18s ease,
-		box-shadow 0.18s ease;
+		translate 180ms ease-out,
+		border-color 150ms,
+		background-color 150ms;
 }
-
-.solara-quickplay-card:hover,
-.solara-launchpad-tile:hover,
-.solara-news-card:hover {
-	transform: translateY(-2px);
-	box-shadow: 0 12px 26px -14px color-mix(in srgb, var(--color-brand) 38%, transparent);
+.solara-quickplay-card:not(:first-child) button.bg-brand {
+	background: color-mix(in srgb, var(--color-brand) 12%, transparent);
+	color: var(--color-brand);
+	&:hover {
+		background: color-mix(in srgb, var(--color-brand) 20%, transparent);
+	}
 }
-
-.solara-empty-launchpad {
-	background: linear-gradient(
-		135deg,
-		color-mix(in srgb, var(--color-brand) 7%, var(--surface-2)) 0%,
-		var(--surface-2) 60%
-	);
+@media (prefers-reduced-motion: no-preference) {
+	.edition,
+	h1,
+	.account-actions,
+	.solara-quickplay-card,
+	.solara-launchpad-tile {
+		animation: reveal 330ms cubic-bezier(0.18, 0.8, 0.23, 1) backwards;
+	}
+	h1 {
+		animation-delay: 45ms;
+	}
+	.account-actions {
+		animation-delay: 85ms;
+	}
+	.solara-quickplay-card {
+		animation-delay: calc(90ms + var(--order) * 42ms);
+	}
+	.solara-launchpad-tile {
+		animation-delay: calc(170ms + var(--order) * 38ms);
+	}
+	.solara-quickplay-card:hover,
+	.solara-news-card:hover {
+		translate: 0 -3px;
+	}
+	.play-action {
+		position: relative;
+		overflow: hidden;
+		&::after {
+			content: '';
+			position: absolute;
+			inset: 0;
+			background: linear-gradient(115deg, transparent 30%, #ffffff38, transparent 70%);
+			transform: translateX(-100%);
+		}
+		&:is(:hover, :focus-visible):enabled::after { animation: sweep 520ms ease-out; }
+	}
+	@keyframes sweep { to { transform: translateX(100%); } }
+	.solara-launchpad-tile:hover .solara-launchpad-icon {
+		animation: nod 400ms ease;
+	}
+	@keyframes reveal {
+		from {
+			opacity: 0;
+			translate: 0 10px;
+		}
+	}
+	@keyframes nod {
+		38% {
+			rotate: -12deg;
+		}
+		70% {
+			rotate: 7deg;
+		}
+	}
+}
+@media (max-width: 1080px) {
+	.play-grid,
+	.shortcut-bar {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+	.welcome {
+		width: 72%;
+	}
+}
+@media (max-width: 750px) {
+	.scene::after {
+		background: #101329a8;
+	}
+	.welcome {
+		width: 100%;
+	}
+	.preview-player {
+		right: 0;
+	}
+}
+@media (max-width: 580px) {
+	.play-grid,
+	.shortcut-bar {
+		grid-template-columns: minmax(0, 1fr);
+	}
 }
 
 .solara-pad-cyan {

@@ -23,7 +23,6 @@ export type SolaraNewsItem = NewsArticle & {
 }
 
 export const newsKeys = {
-	articles: ['news', 'articles'] as const,
 	bootstrap: ['news', 'bootstrap-releases'] as const,
 }
 
@@ -133,34 +132,23 @@ export function bootstrapReleasesQueryOptions() {
 	})
 }
 
-export function newsArticlesQueryOptions() {
-	return queryOptions({
-		queryKey: newsKeys.articles,
-		queryFn: async ({ signal }): Promise<SolaraNewsItem[]> => {
-			const releases = await fetchBootstrapReleases(signal)
-			return releases.slice(0, 30).map((release) => {
-				const { headline, summary, bullets } = extractHeadlineAndSummary(release)
-				return {
-					id: release.publicVersion,
-					publicVersion: release.publicVersion,
-					channel: release.channel === 'stable' ? 'Stable' : 'Testing Preview',
-					path: `${product.source}/releases/tag/${release.publicVersion}`,
-					thumbnail: releaseThumbnail,
-					title:
-						headline !== `${product.name} ${release.publicVersion}`
-							? headline
-							: `${product.name} ${release.publicVersion}`,
-					summary,
-					date: release.publishedAt || release.verifiedAt,
-					notes: (release.notes ?? '').trim() || summary,
-					bullets,
-				}
-			})
-		},
-		staleTime: 5 * 60 * 1000,
-		retry: false,
-		refetchOnMount: false,
-		refetchOnWindowFocus: false,
-		refetchOnReconnect: false,
+export function releasesToNews(releases: ReleaseNews[]): SolaraNewsItem[] {
+	return releases.slice(0, 30).map((release) => {
+		const { headline, summary, bullets } = extractHeadlineAndSummary(release)
+		return {
+			id: release.publicVersion,
+			publicVersion: release.publicVersion,
+			channel: release.channel === 'stable' ? 'Stable' : 'Testing Preview',
+			path: `${product.source}/releases/tag/${release.publicVersion}`,
+			thumbnail: releaseThumbnail,
+			title:
+				headline !== `${product.name} ${release.publicVersion}`
+					? headline
+					: `${product.name} ${release.publicVersion}`,
+			summary,
+			date: release.publishedAt || release.verifiedAt,
+			notes: (release.notes ?? '').trim() || summary,
+			bullets,
+		}
 	})
 }

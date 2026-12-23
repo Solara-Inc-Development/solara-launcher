@@ -16,15 +16,14 @@ import {
 	useVIntl,
 } from '@modrinth/ui'
 import dayjs from 'dayjs'
-import { computed, onMounted, ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 
-import { useAppEvent } from '@/composables/use-app-event'
+import { useRunningGames } from '@/app/runtime/running-games'
 import { handleSevereError } from '@/composables/use-error.js'
 import { trackEvent } from '@/helpers/analytics'
 import { install_existing_instance, install_pack_to_existing_instance } from '@/helpers/install'
 import { getInstanceIconUrl, kill, run } from '@/helpers/instance'
-import { get_by_instance_id } from '@/helpers/process'
 import { showInstanceInFolder } from '@/helpers/utils.js'
 
 const { handleError } = injectNotificationManager()
@@ -58,14 +57,10 @@ const props = defineProps({
 	},
 })
 
-const playing = ref(false)
+const { ids } = useRunningGames()
+const playing = computed(() => ids.value.has(props.instance.id))
 const loading = ref(false)
-const modLoading = computed(
-	() =>
-		loading.value ||
-		currentEvent.value === 'installing' ||
-		(currentEvent.value === 'launched' && !playing.value),
-)
+const modLoading = computed(() => loading.value || installing.value)
 const installing = computed(() => props.instance.install_stage.includes('installing'))
 const installed = computed(() => props.instance.install_stage === 'installed')
 
@@ -73,12 +68,6 @@ const router = useRouter()
 
 const seeInstance = async () => {
 	await router.push(`/instance/${encodeURIComponent(props.instance.id)}`)
-}
-
-const checkProcess = async () => {
-	const runningProcesses = await get_by_instance_id(props.instance.id).catch(handleError)
-
-	playing.value = runningProcesses.length > 0
 }
 
 const play = async (e, context) => {
@@ -99,7 +88,6 @@ const play = async (e, context) => {
 
 const stop = async (e, context) => {
 	e?.stopPropagation()
-	playing.value = false
 
 	await kill(props.instance.id).catch(handleError)
 
@@ -151,20 +139,6 @@ defineExpose({
 	instance: props.instance,
 })
 
-const currentEvent = ref(null)
-
-useAppEvent('process', (e) => {
-	if (e.instance_id === props.instance.id) {
-		currentEvent.value = e.event
-		if (e.event === 'finished') {
-			playing.value = false
-		}
-	}
-})
-
-onMounted(() => {
-	checkProcess()
-})
 </script>
 
 <template>
@@ -172,7 +146,6 @@ onMounted(() => {
 		<div
 			class="card-shadow grid grid-cols-[auto_1fr_auto] bg-bg-raised rounded-xl p-3 pl-4 gap-2 cursor-pointer hover:brightness-90 transition-all"
 			@click="seeInstance"
-			@mouseenter="checkProcess"
 		>
 			<Avatar
 				size="48px"
@@ -191,7 +164,6 @@ onMounted(() => {
 					type="colored"
 					color="red"
 					:label="formatMessage(messages.stop)"
-					@mouseenter="checkProcess"
 					@click="(e) => stop(e, 'InstanceCard')"
 				>
 					<StopCircleIcon />
@@ -211,7 +183,6 @@ onMounted(() => {
 					:color="first ? 'brand' : undefined"
 					:label="formatMessage(messages.play)"
 					@click="(e) => play(e, 'InstanceCard')"
-					@mouseenter="checkProcess"
 				>
 					<!-- Translate for optical centering -->
 					<PlayIcon class="translate-x-[1px]" />
@@ -236,7 +207,6 @@ onMounted(() => {
 		<div
 			class="solara-instance-card button-base bg-bg-raised p-4 rounded-2xl flex items-center gap-3.5 group"
 			@click="seeInstance"
-			@mouseenter="checkProcess"
 		>
 			<div class="relative flex items-center justify-center shrink-0">
 				<Avatar
@@ -258,7 +228,6 @@ onMounted(() => {
 						:class="{ 'scale-100 opacity-100': playing }"
 						class="transition-all scale-75 origin-bottom opacity-0 card-shadow"
 						@click="(e) => stop(e, 'InstanceCard')"
-						@mouseenter="checkProcess"
 					>
 						<StopCircleIcon />
 					</IconButton>
@@ -289,7 +258,6 @@ onMounted(() => {
 						:label="formatMessage(messages.play)"
 						class="transition-all duration-200 scale-75 group-hover:scale-100 group-focus-within:scale-100 origin-bottom opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 card-shadow"
 						@click="(e) => play(e, 'InstanceCard')"
-						@mouseenter="checkProcess"
 					>
 						<PlayIcon class="translate-x-[2px]" />
 					</IconButton>

@@ -553,8 +553,9 @@ onBeforeUnmount(() => {
 		<!-- Top Header & Source Switcher -->
 		<header class="flex flex-wrap items-center justify-between gap-4">
 			<div class="flex flex-col gap-1">
+				<div class="section-label">Discover / {{ source === 'modrinth' ? 'Modrinth' : 'CurseForge' }}</div>
 				<div class="flex items-center gap-2.5">
-					<h1 class="m-0 text-2xl font-bold tracking-tight text-contrast">
+					<h1 class="view-title">
 						Modpacks
 					</h1>
 					<span
@@ -564,13 +565,7 @@ onBeforeUnmount(() => {
 						{{ totalResults.toLocaleString() }}
 					</span>
 				</div>
-				<p class="m-0 text-sm text-secondary">
-					{{
-						source === 'modrinth'
-							? 'Install curated Minecraft modpacks directly from Modrinth.'
-							: 'Install popular Minecraft modpacks directly from CurseForge.'
-					}}
-				</p>
+
 			</div>
 
 			<div class="flex flex-wrap items-center gap-2.5">
@@ -816,7 +811,7 @@ onBeforeUnmount(() => {
 			v-else-if="loading"
 			:class="
 				viewMode === 'grid'
-					? 'grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3'
+					? 'pack-grid'
 					: 'flex flex-col gap-3'
 			"
 			aria-busy="true"
@@ -848,7 +843,7 @@ onBeforeUnmount(() => {
 			<!-- Modrinth Grid Cards -->
 			<div
 				v-else-if="viewMode === 'grid'"
-				class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3"
+				class="pack-grid"
 			>
 				<article
 					v-for="hit in modrinthHits"
@@ -1102,7 +1097,7 @@ onBeforeUnmount(() => {
 			<!-- CurseForge Grid Cards -->
 			<div
 				v-else-if="viewMode === 'grid'"
-				class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3"
+				class="pack-grid"
 			>
 				<article
 					v-for="pack in curseforgeItems"
@@ -1357,6 +1352,18 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
+.pack-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+	gap: 1rem;
+}
+.solara-mp-card img {
+	transition: scale .32s ease-out;
+}
+@media (prefers-reduced-motion: no-preference) {
+	.solara-mp-card:hover img { scale: 1.035; }
+}
+
 .solara-source-modrinth-active {
 	background-color: color-mix(in srgb, #1bd96a 14%, var(--surface-4));
 	box-shadow: inset 0 0 0 1px color-mix(in srgb, #1bd96a 34%, transparent);
