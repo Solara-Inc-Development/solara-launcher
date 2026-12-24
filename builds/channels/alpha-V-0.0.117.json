@@ -1,0 +1,11 @@
+{
+  "tag": "alpha-V-0.0.117",
+  "commit": "ad96977619e35481d111818779ed1159a18a0571",
+  "sha256": {
+    "solaralauncher.exe": "f35d2118b3013b314f81eae6baf9665f5abf99343b52981353efb1ad8d2a06cd",
+    "source.zip": "d856cd7a7f29b24902c388348589cf508d543deb5231a25c65cd0972fb535a1b"
+  },
+  "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRM2xoRlMrM3FaaDJiSFNHS3l4VkZMQnRwQnJleGFYaGJaVDV1UWU4U2puSlhGWm5WZGNubHAvdG5sbHpVYmliRGZPT2hVQ3BzemIzbzRKL1VxOTBGeTlzWk5TV0I1c2dFPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4MDg3NTc0CWZpbGU6c29sYXJhbGF1bmNoZXIuZXhlCXZlcnNpb246MC4wLjExNy1hbHBoYQpyL0VuZGJOZlpMT0FuQnJvbW1YYzdoL1duY0NpVDZmd2N3dXRXMXhxYkNrUnFDTWw3RTYyanV5Uzd5OTRPa1Bac3VHd1N3cW1PT1o2S0NMWG1GVElDUT09Cg==",
+  "notes": "The pixel design now extends across Library, Modpacks, Skin Studio, Gallery, instance views, settings, setup and downloads. Home now has drifting clouds, ripples, stars and chimney smoke. Choose Natural, Rain, Snow or Off from the scenery menu or Settings → Theme & Presence. Motion pauses when the window loses focus. You can also reduce interface motion. Ctrl+K shows your instances first. To return to Standard, turn off Alpha releases in Developer Options.",
+  "publishedAt": "2026-12-24T04:46:15.465Z"
+}
