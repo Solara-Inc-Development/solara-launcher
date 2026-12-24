@@ -84,11 +84,6 @@ pub enum ErrorKind {
     #[error("NBT data structure error: {0}")]
     NBTReprError(#[from] quartz_nbt::NbtReprError),
 
-    #[error("serialization error (websocket): {0}")]
-    WebsocketSerializationError(
-        #[from] ariadne::networking::serialization::SerializationError,
-    ),
-
     #[error("error parsing UUID: {0}")]
     UUIDError(#[from] uuid::Error),
 

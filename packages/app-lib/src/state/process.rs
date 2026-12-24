@@ -1029,8 +1029,6 @@ impl Process {
             .clear_to_default(true, &state.pool, &state.process_manager)
             .await;
 
-        let _ = state.presence.friends_socket.update_status(None).await;
-
         #[cfg(feature = "tauri")]
         {
             let settings = crate::state::Settings::get(&state.pool).await?;

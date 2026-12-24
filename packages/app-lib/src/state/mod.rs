@@ -52,9 +52,6 @@ pub use self::cache::*;
 pub mod content_store;
 pub(crate) mod runtime_cache;
 
-mod friends;
-pub use self::friends::*;
-
 mod installs;
 pub(crate) use self::installs::Installs;
 
@@ -66,9 +63,6 @@ pub use self::presence::Presence;
 
 mod synced_options;
 pub(crate) use self::synced_options::SyncedOptions;
-
-mod tunnel;
-pub use self::tunnel::*;
 
 pub mod db;
 pub(crate) mod db_backup;
