@@ -1,5 +1,5 @@
 name: Build Windows testing candidate
-# Opt-in Alpha update for illustrated covers, animated navigation and desktop scenery.
+# Opt-in Alpha testing candidate: 12 distinct covers, expanded Home, Rust I/O upgrades, and Phase 1-3A Modrinth pruning.
 on:
   workflow_dispatch:
   push:
