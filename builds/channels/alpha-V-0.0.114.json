@@ -1,0 +1,11 @@
+{
+  "tag": "alpha-V-0.0.114",
+  "commit": "3677f2406d74a07b07763878d7ce3bc73f448896",
+  "sha256": {
+    "solaralauncher.exe": "53d146c0714a8a191c6eb54aceb705bfa5abd0ec97b81c740e5f8eed6e5600e9",
+    "source.zip": "0f809a886dea51b841abcf2e875d342d39a8f149349f6f8ed6978934c2390dd5"
+  },
+  "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRM2xoRlMrM3FaaHpKcnlIVW5vTmlZaXJtUElvQ0tvcjhlY0ZmQ1ROMkhQWW5DbW5PR2Q2UytFUS81eEJ1aFhocytZakNWbkcxUGc5RWxHWk10WFF6MU1TanJ1T1JSS1FnPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4MDU0MDkxCWZpbGU6c29sYXJhbGF1bmNoZXIuZXhlCXZlcnNpb246MC4wLjExNC1hbHBoYQorTkVaOVZ1K2VDUU9WZVZaaVpWWnBHaFUvTEpXM25kODBmeURTbFdLQnlkZU45V0V6SmxsVzhnUDlSZk5iRW03MTY4dUNqRW5TTUZJMFVCbk1ZVjNCdz09Cg==",
+  "notes": "Try the new Home with quick Play, a sunset scene, and an optional 3D skin preview. The launcher does less work at startup and pauses rendering when the preview closes or Skin Studio loses focus. Turn off Alpha releases in Settings → Developer Options to return to Standard.",
+  "publishedAt": "2026-12-23T19:28:11.650Z"
+}

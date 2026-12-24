@@ -1,9 +1,9 @@
 name: Build Windows testing candidate
-# Solara V-0.0.110: White theme Settings/shell fix, weak-internet login/timeout hardening with instant Cancel, and Homepage Jump Back In + Quick Launchpad.
+# Standard public release promotion from solara-alpha: redesigned Home, distinct covers, News bento, paginated Updates, isolated new instances, flat Settings Save bar, and Phase 1-3A cleanup.
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, solara-alpha, solara-base]
     paths: ['.github/workflows/windows-preview.yml']
 permissions:
   contents: write
@@ -15,6 +15,8 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 60
     env:
+      SOLARA_RELEASE_CHANNEL: ${{ github.ref_name == 'solara-alpha' && 'alpha' || 'standard' }}
+      VITE_SOLARA_RELEASE_CHANNEL: ${{ github.ref_name == 'solara-alpha' && 'alpha' || 'standard' }}
       CARGO_INCREMENTAL: '0'
       CARGO_BUILD_JOBS: '4'
       CARGO_PROFILE_TEST_DEBUG: '0'

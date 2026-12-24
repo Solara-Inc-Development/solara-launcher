@@ -1,5 +1,5 @@
 <template>
-	<div class="flex flex-col">
+	<div class="project-reading flex flex-col">
 		<BackToParentLink :to="buildProjectHref(`/project/${route.params.id}/versions`)">
 			{{ formatMessage(messages.allVersions) }}
 		</BackToParentLink>

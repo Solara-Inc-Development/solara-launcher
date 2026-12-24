@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DeskArt from '@/components/ui/DeskArt.vue'
 import {
 	CodeIcon,
 	CoffeeIcon,
@@ -27,19 +28,20 @@ import { computed, defineAsyncComponent, ref } from 'vue'
 
 import { useAppSettings } from '@/composables/use-app-settings.ts'
 import { useTheme } from '@/composables/use-theme.ts'
-import AppearanceSettings from '@/features/settings/display/appearance-settings.vue'
-import FeatureFlagSettings from '@/features/settings/display/feature-flag-settings.vue'
-import JavaAndMemorySettings from '@/features/settings/instance-defaults/java-and-memory-settings/index.vue'
-import LaunchHooksSettings from '@/features/settings/instance-defaults/launch-hooks-settings.vue'
-import WindowSettings from '@/features/settings/instance-defaults/window-settings.vue'
 import type { InstanceDefaultsTab } from '@/features/settings/settings-actions'
-import ResourceManagementSettings from '@/features/settings/system/resource-management-settings/index.vue'
-import TroubleshootingSettings from '@/features/settings/system/troubleshooting-settings.vue'
 import { appSettingsKeys, appSettingsQueryOptions, set } from '@/helpers/settings.ts'
 import { injectAppUpdateDownloadProgress } from '@/providers/download-progress.ts'
 import { useUnsavedChangesHost } from '@/shared/unsaved-changes/use-unsaved-changes-host'
 
 import { provideAppSettingsModal } from './context'
+
+const AppearanceSettings = defineAsyncComponent(() => import('@/features/settings/display/appearance-settings.vue'))
+const FeatureFlagSettings = defineAsyncComponent(() => import('@/features/settings/display/feature-flag-settings.vue'))
+const JavaAndMemorySettings = defineAsyncComponent(() => import('@/features/settings/instance-defaults/java-and-memory-settings/index.vue'))
+const LaunchHooksSettings = defineAsyncComponent(() => import('@/features/settings/instance-defaults/launch-hooks-settings.vue'))
+const WindowSettings = defineAsyncComponent(() => import('@/features/settings/instance-defaults/window-settings.vue'))
+const ResourceManagementSettings = defineAsyncComponent(() => import('@/features/settings/system/resource-management-settings/index.vue'))
+const TroubleshootingSettings = defineAsyncComponent(() => import('@/features/settings/system/troubleshooting-settings.vue'))
 
 const DeveloperOptions = defineAsyncComponent(() => import('@/features/settings/system/developer-options.vue'))
 const switchingChannel = ref(false)
@@ -156,7 +158,7 @@ const tabs = [
 			id: 'app.settings.tabs.developer-options',
 			defaultMessage: 'Developer Options',
 		}),
-		subtitle: 'Choose a release channel and check your installed build.',
+		subtitle: 'Choose Standard or Alpha releases and check for updates.',
 		category: tabCategories.system,
 		icon: CodeIcon,
 		content: DeveloperOptions,
@@ -167,10 +169,13 @@ const availableTabs = computed(() =>
 	tabs.filter((tab) => !tab.developerOnly || appSettings.devMode),
 )
 
+const filterTabs = ref('')
 const groupedTabs = computed(() => {
 	const groups: Array<{ category: string; items: Array<{ tab: (typeof tabs)[number]; index: number }> }> = []
 	availableTabs.value.forEach((tab, index) => {
 		const category = formatMessage(tab.category)
+		const needle = filterTabs.value.trim().toLowerCase()
+		if (needle && ![category, formatMessage(tab.name), tab.subtitle, tab.id === 'theme' ? 'scenery motion background wallpaper weather rain snow' : ''].join(' ').toLowerCase().includes(needle)) return
 		let group = groups.find((g) => g.category === category)
 		if (!group) {
 			group = { category, items: [] }
@@ -213,7 +218,9 @@ function close(): boolean {
 }
 
 function handleBeforeHide(): boolean {
-	return !switchingChannel.value && canLeaveCurrentTab()
+	if (switchingChannel.value || !canLeaveCurrentTab()) return false
+	filterTabs.value = ''
+	return true
 }
 
 provideAppSettingsModal({
@@ -326,17 +333,16 @@ const messages = defineMessages({
 		ref="modal"
 		hide-header
 		no-padding
-		max-width="58rem"
-		width="min(58rem, calc(100vw - 3rem))"
+		max-width="63rem"
+		width="min(63rem, calc(100vw - 3rem))"
 		:on-hide="handleBeforeHide"
 	>
 		<div class="solara-app-settings-shell">
-			<div class="solara-settings-accent-bar" aria-hidden="true" />
 
 			<div class="solara-app-settings-body">
 				<!-- Left Solara Navigation Sidebar -->
 				<aside class="solara-app-settings-sidebar">
-					<div class="solara-app-settings-brand-card">
+					<div class="solara-app-settings-brand-card preference-badge">
 						<div class="solara-brand-emblem">
 							<SolaraIcon class="size-6 text-brand" />
 						</div>
@@ -350,7 +356,10 @@ const messages = defineMessages({
 						</div>
 					</div>
 
+					<input v-model="filterTabs" class="filter-tabs" type="search" placeholder="Find settings" aria-label="Find settings"
+						@keydown.enter.prevent="groupedTabs[0]?.items.length && setTab(groupedTabs[0].items[0].index)" />
 					<nav class="solara-app-settings-nav" aria-label="Solara Settings">
+						<p v-if="!groupedTabs.length" class="text-secondary text-sm px-2">No matching settings</p>
 						<div v-for="group in groupedTabs" :key="group.category" class="flex flex-col gap-1">
 							<span class="px-2.5 pt-2 pb-1 text-[10px] font-bold uppercase tracking-[0.12em] text-secondary/75">
 								{{ group.category }}
@@ -360,6 +369,7 @@ const messages = defineMessages({
 								:key="tab.id"
 								type="button"
 								class="solara-app-settings-tab"
+								:aria-current="selectedTab === index ? 'page' : undefined"
 								:class="{ 'is-active': selectedTab === index }"
 								@click="setTab(index)"
 							>
@@ -405,7 +415,7 @@ const messages = defineMessages({
 
 				<!-- Right Pure-OLED Stage -->
 				<section class="solara-app-settings-stage">
-					<header class="solara-app-settings-header">
+					<header v-landscape-motion class="solara-app-settings-header preferences-title" :data-tab="activeTab.id">
 						<div class="min-w-0">
 							<h2 class="m-0 text-lg font-extrabold text-contrast tracking-tight flex items-center gap-2">
 								<component :is="activeTab.icon" class="size-5 text-brand shrink-0" />
@@ -415,6 +425,7 @@ const messages = defineMessages({
 								{{ activeTab.subtitle }}
 							</p>
 						</div>
+						<DeskArt :key="activeTab.id" :kind="activeTab.id === 'resources' ? 'parcel' : activeTab.id === 'theme' ? 'studio' : 'bench'" />
 						<button
 							type="button"
 							class="solara-close-btn"
@@ -468,23 +479,28 @@ const messages = defineMessages({
 		0 0 0 1px color-mix(in srgb, var(--surface-5) 65%, transparent);
 }
 
-:global(.light-mode) .solara-app-settings-shell {
+.light-mode .solara-app-settings-shell {
 	box-shadow:
 		0 24px 64px rgba(15, 23, 42, 0.18),
 		0 0 0 1px var(--surface-5);
 }
 
-.solara-settings-accent-bar {
-	height: 2px;
-	width: 100%;
-	flex-shrink: 0;
-	background: linear-gradient(90deg, var(--color-brand) 0%, #6ce4ff 52%, #f4c15d 100%);
-	opacity: 0.9;
+@media (prefers-reduced-motion: no-preference) {
+	.solara-tab-indicator { animation: mark-tab 240ms ease-out; }
+	.solara-app-settings-content > :first-child { animation: show-tab 180ms ease-out; }
+	@keyframes mark-tab { from { transform: scaleY(.1); } }
+	@keyframes show-tab { from { opacity: 0; translate: 6px 0; } }
 }
 
+.filter-tabs {
+	width: 100%; font: inherit; font-size: .82rem; margin-bottom: .7rem;
+	background: var(--color-bg); color: var(--color-contrast);
+	padding: .55rem .7rem; border: 1px solid var(--surface-5); border-radius: .6rem;
+}
+.filter-tabs:focus-visible { outline: 2px solid var(--color-brand); }
 .solara-app-settings-body {
 	display: grid;
-	grid-template-columns: 244px minmax(0, 1fr);
+	grid-template-columns: 15rem minmax(0, 1fr);
 	flex: 1;
 	min-height: 0;
 }
@@ -503,9 +519,7 @@ const messages = defineMessages({
 	align-items: center;
 	gap: 0.7rem;
 	padding: 0.65rem 0.75rem;
-	border-radius: 14px;
-	background: color-mix(in srgb, var(--color-brand) 9%, var(--surface-3));
-	border: 1px solid color-mix(in srgb, var(--color-brand) 22%, transparent);
+	border-bottom: 1px solid var(--surface-5);
 	margin-bottom: 0.85rem;
 }
 
@@ -624,10 +638,74 @@ const messages = defineMessages({
 }
 
 .solara-unsaved-dock {
-	padding: 0.75rem 1.25rem 1rem;
-	border-top: 1px solid color-mix(in srgb, var(--surface-5) 55%, transparent);
-	background: color-mix(in srgb, var(--surface-2) 96%, var(--color-bg));
+	padding: 0.78rem 1.5rem;
+	border-top: 1px solid color-mix(in srgb, var(--color-brand) 28%, var(--surface-5));
+	background: color-mix(in srgb, var(--surface-2) 94%, var(--color-bg));
 	flex-shrink: 0;
+	animation: solara-dock-in 160ms ease-out;
+
+	:deep(.floating-action-bar--inline) {
+		filter: none;
+	}
+
+	:deep([role='toolbar']) {
+		background: transparent;
+		border: 0;
+		border-radius: 0;
+		box-shadow: none;
+		padding: 0;
+		gap: 0.75rem;
+		min-height: 2.35rem;
+	}
+
+	:deep([role='toolbar'] > p) {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.55rem;
+		font-size: 0.85rem;
+		font-weight: 650;
+		color: var(--color-contrast);
+	}
+
+	:deep([role='toolbar'] > p::before) {
+		content: '';
+		width: 0.45rem;
+		height: 0.45rem;
+		border-radius: 999px;
+		background: var(--color-brand);
+		flex-shrink: 0;
+	}
+
+	:deep([role='toolbar'] > div) {
+		gap: 0.6rem;
+		align-items: center;
+	}
+
+	:deep(.floating-action-bar-enter-from),
+	:deep(.floating-action-bar-leave-to) {
+		transform: translateY(6px);
+		opacity: 0;
+	}
+
+	:deep(.floating-action-bar-enter-active),
+	:deep(.floating-action-bar-leave-active) {
+		transition:
+			transform 160ms ease-out,
+			opacity 160ms ease-out;
+	}
+}
+
+@keyframes solara-dock-in {
+	from {
+		opacity: 0;
+		transform: translateY(6px);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.solara-unsaved-dock {
+		animation: none;
+	}
 }
 
 @media (max-width: 720px) {

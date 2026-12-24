@@ -1,7 +1,7 @@
 <template>
 	<NewModal ref="modal" :header="formatMessage(messages.header)" max-width="544px" no-padding>
-		<div class="grid grid-cols-[1fr_auto] gap-2.5 h-[154px] px-7 pt-4 pb-1 pr-9">
-			<div class="flex flex-col gap-2.5 items-start justify-center h-min mt-5">
+		<div class="login-welcome grid grid-cols-[1fr_auto] items-center gap-4 px-6 py-6">
+			<div class="flex flex-col gap-2.5 items-start justify-center h-min">
 				<div class="font-semibold text-xl text-contrast">
 					{{ formatMessage(messages.descriptionHeader) }}
 				</div>
@@ -9,14 +9,7 @@
 					{{ formatMessage(messages.description) }}
 				</div>
 			</div>
-			<div class="relative h-full w-[96px] overflow-hidden mx-3">
-				<div class="absolute top-0 left-0 z-0 w-full flex grow-0 flex-col items-end p-0">
-					<img :src="steveImage" alt="" class="self-stretch" />
-				</div>
-				<div
-					class="absolute left-0 bottom-0 z-10 order-1 h-6 w-[120px] shrink-0 grow-0 bg-[linear-gradient(180deg,rgba(39,41,46,0)_0%,#27292E_80%,#27292E_100%)]"
-				></div>
-			</div>
+			<img src="../../../features/home/blossom.png" class="rounded-xl w-32 h-24 object-cover" alt="" />
 		</div>
 
 		<div class="flex flex-col gap-6 px-6 pb-6">
@@ -61,7 +54,7 @@ import { MessagesSquareIcon, SpinnerIcon } from '@modrinth/assets'
 import { Button, ButtonLink, defineMessages, NewModal, useVIntl } from '@modrinth/ui'
 import { ref } from 'vue'
 
-import steveImage from '@/assets/steve-look-up-left.webp'
+
 import { handleSevereError } from '@/composables/use-error.js'
 import { injectMinecraftAccounts } from '@/features/minecraft-accounts/context'
 import { trackEvent } from '@/helpers/analytics'

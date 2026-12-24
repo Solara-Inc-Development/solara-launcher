@@ -3,7 +3,6 @@ resolver = "2"
 members = [
   "apps/app",
   "packages/app-lib",
-  "packages/ariadne",
   "packages/async-minecraft-ping",
   "packages/minecraft-meta-manifest",
   "packages/modrinth-content-management",
@@ -22,7 +21,6 @@ repository = "https://github.com/Solara-Inc-Development/solara-launcher"
 actix-web = "4.17.0"
 aes-gcm = "0.11.1"
 anyhow = "1.0.104"
-ariadne = { path = "packages/ariadne" }
 async-compression = "0.4.32"
 async-minecraft-ping = { path = "packages/async-minecraft-ping" }
 async-recursion = "1.2.0"

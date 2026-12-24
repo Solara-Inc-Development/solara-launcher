@@ -1,4 +1,8 @@
 import 'overlayscrollbars/overlayscrollbars.css'
+import './assets/stylesheets/interaction.scss'
+import { installFeedback } from './features/motion/feedback'
+import './assets/stylesheets/landscapes.scss'
+import { landscapeMotion } from './features/home/motion'
 
 import { installTooltipDirective } from '@modrinth/ui'
 import { focusManager, VueQueryPlugin } from '@tanstack/vue-query'
@@ -15,6 +19,8 @@ import router from '@/routes'
 
 debugStartup('Frontend entry module evaluated')
 const app = createApp(App)
+app.onUnmount(installFeedback())
+app.directive('landscape-motion', landscapeMotion)
 setupErrorReporting(app, router)
 
 focusManager.setEventListener((setFocused) => {

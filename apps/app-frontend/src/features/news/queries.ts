@@ -1,8 +1,8 @@
 import type { NewsArticle } from '@modrinth/ui'
 import { queryOptions } from '@tanstack/vue-query'
 
-import { API_ORIGIN, buildNumber, isDownloadable } from '../../../../../packages/shared/domain.mjs'
 import { product } from '@/config'
+import { fetchSolaraBootstrapReleases } from '@/platform/solara-catalog'
 import releaseThumbnail from '@modrinth/assets/solara/logo.svg?url'
 
 export type ReleaseNews = {
@@ -23,7 +23,6 @@ export type SolaraNewsItem = NewsArticle & {
 }
 
 export const newsKeys = {
-	articles: ['news', 'articles'] as const,
 	bootstrap: ['news', 'bootstrap-releases'] as const,
 }
 
@@ -34,6 +33,13 @@ function cleanMarkdownLine(line: string): string {
 		.replace(/\*\*(.*?)\*\*/g, '$1')
 		.replace(/`([^`]+)`/g, '$1')
 		.trim()
+}
+
+function splitSentences(text: string): string[] {
+	return text
+		.split(/(?<=[.!?])\s+/)
+		.map((part) => cleanMarkdownLine(part))
+		.filter((part) => part.length > 0)
 }
 
 function extractHeadlineAndSummary(release: ReleaseNews): {
@@ -60,6 +66,7 @@ function extractHeadlineAndSummary(release: ReleaseNews): {
 
 	let headline = `${product.name} ${release.publicVersion}`
 	const bullets: string[] = []
+	const proseLines: string[] = []
 	for (const line of lines) {
 		if (line.startsWith('# Changelog')) continue
 		if (line.startsWith('- ') || line.startsWith('* ')) {
@@ -67,21 +74,33 @@ function extractHeadlineAndSummary(release: ReleaseNews): {
 			if (cleaned) bullets.push(cleaned)
 			continue
 		}
-		if (headline === `${product.name} ${release.publicVersion}` && !line.startsWith('## ')) {
+		if (line.startsWith('## ')) {
 			const cleaned = cleanMarkdownLine(line)
-			if (cleaned.length >= 8 && cleaned.length <= 90) {
+			if (headline === `${product.name} ${release.publicVersion}` && cleaned.length >= 6) {
 				headline = cleaned
 			}
-		} else if (headline === `${product.name} ${release.publicVersion}` && line.startsWith('## ')) {
-			const cleaned = cleanMarkdownLine(line)
-			if (cleaned.length >= 6 && cleaned.length <= 90) {
-				headline = cleaned
-			}
+			continue
 		}
+		const cleaned = cleanMarkdownLine(line)
+		if (headline === `${product.name} ${release.publicVersion}` && cleaned.length >= 8 && cleaned.length <= 90) {
+			headline = cleaned
+		} else if (cleaned.length > 0) {
+			proseLines.push(cleaned)
+		}
+	}
+
+	if (bullets.length === 0 && proseLines.length > 0) {
+		const sentences = splitSentences(proseLines.join(' '))
+		if (headline === `${product.name} ${release.publicVersion}` && sentences[0]) {
+			const first = sentences[0].replace(/[.!?]+$/, '')
+			if (first.length <= 78) headline = first
+		}
+		bullets.push(...sentences)
 	}
 
 	const summary =
 		bullets[0] ||
+		proseLines[0] ||
 		(release.channel === 'stable'
 			? 'Read the release notes.'
 			: 'Read the Windows testing preview notes.')
@@ -89,42 +108,10 @@ function extractHeadlineAndSummary(release: ReleaseNews): {
 	return { headline, summary, bullets }
 }
 
-async function fetchBootstrapReleases(signal?: AbortSignal): Promise<ReleaseNews[]> {
-	const controller = new AbortController()
-	const timeoutId = setTimeout(() => controller.abort(), 10_000)
-	const onExternalAbort = () => controller.abort()
-	if (signal) {
-		if (signal.aborted) {
-			clearTimeout(timeoutId)
-			controller.abort()
-		} else {
-			signal.addEventListener('abort', onExternalAbort, { once: true })
-		}
-	}
-
-	try {
-		const response = await fetch(`${API_ORIGIN}/v1/launcher/bootstrap`, {
-			signal: controller.signal,
-			credentials: 'omit',
-		})
-		if (!response.ok) {
-			throw new Error(`Failed to fetch Solara bootstrap feed: HTTP ${response.status}`)
-		}
-		const feed: { releases?: ReleaseNews[] } | null = await response.json()
-		return (Array.isArray(feed?.releases) ? feed.releases : [])
-			.filter(isDownloadable)
-			.sort((a, b) => buildNumber(b.publicVersion) - buildNumber(a.publicVersion))
-			.slice(0, 30)
-	} finally {
-		clearTimeout(timeoutId)
-		signal?.removeEventListener('abort', onExternalAbort)
-	}
-}
-
 export function bootstrapReleasesQueryOptions() {
 	return queryOptions({
 		queryKey: newsKeys.bootstrap,
-		queryFn: async ({ signal }): Promise<ReleaseNews[]> => fetchBootstrapReleases(signal),
+		queryFn: async ({ signal }): Promise<ReleaseNews[]> => fetchSolaraBootstrapReleases(signal),
 		staleTime: 5 * 60 * 1000,
 		retry: false,
 		refetchOnMount: false,
@@ -133,34 +120,23 @@ export function bootstrapReleasesQueryOptions() {
 	})
 }
 
-export function newsArticlesQueryOptions() {
-	return queryOptions({
-		queryKey: newsKeys.articles,
-		queryFn: async ({ signal }): Promise<SolaraNewsItem[]> => {
-			const releases = await fetchBootstrapReleases(signal)
-			return releases.slice(0, 30).map((release) => {
-				const { headline, summary, bullets } = extractHeadlineAndSummary(release)
-				return {
-					id: release.publicVersion,
-					publicVersion: release.publicVersion,
-					channel: release.channel === 'stable' ? 'Stable' : 'Testing Preview',
-					path: `${product.source}/releases/tag/${release.publicVersion}`,
-					thumbnail: releaseThumbnail,
-					title:
-						headline !== `${product.name} ${release.publicVersion}`
-							? headline
-							: `${product.name} ${release.publicVersion}`,
-					summary,
-					date: release.publishedAt || release.verifiedAt,
-					notes: (release.notes ?? '').trim() || summary,
-					bullets,
-				}
-			})
-		},
-		staleTime: 5 * 60 * 1000,
-		retry: false,
-		refetchOnMount: false,
-		refetchOnWindowFocus: false,
-		refetchOnReconnect: false,
+export function releasesToNews(releases: ReleaseNews[]): SolaraNewsItem[] {
+	return releases.slice(0, 30).map((release) => {
+		const { headline, summary, bullets } = extractHeadlineAndSummary(release)
+		return {
+			id: release.publicVersion,
+			publicVersion: release.publicVersion,
+			channel: release.channel === 'stable' ? 'Stable' : 'Testing Preview',
+			path: `${product.source}/releases/tag/${release.publicVersion}`,
+			thumbnail: releaseThumbnail,
+			title:
+				headline !== `${product.name} ${release.publicVersion}`
+					? headline
+					: `${product.name} ${release.publicVersion}`,
+			summary,
+			date: release.publishedAt || release.verifiedAt,
+			notes: (release.notes ?? '').trim() || summary,
+			bullets,
+		}
 	})
 }

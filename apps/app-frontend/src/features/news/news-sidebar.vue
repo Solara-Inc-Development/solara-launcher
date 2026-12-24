@@ -4,7 +4,7 @@ import { ButtonLink, defineMessages, NewsArticleCard, useVIntl } from '@modrinth
 import { useQuery } from '@tanstack/vue-query'
 import { watch } from 'vue'
 
-import { newsArticlesQueryOptions } from './queries'
+import { bootstrapReleasesQueryOptions, releasesToNews } from './queries'
 import { product } from '@/config'
 
 const { formatMessage } = useVIntl()
@@ -20,8 +20,8 @@ const messages = defineMessages({
 })
 
 const { data: news, error } = useQuery({
-	...newsArticlesQueryOptions(),
-	select: (articles) => articles.slice(0, 4),
+	...bootstrapReleasesQueryOptions(),
+	select: (releases) => releasesToNews(releases.slice(0, 4)),
 })
 
 watch(error, (error) => {

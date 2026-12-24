@@ -1,5 +1,5 @@
 <template>
-	<div class="flex flex-col gap-4 h-full">
+	<div class="log-desk flex flex-col gap-4 h-full">
 		<ConsolePageLayout />
 	</div>
 </template>

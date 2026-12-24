@@ -1,5 +1,5 @@
 <template>
-	<div>
+	<div class="project-versions">
 		<ProjectPageVersions
 			:loaders="loaderTags"
 			:game-versions="gameVersionTags"

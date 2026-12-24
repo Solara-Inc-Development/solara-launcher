@@ -277,9 +277,9 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-	<div class="mx-auto flex w-full max-w-[1320px] flex-col gap-5 px-6 py-6">
+	<div class="pack-detail mx-auto flex w-full max-w-[1320px] flex-col gap-5 px-6 py-6">
 		<!-- Back navigation -->
-		<div class="flex items-center justify-between gap-3">
+		<div class="desk-tools flex items-center justify-between gap-3">
 			<button
 				type="button"
 				class="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-solid border-surface-5 bg-surface-3 px-3.5 py-2 text-xs font-semibold text-secondary transition-colors hover:bg-surface-4 hover:text-contrast"
@@ -331,14 +331,15 @@ onBeforeUnmount(() => {
 				<!-- Hero Banner + Header Card -->
 				<section class="overflow-hidden rounded-2xl border border-solid border-surface-5 bg-surface-3">
 					<div
-						v-if="detail.bannerUrl || detail.screenshots[0]"
 						class="relative h-44 w-full overflow-hidden bg-surface-2"
 					>
 						<img
+							v-if="detail.screenshots[0]?.url || detail.bannerUrl"
 							:src="detail.screenshots[0]?.url || detail.bannerUrl!"
 							:alt="detail.name"
 							class="size-full object-cover"
 						/>
+						<img v-else class="fallback-cover" src="../home/canyon.png" alt="" />
 						<div class="solara-cf-hero-scrim pointer-events-none absolute inset-0" />
 					</div>
 

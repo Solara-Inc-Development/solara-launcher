@@ -5,19 +5,19 @@
 			<div class="splash-content" data-tauri-drag-region>
 				<!-- Animated Solara Logo -->
 				<div class="splash-logo-stage">
-					<div class="splash-logo-glow" />
+
 					<div class="splash-logo-float">
 						<SolaraIcon class="size-[5.25rem] block" />
 					</div>
 				</div>
 
 				<!-- Brand Title -->
-				<div class="splash-brand-title">Solara-Inc</div>
+				<div class="splash-brand-title">Solara Launcher</div>
 
 				<!-- Smooth Progress Bar -->
-				<div class="splash-progress-track" role="progressbar" :aria-valuenow="Math.round(progress)" aria-valuemin="0" aria-valuemax="100">
-					<div class="splash-progress-fill" :style="{ width: `${Math.max(4, Math.min(100, progress))}%` }">
-						<div class="splash-progress-shimmer" />
+				<div class="splash-progress-track" role="progressbar" :aria-valuenow="progress == null ? undefined : Math.round(progress)" aria-valuemin="0" aria-valuemax="100">
+					<div class="splash-progress-fill" :class="{ indeterminate: progress == null }" :style="progress == null ? undefined : { transform: 'scaleX(' + progress / 100 + ')' }">
+						<div v-if="progress == null" class="splash-progress-shimmer" />
 					</div>
 				</div>
 
@@ -51,19 +51,14 @@ const messages = defineMessages({
 })
 
 const doneLoading = ref(false)
-const loadingProgress = ref(0)
 const directoryMoveFraction = ref(null)
 const installingUpdateVersion = ref(null)
 
-let progressTimer = null
 let unlistenUpdateStatus = null
 
-const progress = computed(() => {
-	if (installingUpdateVersion.value) return 100
-	return directoryMoveFraction.value === null
-		? Math.min(loadingProgress.value, 100)
-		: directoryMoveFraction.value * 100
-})
+const progress = computed(() => directoryMoveFraction.value == null
+	? null
+	: Math.min(100, Math.max(0, directoryMoveFraction.value * 100)))
 
 const statusMessage = computed(() => {
 	if (installingUpdateVersion.value) {
@@ -72,16 +67,9 @@ const statusMessage = computed(() => {
 	if (directoryMoveFraction.value !== null) {
 		return formatMessage(messages.movingAppDirectory)
 	}
-	const p = loadingProgress.value
-	if (p < 18) return 'Starting Solara Launcher...'
-	if (p < 38) return 'Checking for updates...'
-	if (p < 60) return 'Verifying account...'
-	if (p < 82) return 'Loading instances...'
-	if (p < 96) return 'Preparing workspace...'
-	return 'Ready!'
+	return 'Starting Solara Launcher...'
 })
 
-const MIN_DISPLAY_MS = 1150
 const mountedAt = Date.now()
 
 const loading = injectLoadingState()
@@ -102,10 +90,6 @@ onMounted(async () => {
 })
 
 onBeforeUnmount(() => {
-	if (progressTimer) {
-		clearTimeout(progressTimer)
-		progressTimer = null
-	}
 	if (unlistenUpdateStatus) {
 		unlistenUpdateStatus()
 		unlistenUpdateStatus = null
@@ -117,58 +101,10 @@ function onAfterLeave() {
 	loading.setEnabled(true)
 }
 
-function stepLoadingProgress() {
-	if (doneLoading.value) return
-	if (loadingProgress.value < 92) {
-		// Smooth ease-out climb across startup stages
-		const increment = loadingProgress.value < 45 ? 3.5 : loadingProgress.value < 75 ? 2.4 : 1.2
-		loadingProgress.value = Math.min(92, loadingProgress.value + increment)
-		progressTimer = setTimeout(stepLoadingProgress, 38)
-	}
-}
-
 watch(
-	[loading.barEnabled, loading.pending],
-	([barEnabled, pending]) => {
-		debugStartup('Splash loading state changed', { barEnabled, pending })
-		if (barEnabled) {
-			return
-		}
-
-		if (pending) {
-			if (!progressTimer && loadingProgress.value < 92) {
-				stepLoadingProgress()
-			}
-			return
-		}
-
-		if (progressTimer) {
-			clearTimeout(progressTimer)
-			progressTimer = null
-		}
-
-		const elapsed = Date.now() - mountedAt
-		const delay = Math.max(0, MIN_DISPLAY_MS - elapsed)
-		debugStartup('Splash dismissal scheduled', { delayMs: delay, displayedMs: elapsed })
-
-		// Smoothly glide to 100% right before fading out
-		const finishStep = () => {
-			if (loadingProgress.value < 100) {
-				loadingProgress.value = Math.min(100, loadingProgress.value + 4)
-				progressTimer = setTimeout(finishStep, 28)
-			}
-		}
-		finishStep()
-
-		setTimeout(() => {
-			if (loading.pending.value || installingUpdateVersion.value) {
-				debugStartup('Splash dismissal deferred: active work or installing update')
-				return
-			}
-			loadingProgress.value = 100
-			doneLoading.value = true
-			debugStartup('Splash fade started', { displayedMs: Date.now() - mountedAt })
-		}, delay)
+	[loading.pending, installingUpdateVersion],
+	([pending, installing]) => {
+		if (!pending && !installing) doneLoading.value = true
 	},
 	{ immediate: true },
 )
@@ -197,12 +133,13 @@ useAppEvent('loading', (e) => {
 	position: absolute;
 	inset: 0;
 	pointer-events: none;
-	background: radial-gradient(
-		44% 44% at 50% 45%,
-		color-mix(in srgb, var(--color-brand) 12%, transparent) 0%,
-		transparent 72%
-	);
+	image-rendering: pixelated;
+	background: linear-gradient(#0c122550, #0c1225bc 44%, #0c1225e8), url('../../features/home/night.png') 73% center / cover;
 }
+
+.splash-screen .splash-brand-title { color: white; }
+.splash-screen .splash-status-text { color: #dae4f8; }
+.splash-screen .splash-progress-track { background: #ffffff30; }
 
 .splash-content {
 	position: relative;
@@ -226,31 +163,17 @@ useAppEvent('loading', (e) => {
 	justify-content: center;
 }
 
-.splash-logo-glow {
-	position: absolute;
-	inset: -0.5rem;
-	border-radius: 9999px;
-	background: radial-gradient(
-		circle at center,
-		rgba(61, 214, 245, 0.28) 0%,
-		rgba(255, 181, 90, 0.14) 50%,
-		transparent 74%
-	);
-	filter: blur(20px);
-	animation: splash-glow-breathe 3.6s ease-in-out infinite;
-}
-
 .splash-logo-float {
 	position: relative;
 	z-index: 2;
-	animation: splash-logo-bob 3.2s ease-in-out infinite;
+	animation: splash-logo-bob .7s ease-in-out;
 	filter: drop-shadow(0 12px 26px rgba(61, 214, 245, 0.28));
 }
 
 .splash-brand-title {
 	font-size: 1.5rem;
 	font-weight: 800;
-	letter-spacing: 0.12em;
+	letter-spacing: -.025em;
 	color: var(--color-contrast);
 	line-height: 1.15;
 }
@@ -270,9 +193,14 @@ useAppEvent('loading', (e) => {
 	position: relative;
 	height: 100%;
 	border-radius: 9999px;
-	background: linear-gradient(90deg, #3dd6f5 0%, #58e0ff 55%, #ffb55a 100%);
-	transition: width 140ms ease-out;
+	background: #73ecd1;
+	transform-origin: left;
+	transition: transform 140ms ease-out;
 	overflow: hidden;
+}
+
+.splash-progress-fill.indeterminate {
+	background: transparent;
 }
 
 .splash-progress-shimmer {
@@ -298,7 +226,7 @@ useAppEvent('loading', (e) => {
 }
 
 .splash-fade-leave-active {
-	transition: opacity 0.32s ease-in-out;
+	transition: opacity 120ms ease-out;
 }
 
 .splash-fade-leave-to {
@@ -315,18 +243,6 @@ useAppEvent('loading', (e) => {
 	}
 }
 
-@keyframes splash-glow-breathe {
-	0%,
-	100% {
-		opacity: 0.72;
-		transform: scale(0.95);
-	}
-	50% {
-		opacity: 1;
-		transform: scale(1.08);
-	}
-}
-
 @keyframes splash-shimmer {
 	0% {
 		transform: translateX(-100%);
@@ -337,7 +253,6 @@ useAppEvent('loading', (e) => {
 }
 
 @media (prefers-reduced-motion: reduce) {
-	.splash-logo-glow,
 	.splash-logo-float,
 	.splash-progress-shimmer {
 		animation: none;

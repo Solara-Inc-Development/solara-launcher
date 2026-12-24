@@ -140,9 +140,9 @@ defineExpose({ show, hide, notifyForVersion })
 <template>
 	<NewModal ref="modal" header="New Version Available" max-width="36rem">
 		<div class="flex flex-col gap-4">
-			<div class="flex flex-col gap-1">
+			<div class="release-summary flex flex-col gap-1">
 				<h3 class="text-xl font-extrabold text-contrast m-0 flex items-center gap-2">
-					<span class="size-2.5 rounded-full bg-brand animate-pulse" />
+					<span class="size-2.5 rounded-full bg-brand" />
 					<span v-if="isRestarting">Installing Latest Version...</span>
 					<span v-else-if="isDownloadedReady">Update Ready — {{ displayVersion }}</span>
 					<span v-else>Update Available — {{ displayVersion }}</span>

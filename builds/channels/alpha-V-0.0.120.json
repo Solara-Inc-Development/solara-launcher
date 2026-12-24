@@ -1,0 +1,11 @@
+{
+  "tag": "alpha-V-0.0.120",
+  "commit": "2d13a4f502b55660652b0bb39ea39f98744f5939",
+  "sha256": {
+    "solaralauncher.exe": "73acfaa81c3ca331b5eb1b2911cbed9725a68bccb8225a259b053060e4968b24",
+    "source.zip": "e51e1fa6695b6a4023dde0d03a8ec1e0f822b0b52adb980a11fb7006179f8944"
+  },
+  "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRM2xoRlMrM3FaaDNtQ1o0MVBOQlBDWm5FRDhpaEZvdUp5cmI2S3dLdkJBM1paUm9VaGJXVDgvampwZW41OW90cldqS1YwZFN2M0Rsd2ZsMmFxZGZRNTJPamNWalIyMWc0PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4MTM4NTkzCWZpbGU6c29sYXJhbGF1bmNoZXIuZXhlCXZlcnNpb246MC4wLjEyMC1hbHBoYQoya2Rna0hDcitmQ0NsNkY4SEMydkk5WUdCb01zVm9xZXNENHI3TXZJMit1dTdsa05VbGZUbUhNZ2dOVTEyWWFpc3RsbXJmYW5pYTFtdk92SmRRTGFBZz09Cg==",
+  "notes": "Cleaner open Home hero without the dark frosted card box and 3D player skin hidden by default (toggle Show skin anytime). Redesigned All News bento layout, paginated 4-card All updates grid with proper version sorting, and readable V-0.0.113 release notes. New instances now start completely fresh and isolated without auto-copying controls or server lists, and Settings Save/Reset uses a clean flat docked footer.",
+  "publishedAt": "2026-12-24T18:56:33.800Z"
+}

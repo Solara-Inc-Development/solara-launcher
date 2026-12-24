@@ -1,5 +1,5 @@
 <template>
-	<div v-if="instance" :class="{ 'flex h-full flex-col': isFixedRender }">
+	<div v-if="instance" class="instance-desk" :class="{ 'flex h-full flex-col': isFixedRender }">
 		<div :class="['px-6 pt-5 pb-3', { 'shrink-0': isFixedRender }]" @contextmenu.prevent.stop="(event) => handleRightClick(event)">
 			<ExportModal v-if="!instance.quarantined" ref="exportModal" :instance="instance" />
 			<ConfirmDeleteInstanceModal
@@ -72,6 +72,7 @@
 						v-for="tab in tabs"
 						:key="tab.href"
 						:to="tab.href"
+						:aria-current="isTabActive(tab.href) ? 'page' : undefined"
 						:class="[
 							'inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-[13px] font-semibold no-underline transition-all duration-150',
 							isTabActive(tab.href)
@@ -94,7 +95,7 @@
 					@click="() => void browseContent(instance.loader === 'vanilla' ? 'resourcepack' : 'mod')"
 				>
 					<PlusIcon class="size-3.5 shrink-0 text-brand" />
-					<span>Add Mods</span>
+					<span>Add content</span>
 				</button>
 			</div>
 			<InstanceAdmonitions
@@ -113,7 +114,7 @@
 				@review-update="reviewSharedInstanceUpdate"
 			/>
 		</div>
-		<div :class="['px-6 pt-3 pb-6', { 'min-h-0 flex-1 overflow-y-auto': isFixedRender }]">
+		<div class="instance-workspace" :class="['px-6 pt-3 pb-6', { 'min-h-0 flex-1 overflow-y-auto': isFixedRender }]">
 			<RouterView v-slot="{ Component }">
 				<template v-if="Component">
 					<Suspense
@@ -1072,6 +1073,14 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
+.solara-instance-tabs nav a[aria-current="page"] {
+	background: color-mix(in srgb, var(--color-brand) 12%, transparent);
+	color: var(--color-brand);
+}
+@media (prefers-reduced-motion: no-preference) {
+	.solara-instance-tabs a[aria-current="page"] svg { animation: select-section .25s ease-out; }
+	@keyframes select-section { from { scale: .75; rotate: -10deg; } }
+}
 .solara-instance-tabs {
 	border-bottom: 1px solid color-mix(in srgb, var(--surface-5) 35%, transparent);
 }

@@ -1,10 +1,12 @@
 <template>
-	<section class="solara-instance-header solara-animate-in relative py-1">
+	<section v-landscape-motion class="solara-instance-header solara-animate-in relative">
 		<div class="flex flex-wrap items-center justify-between gap-4">
 			<!-- Left: Crisp Modrinth-OLED Icon + Title + Borderless Metadata -->
-			<div class="flex min-w-0 flex-1 items-center gap-4">
+			<div class="flex min-w-[min(18rem,100%)] flex-1 items-center gap-4">
 				<div class="relative shrink-0">
+					<img v-if="!iconSrc" :src="biomeCover(instance.id)" alt="" class="profile-art" />
 					<Avatar
+						v-else
 						:src="iconSrc"
 						:alt="instance.name"
 						size="64px"
@@ -23,9 +25,10 @@
 
 				<div class="flex min-w-0 flex-col gap-1.5">
 					<div class="flex flex-wrap items-center gap-2.5">
-						<h1 class="m-0 truncate text-[22px] font-extrabold leading-tight tracking-tight text-contrast">
+						<h1 class="m-0 truncate text-2xl font-extrabold leading-tight tracking-tight text-contrast">
 							{{ instance.name }}
 						</h1>
+						<FavoriteButton v-if="!instance.quarantined" :instance="instance" />
 
 						<span
 							v-if="playing"
@@ -109,7 +112,8 @@
 			</div>
 
 			<!-- Right: Smooth Raised Action Controls -->
-			<div class="flex flex-wrap items-center gap-2 shrink-0">
+			<DeskArt kind="camp" />
+			<div class="profile-actions flex flex-wrap items-center gap-2">
 				<Button
 					v-if="playing"
 					type="colored"
@@ -231,6 +235,9 @@
 </template>
 
 <script setup lang="ts">
+import DeskArt from '@/components/ui/DeskArt.vue'
+import FavoriteButton from '@/features/library/FavoriteButton.vue'
+import { biomeCover } from '@/features/home/scenes'
 import type { Labrinth, SharedInstances } from '@modrinth/api-client'
 import {
 	ClockIcon,

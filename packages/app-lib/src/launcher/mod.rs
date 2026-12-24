@@ -1316,12 +1316,6 @@ pub async fn launch_minecraft(
             .await;
     }
 
-    let _ = state
-        .presence
-        .friends_socket
-        .update_status(Some(instance.name.clone()))
-        .await;
-
     // Create Minecraft child by inserting it into the state
     // This also spawns the process and prepares the subsequent processes
     state

@@ -9,9 +9,20 @@ use tokio::sync::Semaphore;
 
 use super::Result;
 
-static THUMBNAIL_WORKER: Semaphore = Semaphore::const_new(1);
+static THUMBNAIL_WORKER: Semaphore = Semaphore::const_new(2);
 static GENERATED_THUMBNAILS: AtomicUsize = AtomicUsize::new(0);
+static TEMP_COUNTER: AtomicUsize = AtomicUsize::new(0);
 const CACHE_LIMIT: u64 = 128 * 1024 * 1024;
+const HEX_LOWER: &[u8; 16] = b"0123456789abcdef";
+
+fn encode_hex_lower(bytes: &[u8]) -> String {
+    let mut out = String::with_capacity(bytes.len() * 2);
+    for &b in bytes {
+        out.push(HEX_LOWER[(b >> 4) as usize] as char);
+        out.push(HEX_LOWER[(b & 0x0f) as usize] as char);
+    }
+    out
+}
 
 #[tauri::command]
 pub async fn get_image_thumbnail<R: Runtime>(
@@ -62,11 +73,7 @@ fn create_thumbnail(
     hash.update(metadata.len().to_le_bytes());
     hash.update(modified.as_nanos().to_le_bytes());
     hash.update(size.to_le_bytes());
-    let hash: String = hash
-        .finalize()
-        .iter()
-        .map(|byte| format!("{byte:02x}"))
-        .collect();
+    let hash = encode_hex_lower(&hash.finalize());
     let target = cache.join(format!("{hash}.png"));
     if target.is_file() {
         return Ok(target);
@@ -81,11 +88,17 @@ fn create_thumbnail(
     let image = reader.decode().map_err(std::io::Error::other)?;
     let thumbnail = image.thumbnail(size, size);
     drop(image);
-    let temporary = target.with_extension("tmp");
+    let seq = TEMP_COUNTER.fetch_add(1, Ordering::Relaxed);
+    let temporary = cache.join(format!("{hash}.{seq}.tmp"));
     thumbnail
         .save_with_format(&temporary, image::ImageFormat::Png)
         .map_err(std::io::Error::other)?;
-    std::fs::rename(&temporary, &target)?;
+    if let Err(err) = std::fs::rename(&temporary, &target) {
+        let _ = std::fs::remove_file(&temporary);
+        if !target.is_file() {
+            return Err(err);
+        }
+    }
     if GENERATED_THUMBNAILS
         .fetch_add(1, Ordering::Relaxed)
         .is_multiple_of(32)

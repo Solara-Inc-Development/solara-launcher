@@ -220,8 +220,8 @@ defineExpose({ focus: () => trigger.value?.focus() })
 	background: #10b981;
 }
 
-:global(.light-mode) .solara-dl-idle-icon,
-:global(.light-mode) .solara-dl-rate {
+.light-mode .solara-dl-idle-icon,
+.light-mode .solara-dl-rate {
 	color: #0284c7;
 }
 </style>

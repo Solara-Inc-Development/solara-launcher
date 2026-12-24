@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DeskArt from '@/components/ui/DeskArt.vue'
 import type { Labrinth } from '@modrinth/api-client'
 import {
 	CheckIcon,
@@ -1516,6 +1517,13 @@ const isInstanceContentBrowser = computed(
 		projectType.value !== 'server' &&
 		route.query.from !== 'worlds',
 )
+const catalogTitle = computed(() => {
+	const titles: Record<string,string> = {
+		mod: 'Mods', shader: 'Shaders', resourcepack: 'Resource packs', datapack: 'Data packs',
+		modpack: 'Modpacks', plugin: 'Plugins', server: 'Servers',
+	}
+	return titles[String(route.params.projectType)] ?? 'Browse content'
+})
 </script>
 
 <template>
@@ -1528,7 +1536,12 @@ const isInstanceContentBrowser = computed(
 		:instance="instance"
 		:initial-project-type="projectType"
 	/>
-	<div v-else class="flex flex-col gap-2 p-6">
+	<div v-else class="catalog-desk flex flex-col gap-4 p-6">
+		<header v-landscape-motion class="landmark gallery-land">
+			<div class="section-label">Discover</div>
+			<h1 class="view-title">{{ catalogTitle }}</h1>
+			<DeskArt kind="chest" />
+		</header>
 		<BrowsePageLayout>
 			<template #after>
 				<ContextMenu ref="contextMenuRef" :label="formatMessage(messages.projectActionsLabel)">

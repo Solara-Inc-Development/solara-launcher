@@ -1,0 +1,11 @@
+{
+  "tag": "alpha-V-0.0.119",
+  "commit": "5a8b70704fc14d193807fab2da887c268426407b",
+  "sha256": {
+    "solaralauncher.exe": "d4a48fa8c234f08aa1e17bff3d21c5c968b64e3d6d3705ee3b4579b1277c69a8",
+    "source.zip": "2a949361efafdcdb47ae0e827ca857123c9fe912c07734b260211315a683bf5d"
+  },
+  "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRM2xoRlMrM3FaaDZOSHBGT25OYjBIZ1dCU1NVSGR0NlJWOFU5T0kxcjV2SHYvNERZS1VhOXp1elZQL3hBRlgyb21ETG1OWmxaK0d1a0IrcE5mM2IyTWFHZzVZM1A4YWdrPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4MTM1ODUwCWZpbGU6c29sYXJhbGF1bmNoZXIuZXhlCXZlcnNpb246MC4wLjExOS1hbHBoYQpWSEV4MjFvRGR3WGZaVklOSEhhK2RDMHhhaHQyR05ZaThQN2o0N0FRbXQ1R1dmNDRMbW9MSENLbWVLeTAxVTNmeC9VMEpCNWNOSUt6bDR0Z1lYeTlBQT09Cg==",
+  "notes": "Twelve distinct pixel-art instance covers now assign uniquely to each instance without repeats. Home now greets you with Welcome Back, shows your animated 3D skin by default (pauses cleanly when blurred or with Reduce motion), keeps crisp spacing and button contrast in both dark and White themes, and brings back All News, All Updates, and Quick Launchpad cards. Also removes the unused Modrinth ariadne crate, friends socket, tunnel, dead auth/API modules, and speeds up CurseForge installs and thumbnail generation.",
+  "publishedAt": "2026-12-24T18:10:50.898Z"
+}

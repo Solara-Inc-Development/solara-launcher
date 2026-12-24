@@ -33,7 +33,7 @@ pub use util::fetch::DownloadReason;
 /// Installs `ring` as the process-wide rustls crypto provider.
 ///
 /// Must be called before any TLS connection is made: reqwest is built with
-/// `rustls-no-provider` and the friends socket relies on the process default.
+/// `rustls-no-provider`.
 pub fn install_crypto_provider() {
     let _ = rustls::crypto::ring::default_provider().install_default();
 }

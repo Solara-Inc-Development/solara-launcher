@@ -1,0 +1,764 @@
+// Only imported by the desktop client. Shared dialogs also render outside .app-contents.
+:root {
+	--sky-grove: url('../../features/home/grove.png');
+	--sky-cherry: url('../../features/home/blossom.png');
+	--sky-ice: url('../../features/home/frost.png');
+	--sky-mesa: url('../../features/home/canyon.png');
+	--sky-twilight: url('../../features/home/twilight.png');
+	--sky-ember: url('../../features/home/embers.png');
+	--desk-line: color-mix(in srgb, var(--color-contrast) 10%, transparent);
+	--desk-wash: color-mix(in srgb, var(--color-brand) 10%, var(--solara-panel));
+}
+body
+	:is(
+		.modal-root,
+		.solara-dl-panel,
+		.solara-search-dropdown,
+		.v-popper__popper,
+		.solara-account-dropdown
+	) {
+	--color-brand: #73ecd1;
+	--color-accent-contrast: #062a24;
+}
+html.light-mode
+	body
+	:is(
+		.modal-root,
+		.solara-dl-panel,
+		.solara-search-dropdown,
+		.v-popper__popper,
+		.solara-account-dropdown
+	) {
+	--color-brand: #087864;
+	--color-accent-contrast: white;
+}
+
+// Leaving the tools on a solid surface keeps contrast independent of the painting.
+.app-viewport .landmark {
+	--hue: #418bdc;
+	position: relative;
+	isolation: isolate;
+	box-sizing: border-box;
+	min-height: 7rem;
+	padding: 1.25rem 1.5rem;
+	border-radius: 1.2rem;
+	background: color-mix(in srgb, var(--hue) 11%, var(--solara-panel));
+	box-shadow: inset 0 0 0 1px var(--desk-line);
+	border: none;
+	&.library-land {
+		--hue: #48c49d;
+	}
+	&.packs-land {
+		--hue: #ff964d;
+	}
+	&.studio-land {
+		--hue: #ef86b7;
+	}
+	&.gallery-land {
+		--hue: #9989fe;
+		.desk-art {
+			position: absolute;
+			right: 8%;
+			top: 50%;
+			translate: 0 -50%;
+		}
+	}
+	.desk-art {
+		margin-inline: auto;
+	}
+	.section-label,
+	.view-title,
+	.library-stats {
+		margin: 0;
+	}
+	.section-label {
+		letter-spacing: 0.14em;
+		font-size: 0.625rem;
+		margin-bottom: 0.22rem;
+	}
+	.library-stats {
+		margin-top: 0.3rem;
+	}
+	.view-title {
+		font-size: clamp(1.7rem, 2.6vw, 2.15rem);
+		letter-spacing: -0.045em;
+	}
+}
+.app-viewport
+	:is(
+		.solara-library-page,
+		.solara-skin-studio,
+		.modpack-browser,
+		.desktop-gallery,
+		.content-browser
+	) {
+	max-width: 90rem;
+	padding: clamp(1rem, 2.2vw, 2rem);
+	gap: 1.25rem;
+}
+.app-viewport .desk-tools,
+.app-viewport .filter-strip {
+	padding: 0.875rem;
+	border-radius: 1rem;
+	background-color: var(--solara-chrome);
+	border: 1px solid var(--desk-line);
+}
+.app-viewport .filter-strip input {
+	background: var(--color-bg);
+}
+.app-viewport .solara-library-card,
+.app-viewport .solara-mp-card,
+.app-viewport .solara-mod-card {
+	background-color: var(--solara-panel);
+	border: 1px solid var(--desk-line);
+	border-radius: 1.1rem;
+}
+.app-viewport .solara-library-card:hover,
+.app-viewport .solara-mp-card:hover,
+.app-viewport .solara-mod-card:hover {
+	border-color: color-mix(in srgb, var(--color-brand) 55%, transparent);
+}
+.app-viewport .solara-library-page .library-grid:not(.rows) {
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, 14.4rem), 1fr));
+}
+.app-viewport .desktop-gallery .empty-gallery {
+	padding-block: clamp(2rem, 8vh, 6rem);
+	margin-block: auto;
+	justify-content: center;
+	border: 1px dashed var(--desk-line);
+	border-radius: 1rem;
+	background: var(--solara-chrome);
+}
+.app-viewport .solara-skin-studio .solara-pedestal-card {
+	background: var(--solara-panel);
+	border: 1px solid var(--desk-line);
+	box-shadow: none;
+	border-radius: 1.25rem;
+}
+.app-viewport .studio-land > :last-child {
+	padding: 0.25rem;
+	border-radius: 0.85rem;
+	background: var(--solara-panel);
+}
+@media (max-width: 1250px) {
+	.landmark .desk-art,
+	.solara-instance-header .desk-art {
+		width: 7rem;
+	}
+	.studio-land .desk-art {
+		display: none;
+	}
+}
+@media (max-width: 1023px) {
+	.app-viewport .landmark {
+		min-height: auto;
+		padding: 1rem;
+	}
+	.app-viewport .landmark:not(.gallery-land) .desk-art,
+	.solara-instance-header .desk-art {
+		display: none;
+	}
+}
+@media (max-height: 650px) {
+	.app-viewport .landmark {
+		min-height: auto;
+		padding-block: 0.75rem;
+	}
+}
+.instance-desk .solara-instance-header {
+	padding: 1.2rem;
+	border-radius: 1.2rem;
+	background: var(--solara-panel);
+	box-shadow: inset 0 0 0 1px var(--desk-line);
+	isolation: isolate;
+	.profile-art {
+		height: 4.35rem;
+		width: 4.35rem;
+		border-radius: 1rem;
+		object-fit: cover;
+		image-rendering: pixelated;
+	}
+	.profile-actions {
+		background: var(--solara-panel);
+		border-radius: 0.85rem;
+	}
+	.favorite-button {
+		flex-shrink: 0;
+	}
+	@media (max-width: 1160px) {
+		padding: 1rem;
+	}
+}
+.app-viewport .instance-desk .solara-instance-tabs {
+	border: none;
+	padding-bottom: 0;
+	nav {
+		background: var(--solara-chrome);
+		border-radius: 0.9rem;
+		padding: 0.3rem;
+		a {
+			border-radius: 0.65rem;
+			padding: 0.525rem 0.8rem;
+		}
+		a[aria-current='page'] {
+			background: var(--desk-wash);
+			color: var(--color-brand);
+			box-shadow: none;
+		}
+	}
+}
+.instance-workspace {
+	.packs-empty,
+	.world-empty {
+		border: 1px dashed var(--desk-line);
+		border-radius: 1rem;
+		background: var(--solara-chrome);
+	}
+	.empty-illustration {
+		width: 10rem;
+		border: 4px solid var(--solara-panel);
+		border-radius: 0.9rem;
+		image-rendering: pixelated;
+		transform: rotate(-4deg);
+	}
+	.file-desk,
+	.log-desk {
+		padding: 1rem;
+		border: 1px solid var(--desk-line);
+		border-radius: 1rem;
+		background: var(--solara-panel);
+	}
+	.log-desk {
+		min-height: 14rem;
+		box-sizing: border-box;
+	}
+	.log-desk pre,
+	.log-desk code {
+		font-family: 'Cascadia Mono', Consolas, monospace;
+		line-height: 1.6;
+	}
+	.file-desk [role='row']:hover,
+	.file-desk tbody tr:hover {
+		background-color: var(--desk-wash);
+	}
+}
+@media (prefers-reduced-motion: no-preference) {
+	.instance-workspace .empty-illustration {
+		animation: slide-print 0.32s ease-out;
+	}
+	@keyframes slide-print {
+		from {
+			transform: translateY(-6px) rotate(7deg);
+			opacity: 0;
+		}
+	}
+}
+
+html[data-reduce-motion] {
+	*,
+	*::before,
+	*::after {
+		animation-duration: 0.01ms !important;
+		animation-delay: 0ms !important;
+		animation-iteration-count: 1 !important;
+		transition-duration: 0.01ms !important;
+		transition-delay: 0ms !important;
+		scroll-behavior: auto !important;
+	}
+	:is(.solara-library-card, .solara-mp-card, .solara-mod-card, .solara-quickplay-card):hover,
+	.nav-button:hover svg,
+	.landscape:hover img,
+	.tool:hover svg {
+		transform: none !important;
+	}
+}
+body .modal-root .modal-body {
+	border: 1px solid var(--desk-line);
+	background-color: var(--solara-chrome);
+	border-radius: 1.35rem;
+	box-shadow: 0 20px 75px #0004;
+	[data-modal-heading] {
+		background: var(--solara-panel);
+		border-radius: 1.35rem 1.35rem 0 0;
+		padding: 1.18rem 1.4rem;
+		border-color: var(--desk-line);
+		> :first-child::before {
+			content: '';
+			width: 2rem;
+			height: 2rem;
+			border-radius: 0.5rem;
+			background: var(--sky-ice) center / cover;
+			image-rendering: pixelated;
+			flex-shrink: 0;
+		}
+		.text-2xl {
+			font-size: 1.25rem;
+			font-weight: 760;
+			letter-spacing: -0.025em;
+		}
+	}
+	[data-modal-actions] {
+		background: var(--solara-panel);
+		border-radius: 0 0 1.35rem 1.35rem;
+	}
+	&:has(.solara-setup-card) [data-modal-heading] > :first-child::before {
+		background-image: var(--sky-grove);
+	}
+	&:has(.release-summary) [data-modal-heading] > :first-child::before {
+		background-image: var(--sky-twilight);
+	}
+	&:has(.login-welcome) [data-modal-heading] > :first-child::before {
+		background-image: var(--sky-cherry);
+	}
+	:focus-visible {
+		outline: 2px solid var(--color-brand);
+		outline-offset: 2px;
+	}
+}
+.modal-body .solara-setup-card {
+	position: relative;
+	isolation: isolate;
+	background-color: var(--solara-panel);
+	padding: 1rem;
+	border-color: var(--desk-line);
+	&::before {
+		content: '';
+		position: absolute;
+		z-index: -1;
+		inset: 0 0 auto;
+		height: 5rem;
+		border-radius: inherit;
+		background: var(--sky-mesa) center 54% / cover;
+		mask-image: linear-gradient(black, transparent);
+		image-rendering: pixelated;
+	}
+	&:nth-child(2)::before {
+		background-image: var(--sky-grove);
+	}
+	&:hover {
+		border-color: var(--color-brand);
+	}
+	> :last-child {
+		color: var(--color-brand);
+	}
+}
+.modal-body .solara-app-settings-shell,
+.modal-body .solara-inst-settings {
+	:is(.solara-settings-sidebar, .solara-app-settings-sidebar) {
+		background: var(--solara-chrome);
+		border-color: var(--desk-line);
+	}
+	.preference-badge {
+		background: var(--solara-panel);
+		padding: 0.8rem;
+		border-radius: 0.95rem;
+		border: 1px solid var(--desk-line);
+	}
+	.preferences-title {
+		background: var(--solara-panel);
+		isolation: isolate;
+		position: relative;
+		border-color: var(--desk-line);
+		min-height: 5.2rem;
+		.desk-art {
+			width: 7rem;
+			margin-left: auto;
+		}
+		h2 {
+			font-size: 1.18rem;
+			letter-spacing: -0.025em;
+		}
+		> button {
+			background-color: var(--solara-chrome);
+			color: var(--color-contrast);
+		}
+		> div {
+			max-width: 70%;
+		}
+		p {
+			white-space: normal;
+			font-size: 0.78rem;
+		}
+	}
+	:is(.solara-app-settings-content, .instance-preferences) {
+		background: var(--color-bg);
+		:is(section, .rounded-2xl.bg-bg-raised) {
+			border-color: var(--desk-line);
+		}
+		.bg-bg-raised {
+			background-color: var(--solara-panel);
+		}
+		h2 {
+			letter-spacing: -0.02em;
+		}
+	}
+	:is(.solara-app-settings-tab, .solara-settings-nav-item):hover {
+		background-color: var(--desk-wash);
+	}
+	:is(.solara-app-settings-tab.is-active, .solara-settings-nav-active) {
+		background: color-mix(in srgb, var(--color-brand) 14%, var(--solara-panel));
+	}
+}
+.modal-body .developer-options {
+	.build-line,
+	.release-option {
+		background: var(--solara-panel);
+		padding: 1rem;
+		border: 1px solid var(--desk-line);
+		border-radius: 1rem;
+	}
+	.hint {
+		border-radius: 0.3rem 0.85rem 0.85rem 0.3rem;
+		background: var(--desk-wash);
+	}
+	.controls button:first-child {
+		background: var(--color-brand);
+		color: var(--color-accent-contrast);
+	}
+}
+@media (max-width: 900px) {
+	.modal-body :is(.solara-app-settings-shell, .solara-inst-settings) .preferences-title {
+		.desk-art {
+			display: none;
+		}
+		> div {
+			max-width: 90%;
+		}
+	}
+}
+@media (max-height: 690px) {
+	.modal-body .solara-app-settings-shell .solara-app-settings-footer {
+		padding-top: 0.25rem;
+	}
+	.modal-body .solara-app-settings-shell .preference-badge {
+		margin-bottom: 0.5rem;
+		padding: 0.45rem;
+	}
+}
+
+// Menus are teleported into body. Keep semantic warning and error colors intact.
+body [role='menu'] {
+	background-color: var(--solara-panel);
+	border-radius: 0.95rem;
+	border: 1px solid var(--desk-line);
+	box-shadow: 0 0.9rem 2.5rem #0003;
+	[role='menuitem'] {
+		border-radius: 0.6rem;
+		min-height: 2.15rem;
+	}
+	[role='menuitem']:focus-visible {
+		outline: 2px solid var(--color-brand);
+		outline-offset: -2px;
+	}
+}
+body .solara-toast {
+	background: var(--solara-panel);
+	border: 1px solid var(--desk-line);
+	border-radius: 1rem;
+	.solara-toast-hairline {
+		height: 3px;
+	}
+}
+body .solara-account-dropdown,
+body .solara-search-dropdown {
+	background: var(--solara-panel);
+	border: 1px solid var(--desk-line);
+	box-shadow: 0 1rem 2.5rem #0004;
+}
+body .solara-search-dropdown {
+	max-height: min(31rem, calc(100vh - 5rem));
+	> div:first-child {
+		border-top: none;
+		padding-top: 0;
+	}
+	> div + div {
+		padding-top: 0.5rem;
+		border-top: 1px solid var(--desk-line);
+	}
+	> div > div:first-child {
+		color: var(--color-brand);
+	}
+	kbd {
+		background: var(--solara-chrome);
+		border: 1px solid var(--desk-line);
+		padding: 0.2rem 0.4rem;
+		border-radius: 0.35rem;
+	}
+	img {
+		image-rendering: pixelated;
+		width: 2rem;
+		height: 2rem;
+	}
+}
+body .solara-dl-panel {
+	background: var(--solara-chrome);
+	border: 1px solid var(--desk-line);
+	.solara-dl-header {
+		background: var(--solara-panel);
+		min-height: 5rem;
+		position: relative;
+		isolation: isolate;
+		margin-bottom: 0.85rem;
+		.desk-art {
+			width: 6rem;
+		}
+	}
+	.solara-dl-speed-chip {
+		background: var(--solara-panel);
+		color: var(--color-brand);
+	}
+	.solara-dl-brand-icon,
+	.solara-dl-empty-icon,
+	.solara-dl-tab.is-active {
+		background: var(--desk-wash);
+		color: var(--color-brand);
+	}
+	.solara-dl-brand-icon svg,
+	.solara-dl-empty-icon svg {
+		color: var(--color-brand);
+	}
+	.solara-dl-empty {
+		background: var(--solara-panel);
+	}
+}
+.modal-body .release-summary,
+.modal-body .auth-error-note {
+	background: var(--solara-panel);
+	border-radius: 1rem;
+	padding: 1rem;
+	border: 1px solid var(--desk-line);
+}
+.desktop-welcome {
+	background:
+		linear-gradient(transparent, var(--color-bg) 72%),
+		url('../../features/home/dusk.png') 75% top / auto 72% no-repeat;
+	.welcome-panel {
+		background: var(--solara-panel);
+		padding: 2rem;
+		border-radius: 1.4rem;
+		border: 1px solid var(--desk-line);
+	}
+	.dot-pattern {
+		display: none;
+	}
+}
+:is(.project-desk, .pack-detail, .creator-profile, .catalog-desk) {
+	:is(
+		.project-reading,
+		.project-versions,
+		.project-inline-sidebar,
+		.gallery-item,
+		section.bg-surface-3,
+		.project-nav
+	) {
+		border: 1px solid var(--desk-line);
+		border-radius: 1.1rem;
+		background: var(--solara-panel);
+	}
+	.project-reading {
+		padding: 1.45rem;
+		line-height: 1.65;
+	}
+	.project-reading img {
+		max-width: 100%;
+	}
+	.project-versions {
+		padding: 1rem;
+	}
+	.project-versions tbody tr:hover {
+		background: var(--desk-wash);
+	}
+	.project-photos {
+		grid-template-columns: repeat(auto-fill, minmax(min(17rem, 100%), 1fr));
+	}
+	.project-nav {
+		padding: 0.38rem;
+	}
+	.project-nav a {
+		border-radius: 0.75rem;
+	}
+	.project-nav [aria-current='page'] {
+		background: var(--desk-wash);
+		color: var(--color-brand);
+	}
+	h1 {
+		font-weight: 800;
+		letter-spacing: -0.035em;
+	}
+}
+.project-desk .project-identity,
+.creator-profile > :first-child,
+.pack-dialog > :first-child {
+	border-radius: 1.1rem;
+	padding: 1.25rem;
+	background: var(--solara-panel);
+	border: 1px solid var(--desk-line);
+}
+.creator-profile,
+.catalog-desk {
+	max-width: 90rem;
+	margin: auto;
+}
+.creator-profile::before {
+	display: block;
+	content: '';
+	height: 5.5rem;
+	background: url('../../features/home/dusk.png') center 54% / cover;
+	border-radius: 1rem;
+	image-rendering: pixelated;
+	margin-bottom: 1rem;
+}
+.pack-dialog {
+	background: var(--solara-chrome);
+}
+.pack-dialog > :first-child {
+	border-radius: 1rem 1rem 0 0;
+}
+.pack-detail .fallback-cover,
+.solara-mp-card .fallback-cover {
+	image-rendering: pixelated;
+	object-fit: cover;
+	width: 100%;
+	height: 100%;
+}
+
+// Leave space above the tallest dialogs for native Windows controls.
+@media (max-height: 760px) {
+	.modal-body .solara-app-settings-shell {
+		height: calc(100vh - 7.5rem);
+	}
+	.modal-body .solara-inst-settings {
+		height: min(82vh, calc(100vh - 7.5rem));
+	}
+}
+.modal-body:has(.solara-loader-card) {
+	[data-modal-heading] > :first-child::before {
+		background-image: var(--sky-grove);
+	}
+	[data-modal-content] section {
+		background-color: var(--solara-panel);
+		border-color: var(--desk-line);
+	}
+	.solara-loader-card:hover {
+		border-color: var(--color-brand);
+	}
+}
+.modal-body .solara-skin-customizer > div:first-child {
+	padding: 0.8rem;
+	border-radius: 1rem;
+	background: var(--solara-panel);
+}
+@media (max-width: 960px) {
+	.app-viewport .solara-instance-header .profile-actions {
+		width: 100%;
+	}
+}
+
+// Only the small effects move. The artwork and viewport stay stationary.
+.world-art .weather,
+html[data-scenery-effect='Off'] .world-art .lights,
+html[data-reduce-motion] .world-art .lights {
+	display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+	html[data-window-active]:not([data-reduce-motion], [data-scenery-effect='Off']) {
+		body:not(:has(.modal-container.shown)) .world-art[data-in-view] .weather {
+			display: block;
+		}
+		body:not(:has(.modal-container.shown, dialog[open]))
+			:is(.landmark, .solara-instance-header)[data-in-view],
+		.preferences-title[data-in-view],
+		.solara-dl-header[data-in-view] {
+			.desk-art {
+				.tail {
+					animation: tabby-tail 4.8s steps(5) infinite;
+				}
+				.sleep {
+					animation: catnap 3.6s steps(2) infinite;
+				}
+				.sway {
+					animation: hanger 4s steps(6) infinite alternate;
+				}
+				.float {
+					animation: levitate 2.6s steps(4) infinite alternate;
+				}
+				.lid {
+					animation: treasure 5s steps(4) infinite;
+				}
+				.gleam {
+					animation: glint 3.8s steps(3) infinite;
+				}
+				.blink {
+					animation: glint 1.4s steps(1) infinite;
+				}
+				&.camera .blink {
+					animation: flash 5s steps(1) infinite;
+				}
+				&.camp .blink {
+					animation: campfire 750ms steps(3) infinite alternate;
+				}
+			}
+		}
+	}
+}
+@keyframes tabby-tail {
+	15%,
+	38%,
+	52% {
+		transform: rotate(0);
+	}
+	28%,
+	46% {
+		transform: rotate(-24deg);
+	}
+}
+@keyframes catnap {
+	50% {
+		transform: translateY(1px);
+	}
+}
+@keyframes hanger {
+	from {
+		transform: rotate(-5deg);
+	}
+	to {
+		transform: rotate(5deg);
+	}
+}
+@keyframes levitate {
+	to {
+		transform: translateY(-3px);
+	}
+}
+@keyframes treasure {
+	10%,
+	68% {
+		transform: translateY(-4px);
+	}
+	78%,
+	98% {
+		transform: none;
+	}
+}
+@keyframes glint {
+	50%,
+	85% {
+		opacity: 0.28;
+	}
+}
+@keyframes flash {
+	0%,
+	62%,
+	69% {
+		opacity: 0;
+	}
+	60%,
+	65% {
+		opacity: 1;
+	}
+}
+@keyframes campfire {
+	to {
+		transform: translate(-1px, -3px);
+	}
+}

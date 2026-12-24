@@ -59,6 +59,7 @@
 					<div v-if="mobileSheet" aria-hidden="true" class="sheet-handle" data-sheet-drag-handle />
 					<div
 						v-if="!hideHeader"
+						data-modal-heading
 						data-tauri-drag-region
 						class="grid grid-cols-[1fr_auto] items-center gap-4 p-6 border-solid border-0 border-b-[1px] border-surface-5 max-w-full"
 					>
@@ -158,6 +159,7 @@
 
 					<div
 						v-if="$slots.actions"
+						data-modal-actions
 						:class="{ 'pt-4 border-0 border-t border-solid border-surface-5': actionsDivider }"
 						class="p-4"
 					>
@@ -355,6 +357,7 @@ useResizeObserver(modalBodyRef, ([entry]) => {
 		!visible.value ||
 		!props.animateResize ||
 		prefersReducedMotion.value ||
+		entry.target.ownerDocument.documentElement.hasAttribute('data-reduce-motion') ||
 		fromHeight === undefined ||
 		Math.abs(height - fromHeight) < 1
 	) {
@@ -493,6 +496,7 @@ async function transitionContent(update: () => void) {
 	if (
 		!body ||
 		!visible.value ||
+		body.ownerDocument.documentElement.hasAttribute('data-reduce-motion') ||
 		getModalWindow().matchMedia('(prefers-reduced-motion: reduce)').matches
 	) {
 		update()

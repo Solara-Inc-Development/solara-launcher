@@ -12,11 +12,13 @@ import {
 } from '@modrinth/ui'
 import { useQuery } from '@tanstack/vue-query'
 import dayjs from 'dayjs'
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watchEffect } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
+import { biomeCover, syncInstanceCovers } from '@/features/home/scenes'
+import { isFavorite } from '@/features/library/use-favorites'
 import NavButton from '@/components/ui/NavButton.vue'
-import { useAppEvent } from '@/composables/use-app-event'
+import { useRunningGames } from '@/app/runtime/running-games'
 import { useAppSettings } from '@/composables/use-app-settings.ts'
 import { handleSevereError } from '@/composables/use-error.js'
 import {
@@ -26,7 +28,6 @@ import {
 import { useHiddenInstances } from '@/features/library/hidden-instances/use-hidden-instances'
 import { trackEvent } from '@/helpers/analytics'
 import { getInstanceIconUrl, kill, run } from '@/helpers/instance'
-import { get_all } from '@/helpers/process'
 import { showInstanceInFolder } from '@/helpers/utils'
 import { instanceListQueryOptions } from '@/pages/instance/query-options'
 
@@ -40,7 +41,7 @@ const instancesQuery = useQuery(instanceListQueryOptions())
 const router = useRouter()
 const route = useRoute()
 const instanceOptions = ref()
-const runningInstances = ref([])
+const { ids: runningInstances } = useRunningGames()
 
 const { formatMessage } = useVIntl()
 
@@ -68,6 +69,10 @@ const allInstances = computed(() =>
 			return dateB - dateA
 		}),
 )
+
+watchEffect(() => {
+	syncInstanceCovers(allInstances.value.map((instance) => instance.id))
+})
 const dragging = ref(false)
 const quickInstances = useQuickInstanceLimit()
 
@@ -77,7 +82,13 @@ const maxVisible = computed(() =>
 const visibleCount = computed(() =>
 	Math.min(quickInstances.limit.value ?? maxVisible.value, maxVisible.value),
 )
-const recentInstances = computed(() => allInstances.value.slice(0, visibleCount.value))
+const favoriteInstances = computed(() => allInstances.value.filter(isFavorite))
+const recentInstances = computed(() => {
+	const collection = favoriteInstances.value.length
+		? [...favoriteInstances.value, ...allInstances.value.filter((item) => !isFavorite(item))]
+		: allInstances.value
+	return collection.slice(0, visibleCount.value)
+})
 const canDrag = computed(() => maxVisible.value > 0)
 const showOverdrag = ref(false)
 
@@ -86,7 +97,7 @@ function isInstanceActive(instanceId) {
 }
 
 function isInstanceRunning(instanceId) {
-	return runningInstances.value.includes(instanceId)
+	return runningInstances.value.has(instanceId)
 }
 
 const updateMaxAuto = () => {
@@ -96,9 +107,7 @@ const updateMaxAuto = () => {
 	const gap = rem * 0.25
 	maxAuto.value = Math.max(
 		0,
-		Math.floor(
-			(container.value.clientHeight - dividerHeight - gap) / (2.5 * rem + gap),
-		),
+		Math.floor((container.value.clientHeight - dividerHeight - gap) / (2.5 * rem + gap)),
 	)
 }
 
@@ -240,13 +249,10 @@ const onDividerPointerUp = (event) => {
 
 await instancesQuery.suspense().catch(handleError)
 
-useAppEvent('process', checkProcesses)
-
 onMounted(() => {
 	resizeObserver = new ResizeObserver(updateMaxAuto)
 	resizeObserver.observe(container.value)
 	updateMaxAuto()
-	checkProcesses()
 })
 
 onUnmounted(() => {
@@ -289,11 +295,6 @@ const dividerTooltip = computed(() => {
 	}
 	return formatMessage(visibleCount.value === 0 ? messages.dragShowTooltip : messages.dragTooltip)
 })
-
-async function checkProcesses() {
-	const processes = (await get_all().catch(handleError)) ?? []
-	runningInstances.value = processes.map((process) => process.instance_id)
-}
 
 async function playInstance(instance) {
 	if (instance.launch_blocked || instance.install_stage !== 'installed') return
@@ -355,75 +356,100 @@ function openContextMenu(event, instance) {
 </script>
 
 <template>
-	<div ref="container" class="flex min-h-0 flex-1 flex-col items-center gap-1 w-full">
-		<div :aria-label="formatMessage(messages.title)" class="w-full flex flex-col items-center">
-			<TransitionGroup name="quick-instance" tag="div" class="flex shrink-0 flex-col items-center">
-				<NavButton
-					v-for="instance in recentInstances"
-					:key="instance.id"
-					v-tooltip.right="instance.name"
-					class="quick-instance-item group relative"
-					:to="`/instance/${encodeURIComponent(instance.id)}`"
-					:is-primary="() => isInstanceActive(instance.id)"
-					@contextmenu.prevent.stop="(event) => openContextMenu(event, instance)"
+	<div class="flex min-h-0 flex-1 flex-col items-center w-full">
+		<span v-if="allInstances.length" class="nav-heading">{{ favoriteInstances.length ? 'Quick access' : 'Recent' }}</span>
+		<div ref="container" class="flex min-h-0 flex-1 flex-col items-center gap-1 w-full">
+			<div :aria-label="formatMessage(messages.title)" class="w-full flex flex-col items-center">
+				<TransitionGroup
+					name="quick-instance"
+					tag="div"
+					class="flex w-full shrink-0 flex-col items-center"
 				>
-					<Avatar
-						:src="getInstanceIconUrl(instance.icon_path)"
-						size="32px"
-						:tint-by="instance.id"
-						:class="`rounded-[9px] transition-transform duration-150 ${
-							instance.install_stage !== 'installed'
-								? 'brightness-[0.28] scale-[0.86]'
-								: ''
-						}`"
-						pad-transparent-corners
-					/>
-					<span
-						v-if="isInstanceRunning(instance.id)"
-						class="absolute bottom-0.5 right-0.5 size-2.5 rounded-full bg-emerald-400 ring-2 ring-[var(--color-raised-bg)] z-10 pointer-events-none"
-					/>
-					<div
-						v-else-if="instance.install_stage !== 'installed'"
-						class="absolute inset-0 flex items-center justify-center z-10 pointer-events-none"
+					<NavButton
+						v-for="instance in recentInstances"
+						:key="instance.id"
+						v-tooltip.right="instance.name"
+						:label="instance.name"
+						class="quick-instance-item group relative"
+						:to="`/instance/${encodeURIComponent(instance.id)}`"
+						:is-primary="() => isInstanceActive(instance.id)"
+						@contextmenu.prevent.stop="(event) => openContextMenu(event, instance)"
 					>
-						<SpinnerIcon class="animate-spin w-4 h-4 text-brand" />
-					</div>
-				</NavButton>
-			</TransitionGroup>
-		</div>
-		<ContextMenu ref="instanceOptions" :label="formatMessage(messages.instanceActions)" />
-		<div
-			v-tooltip.right="dividerTooltip"
-			role="separator"
-			aria-orientation="horizontal"
-			:tabindex="canDrag ? 0 : undefined"
-			:aria-valuemin="canDrag ? 0 : undefined"
-			:aria-valuemax="canDrag ? maxVisible : undefined"
-			:aria-valuenow="canDrag ? visibleCount : undefined"
-			class="mt-auto flex shrink-0 items-center justify-center py-1 select-none w-full"
-			:class="canDrag ? 'cursor-ns-resize touch-none group' : ''"
-			@pointerdown="onDividerPointerDown"
-			@pointermove="onDividerPointerMove"
-			@pointerup="onDividerPointerUp"
-			@pointercancel="onDividerPointerUp"
-			@keydown.up.prevent="nudgeLimit(-1)"
-			@keydown.down.prevent="nudgeLimit(1)"
-		>
+						<img v-if="!instance.icon_path" :src="biomeCover(instance.id)" alt="" class="nav-cover" />
+						<Avatar
+							v-else
+							:src="getInstanceIconUrl(instance.icon_path)"
+							size="28px"
+							:tint-by="instance.id"
+							:class="`rounded-[9px] transition-transform duration-150 ${
+								instance.install_stage !== 'installed' ? 'brightness-[0.28] scale-[0.86]' : ''
+							}`"
+							pad-transparent-corners
+						/>
+						<span
+							v-if="isInstanceRunning(instance.id)"
+							class="absolute bottom-0.5 right-0.5 size-2.5 rounded-full bg-emerald-400 ring-2 ring-[var(--color-raised-bg)] z-10 pointer-events-none"
+						/>
+						<div
+							v-else-if="instance.install_stage !== 'installed'"
+							class="absolute inset-y-0 left-0 w-10 flex items-center justify-center z-10 pointer-events-none"
+						>
+							<SpinnerIcon class="animate-spin w-4 h-4 text-brand" />
+						</div>
+					</NavButton>
+				</TransitionGroup>
+			</div>
+			<ContextMenu ref="instanceOptions" :label="formatMessage(messages.instanceActions)" />
 			<div
-				class="w-7 rounded-full transition-all duration-150"
-				:class="
-					showOverdrag
-						? 'h-[2px] bg-red w-8'
-						: canDrag
-							? 'h-[2px] bg-[color-mix(in_srgb,var(--color-contrast)_20%,transparent)] group-hover:bg-brand group-hover:w-8 group-focus-visible:bg-brand'
-							: 'h-px bg-[color-mix(in_srgb,var(--color-contrast)_16%,transparent)]'
-				"
-			></div>
+				v-tooltip.right="dividerTooltip"
+				role="separator"
+				aria-orientation="horizontal"
+				:tabindex="canDrag ? 0 : undefined"
+				:aria-valuemin="canDrag ? 0 : undefined"
+				:aria-valuemax="canDrag ? maxVisible : undefined"
+				:aria-valuenow="canDrag ? visibleCount : undefined"
+				class="mt-auto flex shrink-0 items-center justify-center py-1 select-none w-full"
+				:class="canDrag ? 'cursor-ns-resize touch-none group' : ''"
+				@pointerdown="onDividerPointerDown"
+				@pointermove="onDividerPointerMove"
+				@pointerup="onDividerPointerUp"
+				@pointercancel="onDividerPointerUp"
+				@keydown.up.prevent="nudgeLimit(-1)"
+				@keydown.down.prevent="nudgeLimit(1)"
+			>
+				<div
+					class="w-7 rounded-full transition-all duration-150"
+					:class="
+						showOverdrag
+							? 'h-[2px] bg-red w-8'
+							: canDrag
+								? 'h-[2px] bg-[color-mix(in_srgb,var(--color-contrast)_20%,transparent)] group-hover:bg-brand group-hover:w-8 group-focus-visible:bg-brand'
+								: 'h-px bg-[color-mix(in_srgb,var(--color-contrast)_16%,transparent)]'
+					"
+				></div>
+			</div>
 		</div>
 	</div>
 </template>
 
 <style scoped lang="scss">
+.nav-cover { width: 1.8rem; height: 1.8rem; object-fit: cover; image-rendering: pixelated; border-radius: .48rem; flex: none; }
+.nav-heading {
+	align-self: start;
+	margin: 0 0 0.4rem 0.75rem;
+	color: var(--color-secondary);
+	font-weight: 750;
+	font-size: 0.65rem;
+	text-transform: uppercase;
+	letter-spacing: 0.13em;
+}
+
+@media (max-width: 1149px) {
+	.nav-heading {
+		display: none;
+	}
+}
+
 .top-divider {
 	height: 0.75rem;
 }

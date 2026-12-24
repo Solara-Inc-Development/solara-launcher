@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
 use std::io::Read;
 use std::path::{Component, Path, PathBuf};
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 use theseus::data::{InstanceLink, ModLoader};
 use theseus::install::{InstallJobStatus, create_instance, get_job};
 use theseus::{LoadingBarType, emit_loading, init_loading};
@@ -133,6 +133,12 @@ struct ResolvedCurseForgeFile {
     restricted: bool,
 }
 
+fn ends_with_ignore_ascii_case(haystack: &str, suffix: &str) -> bool {
+    haystack.len() >= suffix.len()
+        && haystack.as_bytes()[haystack.len() - suffix.len()..]
+            .eq_ignore_ascii_case(suffix.as_bytes())
+}
+
 fn is_allowed_download_url(raw: &str) -> bool {
     let Ok(parsed) = url::Url::parse(raw) else {
         return false;
@@ -143,12 +149,11 @@ fn is_allowed_download_url(raw: &str) -> bool {
     let Some(host) = parsed.host_str() else {
         return false;
     };
-    let host_lower = host.to_ascii_lowercase();
-    host_lower == "edge.forgecdn.net"
-        || host_lower == "mediafilez.forgecdn.net"
-        || host_lower == "media.forgecdn.net"
-        || host_lower.ends_with(".forgecdn.net")
-        || host_lower.ends_with(".curseforge.com")
+    host.eq_ignore_ascii_case("edge.forgecdn.net")
+        || host.eq_ignore_ascii_case("mediafilez.forgecdn.net")
+        || host.eq_ignore_ascii_case("media.forgecdn.net")
+        || ends_with_ignore_ascii_case(host, ".forgecdn.net")
+        || ends_with_ignore_ascii_case(host, ".curseforge.com")
 }
 
 fn parse_curseforge_loader(loaders: &[CurseForgeManifestLoader]) -> (ModLoader, Option<String>) {
@@ -227,21 +232,28 @@ fn sanitize_mod_filename(raw: &str, fallback_id: u64) -> String {
 }
 
 fn target_subdir_for_file(file_name: &str) -> &'static str {
-    let lower = file_name.to_ascii_lowercase();
-    if lower.ends_with(".zip") {
+    if ends_with_ignore_ascii_case(file_name, ".zip") {
         "resourcepacks"
     } else {
         "mods"
     }
 }
 
-async fn build_http_client() -> anyhow::Result<reqwest::Client> {
-    reqwest::Client::builder()
-        .user_agent("Solara-Launcher/0.0.82 (+https://app.solara-inc.in)")
+fn shared_http_client() -> anyhow::Result<&'static reqwest::Client> {
+    static CLIENT: OnceLock<reqwest::Client> = OnceLock::new();
+    if let Some(client) = CLIENT.get() {
+        return Ok(client);
+    }
+    let client = reqwest::Client::builder()
+        .user_agent("Solara-Launcher/0.0.118 (+https://app.solara-inc.in)")
         .timeout(std::time::Duration::from_secs(60))
         .connect_timeout(std::time::Duration::from_secs(15))
+        .pool_max_idle_per_host(8)
+        .tcp_nodelay(true)
         .build()
-        .context("Failed to initialize HTTP client")
+        .context("Failed to initialize HTTP client")?;
+    let _ = CLIENT.set(client);
+    Ok(CLIENT.get().expect("HTTP client initialized"))
 }
 
 #[tauri::command]
@@ -282,7 +294,7 @@ async fn curseforge_install_content_inner(
     let target_dir = instance_dir.join(subdir);
     tokio::fs::create_dir_all(&target_dir).await?;
 
-    let client = build_http_client().await?;
+    let client = shared_http_client()?;
     let resp = client
         .get(&request.download_url)
         .send()
@@ -324,7 +336,7 @@ async fn curseforge_install_modpack_inner(
         bail!("Unsupported or non-HTTPS CurseForge download URL");
     }
 
-    let client = build_http_client().await?;
+    let client = shared_http_client()?;
     let pack_title = if request.name.trim().is_empty() {
         format!("CurseForge Pack {}", request.mod_id)
     } else {
@@ -450,13 +462,14 @@ async fn curseforge_install_modpack_inner(
 
         let _ = emit_loading(&loading_bar, 18.0, Some("Extracting modpack overrides"));
 
-        // 5. Extract overrides safely on a blocking thread
+        // 5. Extract overrides safely on a blocking thread with buffered I/O
         let zip_bytes_for_extract = zip_bytes.clone();
         let overrides_prefix = manifest.overrides.clone();
         let instance_dir_for_extract = instance_dir.clone();
         tokio::task::spawn_blocking(move || -> anyhow::Result<()> {
             let cursor = std::io::Cursor::new(&zip_bytes_for_extract);
             let mut archive = zip::ZipArchive::new(cursor)?;
+            let mut created_dirs: HashSet<PathBuf> = HashSet::new();
             for i in 0..archive.len() {
                 let mut file = archive.by_index(i)?;
                 if file.is_dir() {
@@ -470,11 +483,14 @@ async fn curseforge_install_modpack_inner(
                     continue;
                 };
                 let dest = instance_dir_for_extract.join(&rel_path);
-                if let Some(parent) = dest.parent() {
+                if let Some(parent) = dest.parent()
+                    && created_dirs.insert(parent.to_path_buf())
+                {
                     std::fs::create_dir_all(parent)?;
                 }
-                let mut out = std::fs::File::create(&dest)?;
-                std::io::copy(&mut file, &mut out)?;
+                let out = std::fs::File::create(&dest)?;
+                let mut writer = std::io::BufWriter::with_capacity(64 * 1024, out);
+                std::io::copy(&mut file, &mut writer)?;
             }
             Ok(())
         })
@@ -486,7 +502,7 @@ async fn curseforge_install_modpack_inner(
             manifest.files.iter().filter(|f| f.required).collect();
 
         let mut resolved_all: Vec<ResolvedCurseForgeFile> = Vec::with_capacity(required_files.len());
-        let mut seen_file_ids = HashSet::new();
+        let mut seen_file_ids = HashSet::with_capacity(required_files.len());
         let file_ids: Vec<u64> = required_files
             .iter()
             .filter_map(|f| {
@@ -524,8 +540,8 @@ async fn curseforge_install_modpack_inner(
         }
 
         let mut restricted_mods: Vec<CurseForgeRestrictedMod> = Vec::new();
-        let mut downloadable: Vec<ResolvedCurseForgeFile> = Vec::new();
-        let mut resolved_ids = HashSet::new();
+        let mut downloadable: Vec<ResolvedCurseForgeFile> = Vec::with_capacity(resolved_all.len());
+        let mut resolved_ids = HashSet::with_capacity(resolved_all.len());
 
         for f in resolved_all {
             resolved_ids.insert(f.id);
@@ -569,12 +585,29 @@ async fn curseforge_install_modpack_inner(
             50.0
         };
 
+        // Pre-create target subdirectories once instead of per downloaded file
+        let mut needs_mods = false;
+        let mut needs_resourcepacks = false;
+        for file in &downloadable {
+            if ends_with_ignore_ascii_case(&file.file_name, ".zip") {
+                needs_resourcepacks = true;
+            } else {
+                needs_mods = true;
+            }
+        }
+        if needs_mods {
+            tokio::fs::create_dir_all(instance_dir.join("mods")).await?;
+        }
+        if needs_resourcepacks {
+            tokio::fs::create_dir_all(instance_dir.join("resourcepacks")).await?;
+        }
+
         let semaphore = Arc::new(Semaphore::new(8));
         let mut handles = Vec::with_capacity(total_downloads);
 
         for file in downloadable {
             let sem = Arc::clone(&semaphore);
-            let client_clone = client.clone();
+            let client_ref = client;
             let instance_dir_clone = instance_dir.clone();
             let bar_clone = loading_bar.clone();
             handles.push(tokio::spawn(async move {
@@ -582,11 +615,9 @@ async fn curseforge_install_modpack_inner(
                 let url = file.download_url.as_deref().unwrap_or_default();
                 let clean_name = sanitize_mod_filename(&file.file_name, file.id);
                 let subdir = target_subdir_for_file(&clean_name);
-                let dest_dir = instance_dir_clone.join(subdir);
-                tokio::fs::create_dir_all(&dest_dir).await?;
-                let dest_path = dest_dir.join(&clean_name);
+                let dest_path = instance_dir_clone.join(subdir).join(&clean_name);
 
-                let bytes = client_clone
+                let bytes = client_ref
                     .get(url)
                     .send()
                     .await

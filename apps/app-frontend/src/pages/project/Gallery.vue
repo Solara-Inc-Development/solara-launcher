@@ -1,5 +1,5 @@
 <template>
-	<div class="gallery">
+	<div class="project-photos gallery">
 		<div
 			v-for="(image, index) in filteredGallery"
 			:key="image.url"

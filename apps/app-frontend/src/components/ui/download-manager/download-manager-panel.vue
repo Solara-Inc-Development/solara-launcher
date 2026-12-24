@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DeskArt from '@/components/ui/DeskArt.vue'
 import { CheckIcon, DownloadIcon, TrashIcon } from '@modrinth/assets'
 import { defineMessages, injectPageContext, useFormatNumber, useScrollIndicator, useVIntl } from '@modrinth/ui'
 import { useResizeObserver } from '@vueuse/core'
@@ -79,7 +80,7 @@ const headerSubtitle = computed(() => {
 	if (props.completedJobs.length > 0) {
 		return `${formatNumber(props.completedJobs.length)} saved in history`
 	}
-	return 'Ready for Java, modpacks & updates'
+	return 'Java, modpacks and updates'
 })
 
 defineExpose({ focus: () => panel.value?.focus() })
@@ -94,7 +95,7 @@ defineExpose({ focus: () => panel.value?.focus() })
 		class="solara-dl-panel flex w-[392px] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-[1.25rem] outline-none"
 	>
 		<!-- Solara Drawer Header -->
-		<div class="solara-dl-header flex shrink-0 items-center justify-between gap-3 px-4 pb-3 pt-4">
+		<div v-landscape-motion class="solara-dl-header flex shrink-0 items-center justify-between gap-3 px-4 pb-3 pt-4">
 			<div class="flex min-w-0 items-center gap-3">
 				<div
 					class="solara-dl-brand-icon flex size-9 shrink-0 items-center justify-center rounded-xl"
@@ -104,7 +105,7 @@ defineExpose({ focus: () => panel.value?.focus() })
 				</div>
 				<div class="flex min-w-0 flex-col">
 					<span class="truncate text-[15px] font-bold tracking-tight text-contrast">
-						Solara Downloads
+						Downloads
 					</span>
 					<span class="truncate text-xs font-medium text-secondary">
 						{{ headerSubtitle }}
@@ -118,6 +119,7 @@ defineExpose({ focus: () => panel.value?.focus() })
 			>
 				{{ rate }}
 			</span>
+			<DeskArt v-else kind="parcel" />
 		</div>
 
 		<!-- Segmented Solara Tabs -->
@@ -233,7 +235,7 @@ defineExpose({ focus: () => panel.value?.focus() })
 							</div>
 							<span class="text-sm font-semibold text-contrast">No active downloads</span>
 							<p class="m-0 max-w-[16rem] text-xs leading-relaxed text-secondary">
-								Java runtimes, modpack installs, and launcher updates will show live progress here.
+								New downloads will appear here. You can find finished items in History.
 							</p>
 						</div>
 					</template>
@@ -288,7 +290,7 @@ defineExpose({ focus: () => panel.value?.focus() })
 		0 0 0 1px color-mix(in srgb, var(--surface-5) 65%, rgba(56, 189, 248, 0.16));
 }
 
-:global(.light-mode) .solara-dl-panel {
+.light-mode .solara-dl-panel {
 	--solara-dl-bg: #ffffff;
 	box-shadow:
 		0 20px 44px rgba(15, 23, 42, 0.14),
@@ -304,7 +306,7 @@ defineExpose({ focus: () => panel.value?.focus() })
 	color: #38bdf8;
 }
 
-:global(.light-mode) .solara-dl-speed-chip {
+.light-mode .solara-dl-speed-chip {
 	background: rgba(2, 132, 199, 0.1);
 	color: #0284c7;
 }
@@ -328,7 +330,7 @@ defineExpose({ focus: () => panel.value?.focus() })
 	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16);
 }
 
-:global(.light-mode) .solara-dl-tab.is-active {
+.light-mode .solara-dl-tab.is-active {
 	background: #ffffff;
 	box-shadow: 0 1px 4px rgba(15, 23, 42, 0.1);
 }
@@ -338,7 +340,7 @@ defineExpose({ focus: () => panel.value?.focus() })
 	color: #38bdf8;
 }
 
-:global(.light-mode) .solara-dl-tab-count {
+.light-mode .solara-dl-tab-count {
 	background: rgba(2, 132, 199, 0.12);
 	color: #0284c7;
 }

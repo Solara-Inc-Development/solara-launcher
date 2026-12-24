@@ -15,7 +15,9 @@ test('Main AppSettingsModal adapts to White/light theme without hardcoded OLED b
 	assert.doesNotMatch(src, /hover:bg-white\/10/)
 	assert.match(src, /background:\s*var\(--color-bg\)/)
 	assert.match(src, /background:\s*color-mix\(in srgb, var\(--surface-2\)/)
-	assert.match(src, /:global\(\.light-mode\)\s+\.solara-app-settings-shell/)
+	// Vue drops the trailing selector if only the ancestor is inside :global().
+	assert.match(src, /^\.light-mode\s+\.solara-app-settings-shell\s*\{/m)
+	assert.doesNotMatch(src, /:global\(\.light-mode\)\s+\.solara-app-settings-shell/)
 })
 
 test('Shell sidebar, project header, window settings, and update modal use theme-aware surfaces', () => {
@@ -64,22 +66,66 @@ test('Weak-internet login cancellation, stage feedback, and timeout safeguards a
 	assert.match(authErrors, /minecraft_auth_timeout/)
 
 	const newsQueries = read('apps/app-frontend/src/features/news/queries.ts')
-	assert.match(newsQueries, /new AbortController\(\)/)
+	assert.match(newsQueries, /fetchSolaraBootstrapReleases/)
+	const solaraCatalog = read('apps/app-frontend/src/platform/solara-catalog.ts')
+	assert.match(solaraCatalog, /new AbortController\(\)/)
 
 	const tauriClient = read('packages/api-client/src/platform/tauri.ts')
 	assert.match(tauriClient, /new AbortController\(\)/)
 	assert.match(tauriClient, /signal:\s*controller\.signal/)
 })
 
-test('Home page includes Jump Back In and Quick Launchpad between Welcome Hero and News/Updates', () => {
+test('Home provides direct launch, accessible quick play, favorites, news and shortcuts', () => {
 	const home = read('apps/app-frontend/src/pages/Index.vue')
 	const template = home.slice(home.indexOf('<template>'))
-	const welcomeIdx = template.indexOf('Welcome Back,')
-	const jumpBackInIdx = template.indexOf('Jump Back In')
-	const launchpadIdx = template.indexOf('solara-launchpad-tile')
-	const newsIdx = template.indexOf('All News from Solara')
-	assert.ok(welcomeIdx > 0, 'Welcome hero must exist')
-	assert.ok(jumpBackInIdx > welcomeIdx, 'Jump Back In must appear below Welcome hero')
-	assert.ok(launchpadIdx > jumpBackInIdx, 'Quick Launchpad must appear below Jump Back In')
-	assert.ok(newsIdx > launchpadIdx, 'News section must appear below Quick Launchpad')
+	assert.match(template, /<ScenePicker/)
+	assert.match(template, /Welcome Back,/)
+	assert.match(template, /Good To See You Back :\]/)
+	assert.match(template, /<SkinPreviewRenderer/)
+	assert.match(template, /All News from Solara/)
+	assert.match(template, /All updates of Solara Launcher/)
+	assert.match(template, /handleToggleInstance\(selected\)/)
+	assert.match(template, /handleToggleInstance\(inst\)/)
+	assert.match(template, /<FavoriteButton/)
+	assert.match(template, /openAllVersions/)
+	assert.match(template, /openAllNews/)
+	assert.match(template, /solara-launchpad-tile/)
+	assert.ok(template.indexOf('class="solara-hero"') < template.indexOf('class="play-shelf"'))
+	assert.ok(template.indexOf('class="play-shelf"') < template.indexOf('class="home-bottom"'))
+})
+
+test('Instance cover catalog provides 12 distinct banners and collision-free assignment', () => {
+	const scenesSrc = read('apps/app-frontend/src/features/home/scenes.ts')
+	const coverNames = [
+		'grove.png',
+		'blossom.png',
+		'frost.png',
+		'canyon.png',
+		'twilight.png',
+		'embers.png',
+		'lagoon.png',
+		'mushroom.png',
+		'jungle.png',
+		'endspire.png',
+		'bastion.png',
+		'meadow.png',
+	]
+	for (const file of coverNames) {
+		const full = path.join(root, 'apps/app-frontend/src/features/home', file)
+		assert.ok(fs.existsSync(full), `Missing cover artwork: ${file}`)
+	}
+	assert.match(scenesSrc, /export function syncInstanceCovers/)
+	assert.match(scenesSrc, /assignedCovers/)
+
+	const coverPrintSrc = read('apps/app-frontend/src/features/home/CoverPrint.vue')
+	for (const label of [
+		'Coral lagoon',
+		'Mushroom isle',
+		'Bamboo canopy',
+		'Endspire',
+		'Crimson bastion',
+		'Sunlit meadow',
+	]) {
+		assert.match(coverPrintSrc, new RegExp(label))
+	}
 })
