@@ -35,7 +35,6 @@ html.light-mode
 
 // Leaving the tools on a solid surface keeps contrast independent of the painting.
 .app-viewport .landmark {
-	--scape: var(--sky-ice);
 	--hue: #418bdc;
 	position: relative;
 	isolation: isolate;
@@ -46,42 +45,26 @@ html.light-mode
 	background: color-mix(in srgb, var(--hue) 11%, var(--solara-panel));
 	box-shadow: inset 0 0 0 1px var(--desk-line);
 	border: none;
-	&::before {
-		content: '';
-		position: absolute;
-		z-index: -1;
-		pointer-events: none;
-		inset: 0 auto 0 20%;
-		width: 44%;
-		border-radius: inherit;
-		background: var(--scape) 50% 52% / cover no-repeat;
-		image-rendering: pixelated;
-		mask-image: linear-gradient(90deg, transparent, black 36%, black 64%, transparent);
-	}
 	&.library-land {
-		--scape: var(--sky-grove);
 		--hue: #48c49d;
 	}
 	&.packs-land {
-		--scape: var(--sky-mesa);
 		--hue: #ff964d;
 	}
 	&.studio-land {
-		--scape: var(--sky-cherry);
 		--hue: #ef86b7;
-		&::before {
-			left: 20%;
-			width: 28%;
-		}
 	}
 	&.gallery-land {
-		--scape: var(--sky-twilight);
 		--hue: #9989fe;
-		&::before {
-			left: 49%;
-			width: 51%;
-			mask-image: linear-gradient(90deg, transparent, black 53%);
+		.desk-art {
+			position: absolute;
+			right: 8%;
+			top: 50%;
+			translate: 0 -50%;
 		}
+	}
+	.desk-art {
+		margin-inline: auto;
 	}
 	.section-label,
 	.view-title,
@@ -157,14 +140,13 @@ html.light-mode
 	border-radius: 0.85rem;
 	background: var(--solara-panel);
 }
-@media (max-width: 1230px) {
-	.app-viewport .landmark:not(.gallery-land)::before {
-		left: 23%;
-		width: 30%;
-		opacity: 0.65;
+@media (max-width: 1250px) {
+	.landmark .desk-art,
+	.solara-instance-header .desk-art {
+		width: 7rem;
 	}
-	.app-viewport .studio-land::before {
-		opacity: 0.24;
+	.studio-land .desk-art {
+		display: none;
 	}
 }
 @media (max-width: 1023px) {
@@ -172,11 +154,9 @@ html.light-mode
 		min-height: auto;
 		padding: 1rem;
 	}
-	.app-viewport .landmark.studio-land::before {
-		left: 35%;
-		width: 65%;
-		mask-image: linear-gradient(90deg, transparent 40%, black 95%);
-		opacity: 0.9;
+	.app-viewport .landmark:not(.gallery-land) .desk-art,
+	.solara-instance-header .desk-art {
+		display: none;
 	}
 }
 @media (max-height: 650px) {
@@ -185,38 +165,12 @@ html.light-mode
 		padding-block: 0.75rem;
 	}
 }
-@media (prefers-reduced-motion: no-preference) {
-	.landmark::before {
-		animation: landscape-intro 0.34s ease-out;
-	}
-	@keyframes landscape-intro {
-		from {
-			opacity: 0;
-			transform: translateX(0.55rem);
-		}
-	}
-}
-
-// The same instance art follows the player from Library to each management tab.
 .instance-desk .solara-instance-header {
 	padding: 1.2rem;
 	border-radius: 1.2rem;
 	background: var(--solara-panel);
 	box-shadow: inset 0 0 0 1px var(--desk-line);
 	isolation: isolate;
-	&::before {
-		content: '';
-		position: absolute;
-		inset: 0;
-		z-index: -1;
-		border-radius: inherit;
-		left: 30%;
-		width: 38%;
-		background: var(--cover) center / cover no-repeat;
-		image-rendering: pixelated;
-		mask-image: linear-gradient(90deg, transparent, black 50%, transparent);
-		opacity: 0.48;
-	}
 	.profile-art {
 		height: 4.35rem;
 		width: 4.35rem;
@@ -232,9 +186,6 @@ html.light-mode
 		flex-shrink: 0;
 	}
 	@media (max-width: 1160px) {
-		&::before {
-			opacity: 0.16;
-		}
 		padding: 1rem;
 	}
 }
@@ -404,37 +355,14 @@ body .modal-root .modal-body {
 		border: 1px solid var(--desk-line);
 	}
 	.preferences-title {
-		--art: var(--profile-cover, var(--sky-cherry));
 		background: var(--solara-panel);
 		isolation: isolate;
 		position: relative;
 		border-color: var(--desk-line);
 		min-height: 5.2rem;
-		&[data-tab='java'],
-		&[data-tab='hooks'] {
-			--art: var(--sky-ember);
-		}
-		&[data-tab='window'] {
-			--art: var(--sky-ice);
-		}
-		&[data-tab='troubleshooting'] {
-			--art: var(--sky-mesa);
-		}
-		&[data-tab='resources'] {
-			--art: var(--sky-grove);
-		}
-		&[data-tab='developer'] {
-			--art: var(--sky-twilight);
-		}
-		&::before {
-			content: '';
-			position: absolute;
-			z-index: -1;
-			inset: 0 0 0 auto;
-			width: 35%;
-			background: var(--art) center / cover;
-			image-rendering: pixelated;
-			mask-image: linear-gradient(90deg, transparent, black 64%, transparent);
+		.desk-art {
+			width: 7rem;
+			margin-left: auto;
 		}
 		h2 {
 			font-size: 1.18rem;
@@ -490,7 +418,7 @@ body .modal-root .modal-body {
 }
 @media (max-width: 900px) {
 	.modal-body :is(.solara-app-settings-shell, .solara-inst-settings) .preferences-title {
-		&::before {
+		.desk-art {
 			display: none;
 		}
 		> div {
@@ -571,14 +499,8 @@ body .solara-dl-panel {
 		position: relative;
 		isolation: isolate;
 		margin-bottom: 0.85rem;
-		&::before {
-			content: '';
-			position: absolute;
-			inset: 0 0 0 55%;
-			background: var(--sky-ice) center / cover;
-			mask-image: linear-gradient(90deg, transparent, black);
-			image-rendering: pixelated;
-			z-index: -1;
+		.desk-art {
+			width: 6rem;
 		}
 	}
 	.solara-dl-speed-chip {
@@ -730,9 +652,6 @@ body .solara-dl-panel {
 	.app-viewport .solara-instance-header .profile-actions {
 		width: 100%;
 	}
-	.app-viewport .landmark:not(.studio-land, .gallery-land)::before {
-		opacity: 0.28;
-	}
 }
 
 // Only the small effects move. The artwork and viewport stay stationary.
@@ -742,69 +661,104 @@ html[data-reduce-motion] .world-art .lights {
 	display: none;
 }
 @media (prefers-reduced-motion: no-preference) {
-	html[data-window-active]:not([data-reduce-motion], [data-scenery-effect="Off"]) {
+	html[data-window-active]:not([data-reduce-motion], [data-scenery-effect='Off']) {
 		body:not(:has(.modal-container.shown)) .world-art[data-in-view] .weather {
 			display: block;
 		}
-		body:not(:has(.modal-container.shown)) :is(.landmark, .solara-instance-header)[data-in-view],
+		body:not(:has(.modal-container.shown, dialog[open]))
+			:is(.landmark, .solara-instance-header)[data-in-view],
 		.preferences-title[data-in-view],
 		.solara-dl-header[data-in-view] {
-			&::after {
-				content: '';
-				pointer-events: none;
-				position: absolute;
-				z-index: -1;
-				left: 40%;
-				top: 26%;
-				width: 3px;
-				height: 3px;
-				background: currentColor;
-				color: #f7ffda;
-				box-shadow:
-					1.5rem 0.8rem,
-					4.1rem -0.45rem,
-					-2.2rem 0.6rem,
-					-4rem 0.2rem;
-				animation: flakes 5.5s steps(38) infinite;
+			.desk-art {
+				.tail {
+					animation: tabby-tail 4.8s steps(5) infinite;
+				}
+				.sleep {
+					animation: catnap 3.6s steps(2) infinite;
+				}
+				.sway {
+					animation: hanger 4s steps(6) infinite alternate;
+				}
+				.float {
+					animation: levitate 2.6s steps(4) infinite alternate;
+				}
+				.lid {
+					animation: treasure 5s steps(4) infinite;
+				}
+				.gleam {
+					animation: glint 3.8s steps(3) infinite;
+				}
+				.blink {
+					animation: glint 1.4s steps(1) infinite;
+				}
+				&.camera .blink {
+					animation: flash 5s steps(1) infinite;
+				}
+				&.camp .blink {
+					animation: campfire 750ms steps(3) infinite alternate;
+				}
 			}
-		}
-		.app-viewport .studio-land[data-in-view]::after {
-			left: 35%;
-			color: #ffd3ee;
-		}
-		.app-viewport .gallery-land[data-in-view]::after {
-			left: 78%;
-			color: #b9eeff;
-		}
-		.app-viewport :is(.library-land, .packs-land, .solara-instance-header)[data-in-view]::after {
-			animation-direction: reverse;
-			color: #fff4b1;
-		}
-		.preferences-title[data-in-view]::after,
-		.solara-dl-header[data-in-view]::after {
-			left: 82%;
-			top: 18%;
-			box-shadow:
-				1.6rem 0.2rem,
-				-0.95rem -0.4rem;
 		}
 	}
 }
-@keyframes flakes {
-	0% {
+@keyframes tabby-tail {
+	15%,
+	38%,
+	52% {
+		transform: rotate(0);
+	}
+	28%,
+	46% {
+		transform: rotate(-24deg);
+	}
+}
+@keyframes catnap {
+	50% {
+		transform: translateY(1px);
+	}
+}
+@keyframes hanger {
+	from {
+		transform: rotate(-5deg);
+	}
+	to {
+		transform: rotate(5deg);
+	}
+}
+@keyframes levitate {
+	to {
+		transform: translateY(-3px);
+	}
+}
+@keyframes treasure {
+	10%,
+	68% {
+		transform: translateY(-4px);
+	}
+	78%,
+	98% {
+		transform: none;
+	}
+}
+@keyframes glint {
+	50%,
+	85% {
+		opacity: 0.28;
+	}
+}
+@keyframes flash {
+	0%,
+	62%,
+	69% {
 		opacity: 0;
 	}
-	20% {
-		opacity: 0.85;
-	}
-	50% {
-		transform: translate(6px, 1rem);
-	}
-	75% {
+	60%,
+	65% {
 		opacity: 1;
 	}
-	100% {
-		opacity: 0;
-		transform: translate(-6px, 2.1rem);
+}
+@keyframes campfire {
+	to {
+		transform: translate(-1px, -3px);
 	}
 }

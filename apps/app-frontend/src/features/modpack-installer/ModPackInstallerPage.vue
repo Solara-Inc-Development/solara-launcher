@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DeskArt from '@/components/ui/DeskArt.vue'
 import { covers } from '@/features/home/scenes'
 import type { Labrinth } from '@modrinth/api-client'
 import {
@@ -608,6 +609,7 @@ onBeforeUnmount(() => {
 				</div>
 
 			</div>
+			<DeskArt kind="chest" />
 
 			<div class="flex flex-wrap items-center gap-2.5">
 				<!-- Provider Segmented Switcher -->

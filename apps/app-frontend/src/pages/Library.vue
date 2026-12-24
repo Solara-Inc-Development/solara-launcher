@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DeskArt from '@/components/ui/DeskArt.vue'
 import {
 	LibraryIcon,
 	ListIcon,
@@ -22,7 +23,8 @@ import { useRouter } from 'vue-router'
 import FavoriteButton from '@/features/library/FavoriteButton.vue'
 import { isFavorite, playSeconds } from '@/features/library/use-favorites'
 import { readPreference, savePreference } from '@/features/home/preferences'
-import { biomeCover, saveFeatured, covers, coverChoice, chooseCover } from '@/features/home/scenes'
+import CoverPrint from '@/features/home/CoverPrint.vue'
+import { saveFeatured, covers, coverChoice, chooseCover } from '@/features/home/scenes'
 import { showInstanceInFolder } from '@/helpers/utils.js'
 import Instance from '@/components/ui/Instance.vue'
 import { useHiddenInstances } from '@/features/library/hidden-instances/use-hidden-instances'
@@ -175,6 +177,7 @@ function openBrowseModpacks() {
 					<span>·</span> {{ totalPlayed }} played
 				</p>
 			</div>
+			<DeskArt kind="books" />
 
 			<div class="flex flex-wrap items-center gap-2.5">
 				<Button type="outlined" @click="openBrowseModpacks">
@@ -216,10 +219,11 @@ function openBrowseModpacks() {
 			</div>
 
 			<div class="flex flex-wrap items-center gap-2">
-				<div class="flex flex-wrap items-center gap-1.5">
+				<div class="loader-filters flex flex-wrap items-center gap-1.5">
 					<button
 						v-for="loader in availableLoaders"
 						:key="loader"
+						:aria-pressed="selectedLoader === loader"
 						type="button"
 						class="px-3 py-1.5 rounded-xl text-xs font-semibold border-0 cursor-pointer transition-all duration-150"
 						:class="
@@ -334,7 +338,7 @@ function openBrowseModpacks() {
 					:aria-label="'Manage ' + instance.name"
 					@click="router.push('/instance/' + encodeURIComponent(instance.id))"
 				>
-					<img :src="biomeCover(instance.id)" alt="" />
+					<CoverPrint :id="instance.id" />
 				</button>
 				<Instance :instance="instance" library-card />
 				<div class="card-actions">
@@ -509,16 +513,6 @@ function openBrowseModpacks() {
 	border: 0;
 	height: 6.6rem;
 	overflow: hidden;
-}
-.library-art img {
-	width: 100%;
-	height: 100%;
-	object-fit: cover;
-	image-rendering: pixelated;
-	transition: transform 0.25s ease;
-}
-.library-art:hover img {
-	transform: scale(1.065);
 }
 .library-art:focus-visible {
 	outline-offset: -3px;

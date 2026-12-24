@@ -26,6 +26,7 @@ defineProps<{ scene: Scene }>()
 				/>
 			</svg>
 		</div>
+		<div v-else class="horizon"><i class="stars" /><i class="water" /><i class="beacon" /></div>
 		<i v-if="effect === 'Natural'" class="motes" />
 		<div
 			v-else-if="effect === 'Rain' || effect === 'Snow'"
@@ -48,6 +49,16 @@ defineProps<{ scene: Scene }>()
 	--glint: #fff8bf;
 	--mist: #fffedf;
 }
+.beacon {
+	left: 78.5%;
+	top: 27%;
+	width: 0.55%;
+	aspect-ratio: 1;
+	background: #ff6353;
+	box-shadow: 0 0 0.4rem #ff604b;
+	animation: signal 3s steps(1) infinite;
+}
+@keyframes signal { 10%, 40% { opacity: 0; } 30% { opacity: 1; } }
 .night {
 	--glint: #b4e1ff;
 	--mist: #9eb8ff;

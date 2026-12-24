@@ -1,5 +1,5 @@
 name: Build Windows testing candidate
-# Opt-in Alpha update for animated scenery and power-aware background effects.
+# Opt-in Alpha update for illustrated covers, animated navigation and desktop scenery.
 on:
   workflow_dispatch:
   push:

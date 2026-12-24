@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DeskArt from '@/components/ui/DeskArt.vue'
 import { scenes, useScenery } from '@/features/home/scenes'
 import { readPreference, savePreference } from '@/features/home/preferences'
 import {
@@ -1167,6 +1168,7 @@ await loadSkins()
 					Skin Studio
 				</h1>
 			</div>
+			<DeskArt kind="studio" />
 
 			<div class="flex flex-wrap items-center gap-3">
 				<!-- Segmented Studio Tabs -->

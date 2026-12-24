@@ -11,7 +11,7 @@ const { current, choice } = useScenery()
 <template>
 	<section class="scene-settings">
 		<h3>Home scenery</h3>
-		<p>Local time switches scenes by the clock on this device.</p>
+		<p>Local time follows your clock. Turn off background effects to hide the skyline and pause animated scenery.</p>
 		<div class="swatches" role="group" aria-label="Home scenery">
 			<button
 				v-for="item in sceneOptions"

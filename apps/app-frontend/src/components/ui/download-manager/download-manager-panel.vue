@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DeskArt from '@/components/ui/DeskArt.vue'
 import { CheckIcon, DownloadIcon, TrashIcon } from '@modrinth/assets'
 import { defineMessages, injectPageContext, useFormatNumber, useScrollIndicator, useVIntl } from '@modrinth/ui'
 import { useResizeObserver } from '@vueuse/core'
@@ -118,6 +119,7 @@ defineExpose({ focus: () => panel.value?.focus() })
 			>
 				{{ rate }}
 			</span>
+			<DeskArt v-else kind="parcel" />
 		</div>
 
 		<!-- Segmented Solara Tabs -->

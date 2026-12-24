@@ -1,5 +1,5 @@
 <template>
-	<section v-landscape-motion class="solara-instance-header solara-animate-in relative" :style="{ '--cover': 'url(' + biomeCover(instance.id) + ')' }">
+	<section v-landscape-motion class="solara-instance-header solara-animate-in relative">
 		<div class="flex flex-wrap items-center justify-between gap-4">
 			<!-- Left: Crisp Modrinth-OLED Icon + Title + Borderless Metadata -->
 			<div class="flex min-w-[min(18rem,100%)] flex-1 items-center gap-4">
@@ -112,6 +112,7 @@
 			</div>
 
 			<!-- Right: Smooth Raised Action Controls -->
+			<DeskArt kind="camp" />
 			<div class="profile-actions flex flex-wrap items-center gap-2">
 				<Button
 					v-if="playing"
@@ -234,6 +235,7 @@
 </template>
 
 <script setup lang="ts">
+import DeskArt from '@/components/ui/DeskArt.vue'
 import FavoriteButton from '@/features/library/FavoriteButton.vue'
 import { biomeCover } from '@/features/home/scenes'
 import type { Labrinth, SharedInstances } from '@modrinth/api-client'

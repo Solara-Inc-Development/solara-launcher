@@ -34,6 +34,7 @@ import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, useTemplat
 import { useRouter } from 'vue-router'
 
 import ScenePicker from '@/features/home/ScenePicker.vue'
+import CoverPrint from '@/features/home/CoverPrint.vue'
 import { biomeCover, readFeatured, saveFeatured } from '@/features/home/scenes'
 import FavoriteButton from '@/features/library/FavoriteButton.vue'
 import { isFavorite, playSeconds } from '@/features/library/use-favorites'
@@ -843,7 +844,7 @@ function formatDate(iso?: string | null) {
 					View library <ChevronRightIcon class="size-4" />
 				</button>
 			</header>
-			<div v-if="recentInstances.length" class="play-grid">
+			<TransitionGroup v-if="recentInstances.length" :css="false" move-class="shelf-move" tag="div" class="play-grid">
 				<article
 					v-for="(inst, index) in recentInstances"
 					:key="inst.id"
@@ -859,7 +860,7 @@ function formatDate(iso?: string | null) {
 						:aria-pressed="selected?.id === inst.id"
 						@click="selectInstance(inst.id)"
 					>
-						<img :src="biomeCover(inst.id)" alt="" />
+						<CoverPrint :id="inst.id" />
 						<span v-if="isInstanceRunning(inst.id)" class="status-tag">Running</span>
 						<span v-else-if="inst.id === selected?.id" class="status-tag"
 							><CheckIcon class="size-3" /> Selected</span
@@ -898,7 +899,7 @@ function formatDate(iso?: string | null) {
 						</button>
 					</div>
 				</article>
-			</div>
+			</TransitionGroup>
 			<div v-else-if="visibleInstances.length" class="no-stars">
 				<StarIcon class="size-5" /> Star an instance to keep it here.
 				<button class="text-action" @click="filter = 'recent'">See recent instances</button>

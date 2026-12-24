@@ -118,7 +118,7 @@ async function check(browser, { width, theme, mode }) {
           if (n === 'process_get_all') return running
           if (n === 'get_users' && mode === 'account')
             return [{ profile: { id: 'local', name: 'River' } }]
-          if (n === 'version') return '0.0.117'
+          if (n === 'version') return '0.0.118'
           if (n === 'get_os') return 'Windows'
           if (n === 'listen') return ++id
           if (n === 'jre_get_max_memory') return 16384
@@ -129,7 +129,7 @@ async function check(browser, { width, theme, mode }) {
             return {
               alpha: Boolean(window.alpha),
               canSwitch: true,
-              currentVersion: 'V-0.0.117',
+              currentVersion: 'V-0.0.118',
               stage: 'up-to-date',
             }
           if (n === 'switch_release_channel') {
@@ -192,6 +192,19 @@ async function check(browser, { width, theme, mode }) {
     mode === 'empty' ? 0 : 4,
   )
   if (mode === 'guest') {
+    const accents = () =>
+      page.locator('.solara-pixel-pop, .solara-travel').count()
+    const sceneButton = page.locator('.scene-button')
+    await sceneButton.press('Enter')
+    assert.equal(await accents(), 1)
+    await page.keyboard.press('Escape')
+    await page.waitForTimeout(490)
+    assert.equal(await accents(), 0)
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await sceneButton.press('Enter')
+    assert.equal(await accents(), 0)
+    await page.keyboard.press('Escape')
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
     const atmospheric = () =>
       page
         .locator('.weather')
@@ -211,12 +224,23 @@ async function check(browser, { width, theme, mode }) {
     const night = await sky()
     assert.notEqual(night, daylight)
     const scenery = page.getByRole('button', { name: 'Change scenery' })
-    for (const label of ['Moonlight', 'Daylight', 'Sunset']) {
+    for (const label of ['Moonlight', 'Daylight', 'Lookout', 'Sunset']) {
       await scenery.click()
       await page.waitForTimeout(250)
       if (label === 'Moonlight') await snap('picker')
       await page.getByRole('button', { name: label, exact: true }).click()
       await page.waitForTimeout(650)
+      if (label === 'Lookout') {
+        assert.equal(await atmospheric(), 4)
+        assert.equal(await page.locator('.weather .beacon').count(), 1)
+        assert.equal(
+          await page
+            .locator('.world-art img')
+            .last()
+            .evaluate((el) => el.naturalWidth),
+          576,
+        )
+      }
       if (label === 'Moonlight') assert.equal(await sky(), night)
       if (label === 'Daylight') assert.equal(await sky(), daylight)
       await snap(label)
@@ -289,6 +313,7 @@ async function check(browser, { width, theme, mode }) {
     )
     await page.keyboard.press('Escape')
     await page.locator('.app-grid-navbar [href="/library"]').click()
+    assert.equal(await page.locator('.solara-travel').count(), 1)
     await page.locator('.solara-library-card').first().waitFor()
     await page.waitForTimeout(550)
     await page.mouse.move(550, 455)
@@ -296,11 +321,26 @@ async function check(browser, { width, theme, mode }) {
     await snap('library')
     const headerEffects = () =>
       page
-        .locator('.library-land')
-        .evaluate((el) => getComputedStyle(el, '::after').animationName)
+        .locator('.library-land .desk-art .tail')
+        .evaluate((el) => getComputedStyle(el).animationName)
+    const harbour = () =>
+      page
+        .locator('.harbour .airship')
+        .evaluate((el) => getComputedStyle(el).animationName)
+    assert.notEqual(await harbour(), 'none')
+    assert.ok((await page.locator('.harbour svg').boundingBox()).height > 64)
     assert.notEqual(await headerEffects(), 'none')
+    const mill = page.locator('[aria-label="Manage Willow Creek"]')
+    const rotor = () =>
+      mill
+        .locator('.sails')
+        .evaluate((el) => getComputedStyle(el).animationName)
+    await mill.hover()
+    assert.notEqual(await rotor(), 'none')
     await page.evaluate(() => window.dispatchEvent(new Event('blur')))
+    assert.equal(await harbour(), 'none')
     assert.equal(await headerEffects(), 'none')
+    assert.equal(await rotor(), 'none')
     await page.evaluate(() => window.dispatchEvent(new Event('focus')))
     const play = page.locator('.library-action button').first()
     await play.waitFor()
@@ -309,6 +349,7 @@ async function check(browser, { width, theme, mode }) {
       .getByRole('button', { name: 'Change cover for Creative Workshop' })
       .click()
     await page.locator('.cover-picker[open]').waitFor()
+    await page.waitForTimeout(480)
     await snap('covers')
     const embers = page.getByRole('button', { name: 'Embers' })
     const art = await embers.locator('img').getAttribute('src')
@@ -331,6 +372,7 @@ async function check(browser, { width, theme, mode }) {
     await page.locator('.favorites-filter').click()
     assert.equal(await page.locator('.solara-library-card').count(), 1)
     await page.locator('.favorites-filter').click()
+    await page.waitForTimeout(480)
     await snap('list')
     await page.getByRole('button', { name: 'Grid view' }).click()
     await page.getByLabel('Search instances', { exact: true }).fill('Redstone')
@@ -344,7 +386,14 @@ async function check(browser, { width, theme, mode }) {
     await page.locator('.solara-app-settings-content > *').first().waitFor()
     await page.waitForTimeout(550)
     await snap('settings')
+    assert.equal(await harbour(), 'none')
     assert.equal(await headerEffects(), 'none')
+    assert.notEqual(
+      await page
+        .locator('.preferences-title .desk-art .sway')
+        .evaluate((el) => getComputedStyle(el).animationName),
+      'none',
+    )
     const picker = page.getByRole('group', { name: 'Home scenery' })
     await weatherControls.getByRole('button', { name: 'Snow' }).click()
     await picker.getByRole('button', { name: 'Moonlight' }).click()
@@ -363,6 +412,13 @@ async function check(browser, { width, theme, mode }) {
     assert.equal(
       await page.evaluate(() => localStorage.getItem('solara.reduce-motion')),
       'true',
+    )
+    assert.equal(await accents(), 0)
+    assert.equal(
+      await page
+        .locator('.preferences-title .desk-art .sway')
+        .evaluate((el) => getComputedStyle(el).animationName),
+      'none',
     )
     const developer = page
       .locator('.solara-app-settings-tab')

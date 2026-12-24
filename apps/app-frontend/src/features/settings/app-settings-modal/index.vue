@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DeskArt from '@/components/ui/DeskArt.vue'
 import {
 	CodeIcon,
 	CoffeeIcon,
@@ -424,6 +425,7 @@ const messages = defineMessages({
 								{{ activeTab.subtitle }}
 							</p>
 						</div>
+						<DeskArt :key="activeTab.id" :kind="activeTab.id === 'resources' ? 'parcel' : activeTab.id === 'theme' ? 'studio' : 'bench'" />
 						<button
 							type="button"
 							class="solara-close-btn"

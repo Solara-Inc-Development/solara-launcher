@@ -21,11 +21,11 @@ function choose(id: (typeof sceneOptions)[number]['id']) {
 <template>
 	<div v-landscape-motion class="world-art" aria-hidden="true">
 		<Transition name="sky">
-			<img :key="scene" alt="" :src="scenes[scene]" :class="{ pixel: scene !== 'lookout' }" />
+			<img :key="scene" alt="" :src="scenes[scene]" class="pixel" />
 		</Transition>
 		<LivingScene :key="'weather-' + scene" :scene="scene" />
-		<div v-if="scene !== 'lookout'" :key="'lights-' + scene" class="lights">
-			<span v-if="scene === 'night'" class="meteor" />
+		<div :key="'lights-' + scene" class="lights">
+			<span v-if="scene === 'night' || scene === 'lookout'" class="meteor" />
 			<i v-for="n in 8" :key="n" :style="{ '--n': n }" />
 		</div>
 	</div>

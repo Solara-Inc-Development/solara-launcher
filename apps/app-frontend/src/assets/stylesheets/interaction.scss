@@ -1,0 +1,274 @@
+// Native web animations drive the two short-lived accents. Neither captures input.
+.solara-pixel-pop,
+.solara-travel {
+	position: fixed;
+	pointer-events: none;
+	z-index: 2147483646;
+	color: var(--color-brand);
+}
+.solara-pixel-pop {
+	width: 3px;
+	height: 3px;
+	box-shadow:
+		-15px 2px,
+		8px -15px,
+		-8px -13px #ffc563,
+		10px 11px #ffc563,
+		17px -1px #fff,
+		-6px 14px #fff;
+}
+.solara-travel {
+	translate: 0 0;
+	width: 18px;
+	height: 3px;
+	margin: -1px 0 0 -9px;
+	background: currentColor;
+	border-radius: 1rem;
+	&.vertical {
+		width: 3px;
+		height: 18px;
+		margin: -9px 0 0;
+	}
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	html:not([data-reduce-motion]) {
+		--spring: cubic-bezier(0.17, 0.84, 0.32, 1.28);
+		--arrive: cubic-bezier(0.16, 1, 0.3, 1);
+
+		// Stage the title, artwork, tools and cards in that order.
+		.landmark .view-title,
+		.preferences-title h2,
+		.launch-copy h1 {
+			animation: title-arrive 350ms var(--arrive) backwards;
+		}
+		.desk-art {
+			animation: place-art 480ms 50ms var(--spring) backwards;
+		}
+		.desk-tools,
+		.filter-strip,
+		.solara-instance-tabs,
+		.shelf-heading,
+		.play-controls {
+			animation: lift-tools 330ms 85ms var(--arrive) backwards;
+		}
+		.instance-workspace > :not(.modal-root, [role='dialog']),
+		.instance-preferences > :first-child,
+		.solara-dl-empty,
+		.empty-gallery,
+		.no-stars,
+		.solara-dropzone,
+		.solara-pedestal-card,
+		.solara-unsaved-wrap,
+		.solara-unsaved-dock,
+		.login-welcome,
+		.release-summary,
+		.welcome-panel,
+		.solara-empty-launchpad,
+		.solara-search-dropdown {
+			animation: lift-tools 285ms var(--arrive) backwards;
+		}
+		.play-grid .shelf-move {
+			transition: transform 310ms var(--arrive);
+		}
+		.status-tag,
+		.live,
+		.solara-dl-tab-count,
+		.solara-hero .play-main svg:not(.animate-spin),
+		.solara-quickplay-card .quick-play svg:not(.animate-spin),
+		[role='alert'] {
+			animation: place-art 310ms var(--spring) backwards;
+		}
+		.app-viewport .library-grid.rows .solara-library-card:nth-child(-n + 12) {
+			animation-name: row-arrive;
+			animation-duration: 240ms;
+		}
+
+		// Bound the stagger. Long lists below the first rows never queue animations.
+		:is(
+			.solara-mp-card,
+			.solara-mod-card,
+			.solara-skin-card,
+			.quick-instance-item,
+			.solara-launchpad-tile,
+			.solara-setup-card,
+			.solara-loader-card,
+			.release-line,
+			.covers > button,
+			.desktop-welcome button,
+			.solara-dl-panel [role='tabpanel'] > *,
+			.solara-app-settings-content > div > section,
+			.instance-preferences > div > section,
+			.developer-options > *,
+			[data-modal-content] > form > *,
+			.solara-search-dropdown > div,
+			.instance-list > button,
+			.scene-list > button,
+			[role='menuitem'],
+			[role='option']
+		):nth-child(-n + 8) {
+			animation: row-arrive 265ms var(--arrive) backwards;
+			@for $n from 2 through 8 {
+				&:nth-child(#{$n}) {
+					animation-delay: ($n - 1) * 24ms;
+				}
+			}
+		}
+		.cover-picker[open],
+		.solara-dl-panel {
+			animation: unfold-panel 300ms var(--arrive) backwards;
+		}
+		.modal-container.shown [data-modal-heading] > :first-child::before {
+			animation: place-art 360ms 80ms var(--spring) backwards;
+		}
+		.modal-container.shown [data-modal-actions] > * {
+			animation: lift-tools 300ms 85ms var(--arrive) backwards;
+		}
+
+		// Keep the hit area still. Animate the glyph inside it.
+		:is(
+				.card-actions,
+				.solara-app-settings-nav,
+				.solara-settings-sidebar,
+				.solara-dl-tabs,
+				.landmark,
+				.profile-actions,
+				.filter-strip,
+				.desk-tools,
+				.solara-instance-tabs,
+				.modal-body,
+				.solara-search-dropdown,
+				[role='menu'],
+				.solara-hero,
+				.app-grid-navbar,
+				.solara-skin-studio,
+				.solara-library-card,
+				.solara-mp-card,
+				.solara-mod-card
+			)
+			:is(button, a, [role='menuitem']):is(:hover, :focus-visible):not(:disabled)
+			> svg:not(.animate-spin) {
+			animation: nudge-icon 370ms var(--arrive);
+		}
+		:is(
+			.quick-instance-item,
+			.solara-search-dropdown button,
+			.instance-list button,
+			.scene-list button,
+			[role='menuitem'],
+			[role='option'],
+			.release-line,
+			.solara-app-settings-tab,
+			.solara-settings-nav-item
+		):is(:hover, :focus-visible) {
+			animation: lean-in 280ms var(--arrive);
+		}
+		:is(.filter-tabs, .solara-oled-input, input[type='search'], input[type='text']):focus-visible {
+			animation: focus-ring 470ms ease-out;
+		}
+		:is(
+				.play-main,
+				.solara-dl-tab,
+				.solara-source-tab,
+				.quick-play,
+				.solara-launchpad-tile,
+				.solara-loader-card,
+				.solara-setup-card,
+				.covers button
+			):is(:hover, :focus-visible):not(:disabled) {
+			animation: buoy 360ms var(--spring);
+		}
+		:is(.solara-setup-card, .solara-loader-card, .solara-skin-card, .solara-dropzone):hover {
+			translate: 0 -2px;
+		}
+		:is(.solara-setup-card, .solara-loader-card, .solara-skin-card, .solara-dropzone) {
+			transition:
+				translate 220ms var(--spring),
+				border-color 170ms ease,
+				background-color 170ms ease;
+		}
+		:is(
+			[role='switch'][aria-checked='true'],
+			.favorites-filter[aria-pressed='true'],
+			.solara-dl-tab[aria-selected='true'],
+			.view-toggle [aria-pressed='true']
+		) {
+			animation: switch-on 300ms var(--spring);
+		}
+		:is(
+			.solara-launchpad-tile,
+			.nav-button,
+			.solara-dl-tab,
+			.solara-source-tab,
+			.solara-app-settings-tab,
+			.solara-settings-nav-item
+		):active {
+			scale: 0.95;
+		}
+	}
+}
+@keyframes title-arrive {
+	from {
+		opacity: 0;
+		translate: -12px 0;
+	}
+}
+@keyframes row-arrive {
+	from {
+		opacity: 0;
+		translate: -6px 5px;
+	}
+}
+@keyframes lift-tools {
+	from {
+		opacity: 0;
+		translate: 0 10px;
+	}
+}
+@keyframes place-art {
+	from {
+		opacity: 0;
+		scale: 0.78;
+		rotate: -4deg;
+	}
+}
+@keyframes unfold-panel {
+	from {
+		opacity: 0;
+		scale: 0.96 0.91;
+		translate: 0 -8px;
+	}
+}
+@keyframes nudge-icon {
+	30% {
+		translate: 0 -3px;
+		rotate: -8deg;
+	}
+	70% {
+		translate: 0 1px;
+		rotate: 3deg;
+	}
+}
+@keyframes lean-in {
+	45% {
+		translate: 3px 0;
+	}
+}
+@keyframes buoy {
+	50% {
+		scale: 1.035;
+	}
+}
+@keyframes switch-on {
+	from {
+		scale: 0.89;
+	}
+}
+@keyframes focus-ring {
+	from {
+		box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-brand) 52%, transparent);
+	}
+	to {
+		box-shadow: 0 0 0 6px transparent;
+	}
+}

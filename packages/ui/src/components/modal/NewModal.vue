@@ -357,6 +357,7 @@ useResizeObserver(modalBodyRef, ([entry]) => {
 		!visible.value ||
 		!props.animateResize ||
 		prefersReducedMotion.value ||
+		entry.target.ownerDocument.documentElement.hasAttribute('data-reduce-motion') ||
 		fromHeight === undefined ||
 		Math.abs(height - fromHeight) < 1
 	) {
@@ -495,6 +496,7 @@ async function transitionContent(update: () => void) {
 	if (
 		!body ||
 		!visible.value ||
+		body.ownerDocument.documentElement.hasAttribute('data-reduce-motion') ||
 		getModalWindow().matchMedia('(prefers-reduced-motion: reduce)').matches
 	) {
 		update()

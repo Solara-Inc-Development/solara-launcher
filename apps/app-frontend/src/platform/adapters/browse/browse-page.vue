@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DeskArt from '@/components/ui/DeskArt.vue'
 import type { Labrinth } from '@modrinth/api-client'
 import {
 	CheckIcon,
@@ -1539,6 +1540,7 @@ const catalogTitle = computed(() => {
 		<header v-landscape-motion class="landmark gallery-land">
 			<div class="section-label">Discover</div>
 			<h1 class="view-title">{{ catalogTitle }}</h1>
+			<DeskArt kind="chest" />
 		</header>
 		<BrowsePageLayout>
 			<template #after>

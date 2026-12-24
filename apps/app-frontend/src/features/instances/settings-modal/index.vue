@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DeskArt from '@/components/ui/DeskArt.vue'
 import { biomeCover } from '@/features/home/scenes'
 import type { Labrinth } from '@modrinth/api-client'
 import {
@@ -239,7 +240,7 @@ defineExpose({ show, hide })
 		width="min(940px, 92vw)"
 		:on-hide="handleModalHide"
 	>
-		<div :style="{ '--profile-cover': 'url(' + biomeCover(instance.id) + ')' }" class="solara-inst-settings relative flex h-[min(640px,82vh)] w-full flex-col overflow-hidden bg-bg">
+		<div class="solara-inst-settings relative flex h-[min(640px,82vh)] w-full flex-col overflow-hidden bg-bg">
 
 
 
@@ -328,6 +329,7 @@ defineExpose({ show, hide })
 								{{ activeTab.subtitle }}
 							</p>
 						</div>
+						<DeskArt :key="activeTab.id" :kind="activeTab.id === 'profile' ? 'camp' : activeTab.id === 'loader' ? 'chest' : 'bench'" />
 						<button
 							type="button"
 							aria-label="Close instance settings"

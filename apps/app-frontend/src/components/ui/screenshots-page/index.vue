@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DeskArt from '@/components/ui/DeskArt.vue'
 import {
 	DragDropProvider,
 	type DragEndEvent,
@@ -1499,6 +1500,7 @@ onBeforeUnmount(() => {
 		<header v-landscape-motion v-if="showHeading" class="landmark gallery-land shrink-0">
 			<div class="section-label">{{ screenshots.length }} {{ screenshots.length === 1 ? 'screenshot' : 'screenshots' }}</div>
 			<h1 class="view-title">Gallery</h1>
+			<DeskArt kind="camera" />
 		</header>
 		<template v-if="screenshots.length > 0 || groupIdPendingNameEdit">
 

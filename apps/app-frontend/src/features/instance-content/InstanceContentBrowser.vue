@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DeskArt from '@/components/ui/DeskArt.vue'
 import type { Labrinth } from '@modrinth/api-client'
 import {
 	ArrowLeftIcon,
@@ -645,6 +646,7 @@ function goBackToInstance() {
 					</div>
 				</div>
 			</div>
+			<DeskArt kind="parcel" />
 
 			<div class="flex flex-wrap items-center gap-2">
 				<!-- Pure-OLED Modrinth / CurseForge Switcher -->

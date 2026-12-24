@@ -8,7 +8,7 @@ import dusk from './dusk.png'
 import embers from './embers.png'
 import frost from './frost.png'
 import grove from './grove.png'
-import lookout from './lookout.webp'
+import lookout from './lookout.png'
 import night from './night.png'
 import twilight from './twilight.png'
 
@@ -48,12 +48,16 @@ export function coverChoice(id: string) {
 }
 
 export function biomeCover(id: string) {
+	return coverFor(id).src
+}
+
+export function coverFor(id: string) {
 	const preferred = coverChoice(id)
 	const custom = covers.find((cover) => cover.label === preferred)
-	if (custom) return custom.src
+	if (custom) return custom
 	let hash = 0
 	for (const char of id) hash = (hash * 31 + char.charCodeAt(0)) >>> 0
-	return covers[hash % covers.length].src
+	return covers[hash % covers.length]
 }
 
 type Choice = 'auto' | Scene
