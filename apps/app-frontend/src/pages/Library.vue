@@ -17,14 +17,20 @@ import {
 import { Button, Combobox, injectNotificationManager } from '@modrinth/ui'
 import { useQuery } from '@tanstack/vue-query'
 import dayjs from 'dayjs'
-import { computed, inject, ref } from 'vue'
+import { computed, inject, ref, watchEffect } from 'vue'
 import { useRouter } from 'vue-router'
 
 import FavoriteButton from '@/features/library/FavoriteButton.vue'
 import { isFavorite, playSeconds } from '@/features/library/use-favorites'
 import { readPreference, savePreference } from '@/features/home/preferences'
 import CoverPrint from '@/features/home/CoverPrint.vue'
-import { saveFeatured, covers, coverChoice, chooseCover } from '@/features/home/scenes'
+import {
+	saveFeatured,
+	covers,
+	coverChoice,
+	chooseCover,
+	syncInstanceCovers,
+} from '@/features/home/scenes'
 import { showInstanceInFolder } from '@/helpers/utils.js'
 import Instance from '@/components/ui/Instance.vue'
 import { useHiddenInstances } from '@/features/library/hidden-instances/use-hidden-instances'
@@ -91,6 +97,10 @@ const SORT_OPTIONS: {
 const visibleInstances = computed(() =>
 	(instancesQuery.data.value ?? []).filter((instance) => !hiddenIds.value.has(instance.id)),
 )
+
+watchEffect(() => {
+	syncInstanceCovers(visibleInstances.value.map((instance) => instance.id))
+})
 
 const totalPlayed = computed(() =>
 	duration(visibleInstances.value.reduce((sum, item) => sum + playSeconds(item), 0)),
@@ -408,7 +418,7 @@ function openBrowseModpacks() {
 	color: var(--color-contrast);
 	padding: 0;
 	margin: auto;
-	width: min(33rem, 92vw);
+	width: min(44rem, 92vw);
 }
 .cover-picker::backdrop {
 	background: #03050bb0;
@@ -429,8 +439,13 @@ function openBrowseModpacks() {
 }
 .covers {
 	display: grid;
-	grid-template-columns: repeat(3, 1fr);
-	gap: 0.6rem;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: 0.65rem;
+}
+@media (max-width: 620px) {
+	.covers {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
 }
 .covers button {
 	padding: 0 0 0.65rem;
@@ -500,6 +515,7 @@ function openBrowseModpacks() {
 	margin-right: auto;
 	color: var(--color-secondary);
 	font-size: 0.75rem;
+	white-space: nowrap;
 }
 .solara-library-card,
 .solara-library-card :deep(.solara-instance-card) {

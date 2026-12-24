@@ -77,6 +77,11 @@ test('Home provides direct launch, accessible quick play, favorites, news and sh
 	const home = read('apps/app-frontend/src/pages/Index.vue')
 	const template = home.slice(home.indexOf('<template>'))
 	assert.match(template, /<ScenePicker/)
+	assert.match(template, /Welcome Back,/)
+	assert.match(template, /Good To See You Back :\]/)
+	assert.match(template, /<SkinPreviewRenderer/)
+	assert.match(template, /All News from Solara/)
+	assert.match(template, /All updates of Solara Launcher/)
 	assert.match(template, /handleToggleInstance\(selected\)/)
 	assert.match(template, /handleToggleInstance\(inst\)/)
 	assert.match(template, /<FavoriteButton/)
@@ -85,4 +90,40 @@ test('Home provides direct launch, accessible quick play, favorites, news and sh
 	assert.match(template, /solara-launchpad-tile/)
 	assert.ok(template.indexOf('class="solara-hero"') < template.indexOf('class="play-shelf"'))
 	assert.ok(template.indexOf('class="play-shelf"') < template.indexOf('class="home-bottom"'))
+})
+
+test('Instance cover catalog provides 12 distinct banners and collision-free assignment', () => {
+	const scenesSrc = read('apps/app-frontend/src/features/home/scenes.ts')
+	const coverNames = [
+		'grove.png',
+		'blossom.png',
+		'frost.png',
+		'canyon.png',
+		'twilight.png',
+		'embers.png',
+		'lagoon.png',
+		'mushroom.png',
+		'jungle.png',
+		'endspire.png',
+		'bastion.png',
+		'meadow.png',
+	]
+	for (const file of coverNames) {
+		const full = path.join(root, 'apps/app-frontend/src/features/home', file)
+		assert.ok(fs.existsSync(full), `Missing cover artwork: ${file}`)
+	}
+	assert.match(scenesSrc, /export function syncInstanceCovers/)
+	assert.match(scenesSrc, /assignedCovers/)
+
+	const coverPrintSrc = read('apps/app-frontend/src/features/home/CoverPrint.vue')
+	for (const label of [
+		'Coral lagoon',
+		'Mushroom isle',
+		'Bamboo canopy',
+		'Endspire',
+		'Crimson bastion',
+		'Sunlit meadow',
+	]) {
+		assert.match(coverPrintSrc, new RegExp(label))
+	}
 })

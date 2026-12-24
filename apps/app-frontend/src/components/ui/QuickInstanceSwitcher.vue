@@ -12,10 +12,10 @@ import {
 } from '@modrinth/ui'
 import { useQuery } from '@tanstack/vue-query'
 import dayjs from 'dayjs'
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watchEffect } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
-import { biomeCover } from '@/features/home/scenes'
+import { biomeCover, syncInstanceCovers } from '@/features/home/scenes'
 import { isFavorite } from '@/features/library/use-favorites'
 import NavButton from '@/components/ui/NavButton.vue'
 import { useRunningGames } from '@/app/runtime/running-games'
@@ -69,6 +69,10 @@ const allInstances = computed(() =>
 			return dateB - dateA
 		}),
 )
+
+watchEffect(() => {
+	syncInstanceCovers(allInstances.value.map((instance) => instance.id))
+})
 const dragging = ref(false)
 const quickInstances = useQuickInstanceLimit()
 

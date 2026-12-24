@@ -49,6 +49,42 @@ const cover = computed(() => coverFor(props.id))
 				d="M111 26h5v4h-5zM105 22h6v5h-6zM98 18h7v5h-7z"
 			/>
 			<path
+				v-else-if="cover.label === 'Coral lagoon'"
+				class="ripples"
+				fill="#fff7c2"
+				d="M36 45h12v1H36zM66 53h9v1H66zM88 60h11v1H88z"
+			/>
+			<path
+				v-else-if="cover.label === 'Mushroom isle'"
+				class="spores"
+				fill="#9effec"
+				d="M28 29h2v2h-2zM48 39h2v2h-2zM114 42h2v2h-2zM136 27h2v2h-2zM94 49h2v2h-2z"
+			/>
+			<path
+				v-else-if="cover.label === 'Bamboo canopy'"
+				class="fireflies"
+				fill="#eefc9e"
+				d="M42 28h2v2h-2zM64 38h2v2h-2zM86 24h2v2h-2zM118 44h2v2h-2zM136 32h2v2h-2z"
+			/>
+			<path
+				v-else-if="cover.label === 'Endspire'"
+				class="crystals"
+				fill="#ffffff"
+				d="M31 19h2v2h-2zM53 11h2v2h-2zM79 6h2v2h-2zM107 14h2v2h-2zM127 22h2v2h-2z"
+			/>
+			<path
+				v-else-if="cover.label === 'Crimson bastion'"
+				class="cinders"
+				fill="#3df5e6"
+				d="M63 42h2v2h-2zM93 42h2v2h-2zM42 54h2v2h-2zM118 52h2v2h-2zM78 58h2v2h-2z"
+			/>
+			<path
+				v-else-if="cover.label === 'Sunlit meadow'"
+				class="motes"
+				fill="#fff8c9"
+				d="M26 38h2v2h-2zM58 46h2v2h-2zM88 40h2v2h-2zM124 29h2v2h-2zM142 48h2v2h-2z"
+			/>
+			<path
 				v-else
 				class="cinders"
 				fill="#ffeb8c"
@@ -83,7 +119,12 @@ svg {
 .cinders,
 .flurry,
 .steam,
-.petals {
+.petals,
+.ripples,
+.spores,
+.fireflies,
+.crystals,
+.motes {
 	opacity: 0;
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -113,8 +154,19 @@ svg {
 		.steam {
 			animation: smoke 1.25s steps(14) infinite;
 		}
-		.cinders {
+		.cinders,
+		.spores {
 			animation: sparks 1.5s steps(20) infinite;
+		}
+		.ripples {
+			animation: coast 2.2s ease-in-out infinite;
+		}
+		.fireflies,
+		.motes {
+			animation: petals 2.4s steps(24) infinite;
+		}
+		.crystals {
+			animation: coast 1.6s steps(4) infinite;
 		}
 	}
 }

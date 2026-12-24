@@ -181,16 +181,27 @@ async function check(browser, { width, theme, mode }) {
   assert.equal(info.settings, 1)
   assert.equal(info.reads, 1)
   assert.ok(info.js > 0)
-  assert.equal(info.canvas, 0)
+  assert.equal(info.canvas, mode === 'empty' ? 0 : 1)
   // Only the six CSS layers on the visible landscape may run continuously.
   assert.equal(info.animations, info.weather)
   assert.equal(info.weather, mode === 'empty' ? 0 : 6)
-  assert.ok(info.frames < 5)
+  if (mode === 'empty') {
+    assert.ok(info.frames < 5)
+  }
   assert.equal(info.overflow, 0)
   assert.equal(
     await page.locator('.solara-quickplay-card').count(),
     mode === 'empty' ? 0 : 4,
   )
+  if (mode !== 'empty') {
+    const coverSources = await page
+      .locator('.solara-quickplay-card .landscape img')
+      .evaluateAll((els) => els.map((el) => el.getAttribute('src')))
+    assert.equal(new Set(coverSources).size, 4)
+    await page.locator('.welcome-heading').waitFor()
+    await page.locator('.solara-news-card').first().waitFor()
+    await page.locator('.solara-update-card').first().waitFor()
+  }
   if (mode === 'guest') {
     const accents = () =>
       page.locator('.solara-pixel-pop, .solara-travel').count()
@@ -211,8 +222,13 @@ async function check(browser, { width, theme, mode }) {
         .evaluate((el) => el.getAnimations({ subtree: true }).length)
     await page.evaluate(() => window.dispatchEvent(new Event('blur')))
     assert.equal(await atmospheric(), 0)
+    await page.locator('.preview-player canvas').waitFor({ state: 'detached' })
+    await page.evaluate(() => (window.requestedFrames = 0))
+    await page.waitForTimeout(400)
+    assert.ok((await page.evaluate(() => window.requestedFrames)) < 5)
     await page.evaluate(() => window.dispatchEvent(new Event('focus')))
     assert.equal(await atmospheric(), 6)
+    await page.locator('.preview-player canvas').waitFor()
     const sky = () => page.locator('.world-art img').last().getAttribute('src')
     await page.clock.setFixedTime(new Date('2026-12-24T11:30:00Z'))
     await page.evaluate(() => window.dispatchEvent(new Event('focus')))
@@ -312,6 +328,11 @@ async function check(browser, { width, theme, mode }) {
       'BUTTON',
     )
     await page.keyboard.press('Escape')
+    await page.locator('.solara-news-card').first().scrollIntoViewIfNeeded()
+    await page.waitForTimeout(250)
+    await snap('home-below')
+    await page.locator('.solara-hero').scrollIntoViewIfNeeded()
+    await page.waitForTimeout(200)
     await page.locator('.app-grid-navbar [href="/library"]').click()
     assert.equal(await page.locator('.solara-travel').count(), 1)
     await page.locator('.solara-library-card').first().waitFor()
@@ -476,16 +497,17 @@ async function check(browser, { width, theme, mode }) {
         .getAttribute('src'),
       art,
     )
-    await page.locator('.preview-control').click()
-    await page.locator('.preview-player canvas').waitFor()
-    await page.waitForTimeout(650)
+    // With Reduce Motion enabled, Home keeps the calm static fallback instead of a WebGL loop.
+    await page.locator('.preview-player .preview-fallback').waitFor()
+    assert.equal(await page.locator('.preview-player canvas').count(), 0)
     await snap('preview')
+    await page.locator('.preview-control').click()
+    await page.locator('.preview-player').waitFor({ state: 'detached' })
     // The shorter dashboard can fit entirely on screen at desktop sizes.
     await page.setViewportSize({ width: 880, height: 540 })
     await page
       .locator('.app-viewport')
       .evaluate((el) => (el.scrollTop = el.scrollHeight))
-    await page.locator('.preview-player').waitFor({ state: 'detached' })
     await snap('news')
     await page.setViewportSize({ width, height: 800 })
     async function checkIdle(label) {

@@ -1,12 +1,16 @@
 <script setup lang="ts">
 import {
 	CheckIcon,
+	ChevronDownIcon,
+	ChevronLeftIcon,
 	FolderOpenIcon,
 	ChevronRightIcon,
 	ClockIcon,
 	StarIcon,
 	DropdownIcon,
 	ExternalIcon,
+	EyeIcon,
+	EyeOffIcon,
 	HomeIcon,
 	LogInIcon,
 	LogOutIcon,
@@ -15,6 +19,7 @@ import {
 	PlayIcon,
 	PlusIcon,
 	SettingsIcon,
+	SolaraIcon,
 	SpinnerIcon,
 	StopCircleIcon,
 	TrashIcon,
@@ -29,13 +34,25 @@ import {
 	SkinPreviewRenderer,
 } from '@modrinth/ui'
 import { useQuery } from '@tanstack/vue-query'
+import { useDocumentVisibility, usePreferredReducedMotion, useWindowFocus } from '@vueuse/core'
 import dayjs from 'dayjs'
-import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef } from 'vue'
+import {
+	computed,
+	inject,
+	nextTick,
+	onBeforeUnmount,
+	onMounted,
+	ref,
+	useTemplateRef,
+	watchEffect,
+} from 'vue'
 import { useRouter } from 'vue-router'
 
 import ScenePicker from '@/features/home/ScenePicker.vue'
 import CoverPrint from '@/features/home/CoverPrint.vue'
-import { biomeCover, readFeatured, saveFeatured } from '@/features/home/scenes'
+import { reducedMotion } from '@/features/home/motion'
+import { readPreference, savePreference } from '@/features/home/preferences'
+import { biomeCover, readFeatured, saveFeatured, syncInstanceCovers } from '@/features/home/scenes'
 import FavoriteButton from '@/features/library/FavoriteButton.vue'
 import { isFavorite, playSeconds } from '@/features/library/use-favorites'
 import { showInstanceInFolder } from '@/helpers/utils.js'
@@ -106,7 +123,6 @@ function handleDocumentClick(event: MouseEvent) {
 
 function handleEscapeKey(event: KeyboardEvent) {
 	if (event.key === 'Escape') {
-		hidePreview()
 		if (expanded.value) {
 			expanded.value = false
 			heroButton.value?.focus()
@@ -117,27 +133,55 @@ function handleEscapeKey(event: KeyboardEvent) {
 	}
 }
 
-const previewOpen = ref(false)
+const previewUserHidden = ref(readPreference('solara.home.skin.hidden') === 'true')
+const previewOpen = computed(() => !previewUserHidden.value)
+const webglSupported = ref(true)
+const heroInView = ref(true)
+const windowFocused = useWindowFocus()
+const documentVisibility = useDocumentVisibility()
+const systemReducedMotion = usePreferredReducedMotion()
 const previewStage = ref<HTMLElement>()
 let observer: IntersectionObserver | undefined
 
-function togglePreview() {
-	expanded.value = false
-	if (previewOpen.value) {
-		previewOpen.value = false
-		return
+function checkWebGLSupport(): boolean {
+	try {
+		const canvas = document.createElement('canvas')
+		const gl = canvas.getContext('webgl2') || canvas.getContext('webgl')
+		if (gl && 'getExtension' in gl) {
+			gl.getExtension('WEBGL_lose_context')?.loseContext()
+		}
+		return Boolean(gl)
+	} catch {
+		return false
 	}
-	const gl = document.createElement('canvas').getContext('webgl2')
-	if (!gl) {
-		handleError(new Error('3D preview requires WebGL 2. Check hardware acceleration.'))
-		return
-	}
-	gl.getExtension('WEBGL_lose_context')?.loseContext()
-	previewOpen.value = true
 }
 
-function hidePreview() {
-	previewOpen.value = false
+const isMotionReduced = computed(
+	() => reducedMotion.value || systemReducedMotion.value === 'reduce',
+)
+
+const shouldRenderHeroSkin = computed(
+	() =>
+		previewOpen.value &&
+		webglSupported.value &&
+		!isMotionReduced.value &&
+		heroInView.value &&
+		windowFocused.value &&
+		documentVisibility.value === 'visible',
+)
+
+function togglePreview() {
+	expanded.value = false
+	const nextHidden = !previewUserHidden.value
+	previewUserHidden.value = nextHidden
+	savePreference('solara.home.skin.hidden', String(nextHidden))
+}
+
+function scrollToBelowFold() {
+	const el = document.getElementById('solara-below-fold')
+	if (el) {
+		el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+	}
 }
 
 const router = useRouter()
@@ -156,6 +200,10 @@ const visibleInstances = computed<GameInstance[]>(() =>
 		(inst) => !hiddenIds.value.has(inst.id),
 	),
 )
+
+watchEffect(() => {
+	syncInstanceCovers(visibleInstances.value.map((inst) => inst.id))
+})
 
 const sortedInstances = computed<GameInstance[]>(() =>
 	[...visibleInstances.value].sort((a, b) => {
@@ -312,20 +360,17 @@ const shortcuts = computed(() =>
 )
 
 onMounted(() => {
+	webglSupported.value = checkWebGLSupport()
 	observer = new IntersectionObserver(([entry]) => {
-		if (!entry.isIntersecting) hidePreview()
+		heroInView.value = entry.isIntersecting
 	})
 	if (previewStage.value) observer.observe(previewStage.value)
-	document.addEventListener('visibilitychange', hidePreview)
-	window.addEventListener('blur', hidePreview)
 	document.addEventListener('click', handleDocumentClick)
 	document.addEventListener('keydown', handleEscapeKey)
 })
 
 onBeforeUnmount(() => {
 	observer?.disconnect()
-	document.removeEventListener('visibilitychange', hidePreview)
-	window.removeEventListener('blur', hidePreview)
 	document.removeEventListener('click', handleDocumentClick)
 	document.removeEventListener('keydown', handleEscapeKey)
 })
@@ -401,7 +446,14 @@ const allNewsItems = computed<SolaraNewsItem[]>(() => {
 	return source.slice(0, 30)
 })
 
-const featuredNewsItems = computed(() => allNewsItems.value.slice(0, 3))
+const featuredNewsItems = computed(() => allNewsItems.value.slice(0, 5))
+
+const updatesStripRef = ref<HTMLElement | null>(null)
+function scrollUpdatesStrip(direction: -1 | 1) {
+	const el = updatesStripRef.value
+	if (!el) return
+	el.scrollBy({ left: direction * 340, behavior: 'smooth' })
+}
 
 // --- Version History / Updates (last 30 max) ---
 function parseBootstrapReleaseToChangelog(
@@ -707,121 +759,168 @@ function formatDate(iso?: string | null) {
 				<button
 					v-if="!loginDisabled"
 					class="preview-control"
-					:aria-label="previewOpen ? 'Hide skin' : 'Preview skin'"
+					:aria-label="previewOpen ? 'Hide skin' : 'Show skin'"
 					type="button"
 					:aria-pressed="previewOpen"
 					@click="togglePreview"
 				>
-					<PaletteIcon class="size-4" />
-					{{ previewOpen ? 'Hide skin' : 'Preview skin' }}
+					<EyeOffIcon v-if="previewOpen" class="size-4" />
+					<EyeIcon v-else class="size-4" />
+					<span>{{ previewOpen ? 'Hide skin' : 'Show skin' }}</span>
 				</button>
 			</div>
 
-			<div v-if="selected" :key="selected.id" class="launch-copy">
-				<div class="edition">Minecraft <span>Java Edition</span></div>
-				<h1 :title="selected.name">{{ selected.name }}</h1>
-				<div class="instance-meta">
-					<span>{{ formatLoaderName(selected.loader) }} {{ selected.game_version }}</span>
-					<span v-if="formatPlaytime(selected)">{{ formatPlaytime(selected) }} played</span>
-					<span v-if="isInstanceRunning(selected.id)" class="live">Running</span>
-				</div>
-				<div class="play-controls">
-					<div
-						ref="selector"
-						class="play-split"
-						:class="{ running: isInstanceRunning(selected.id) }"
-					>
-						<button
-							type="button"
-							class="play-main"
-							:disabled="!canLaunch(selected)"
-							@click="handleToggleInstance(selected)"
-						>
-							<SpinnerIcon v-if="isInstanceLaunching(selected.id)" class="animate-spin" />
-							<StopCircleIcon v-else-if="isInstanceRunning(selected.id)" />
-							<PlayIcon v-else class="fill-current" />
-							{{ playLabel(selected) }}
-						</button>
-						<button
-							ref="heroButton"
-							type="button"
-							class="choose-instance"
-							aria-label="Choose instance"
-							:aria-expanded="expanded"
-							title="Choose instance"
-							@click="expanded = !expanded"
-						>
-							<DropdownIcon />
-						</button>
-						<Transition name="menu">
+			<div class="hero-stage">
+				<div class="hero-main-col">
+					<!-- Welcome Back Greeting (from user's Home design) -->
+					<div class="welcome-banner">
+						<div class="welcome-eyebrow">
+							<SolaraIcon class="size-4 shrink-0" />
+							<span>Solara Launcher</span>
+						</div>
+						<div class="welcome-heading">
+							Welcome Back, <span>{{ username || 'Player' }}</span>
+						</div>
+						<p class="welcome-subtitle">Good To See You Back :]</p>
+					</div>
+
+					<!-- Selected Instance Launch Deck -->
+					<div v-if="selected" :key="selected.id" class="launch-copy">
+						<div class="edition">Minecraft <span>Java Edition</span></div>
+						<h1 :title="selected.name">{{ selected.name }}</h1>
+						<div class="instance-meta">
+							<span>{{ formatLoaderName(selected.loader) }} {{ selected.game_version }}</span>
+							<span v-if="formatPlaytime(selected)">{{ formatPlaytime(selected) }} played</span>
+							<span v-if="isInstanceRunning(selected.id)" class="live">Running</span>
+						</div>
+						<div class="play-controls">
 							<div
-								v-if="expanded"
-								class="instance-list"
-								aria-label="Available instances"
-								@focusout="
-									(event) => {
-										if (event.relatedTarget && !selector?.contains(event.relatedTarget as Node))
-											expanded = false
-									}
-								"
+								ref="selector"
+								class="play-split"
+								:class="{ running: isInstanceRunning(selected.id) }"
 							>
 								<button
-									v-for="item in sortedInstances"
-									:key="item.id"
 									type="button"
-									:aria-pressed="selected.id === item.id"
-									@click="selectInstance(item.id)"
+									class="play-main"
+									:disabled="!canLaunch(selected)"
+									@click="handleToggleInstance(selected)"
 								>
-									<img :src="getInstanceIconUrl(item.icon_path) || biomeCover(item.id)" alt="" />
-									<span class="truncate"
-										>{{ item.name
-										}}<small
-											>{{ formatLoaderName(item.loader) }} · {{ item.game_version }}</small
-										></span
-									>
-									<CheckIcon v-if="selected.id === item.id" class="size-4 ml-auto text-brand" />
+									<SpinnerIcon v-if="isInstanceLaunching(selected.id)" class="animate-spin" />
+									<StopCircleIcon v-else-if="isInstanceRunning(selected.id)" />
+									<PlayIcon v-else class="fill-current" />
+									{{ playLabel(selected) }}
 								</button>
+								<button
+									ref="heroButton"
+									type="button"
+									class="choose-instance"
+									aria-label="Choose instance"
+									:aria-expanded="expanded"
+									title="Choose instance"
+									@click="expanded = !expanded"
+								>
+									<DropdownIcon />
+								</button>
+								<Transition name="menu">
+									<div
+										v-if="expanded"
+										class="instance-list"
+										aria-label="Available instances"
+										@focusout="
+											(event) => {
+												if (event.relatedTarget && !selector?.contains(event.relatedTarget as Node))
+													expanded = false
+											}
+										"
+									>
+										<button
+											v-for="item in sortedInstances"
+											:key="item.id"
+											type="button"
+											:aria-pressed="selected.id === item.id"
+											@click="selectInstance(item.id)"
+										>
+											<img :src="getInstanceIconUrl(item.icon_path) || biomeCover(item.id)" alt="" />
+											<span class="truncate"
+												>{{ item.name
+												}}<small
+													>{{ formatLoaderName(item.loader) }} · {{ item.game_version }}</small
+												></span
+											>
+											<CheckIcon v-if="selected.id === item.id" class="size-4 ml-auto text-brand" />
+										</button>
+									</div>
+								</Transition>
 							</div>
-						</Transition>
+							<button
+								type="button"
+								class="tool"
+								title="Manage instance"
+								aria-label="Manage instance"
+								@click="openInstancePage(selected.id)"
+							>
+								<SettingsIcon />
+							</button>
+							<button
+								type="button"
+								class="tool"
+								title="Open folder"
+								aria-label="Open folder"
+								@click="showInstanceInFolder(selected.id).catch(handleError)"
+							>
+								<FolderOpenIcon />
+							</button>
+						</div>
 					</div>
-					<button
-						type="button"
-						class="tool"
-						title="Manage instance"
-						aria-label="Manage instance"
-						@click="openInstancePage(selected.id)"
-					>
-						<SettingsIcon />
-					</button>
-					<button
-						type="button"
-						class="tool"
-						title="Open folder"
-						aria-label="Open folder"
-						@click="showInstanceInFolder(selected.id).catch(handleError)"
-					>
-						<FolderOpenIcon />
-					</button>
+					<div v-else class="launch-copy">
+						<div class="edition">Minecraft <span>Java Edition</span></div>
+						<h1>Welcome to Solara</h1>
+						<p v-if="!instancesQuery.isPending.value">
+							Create an instance or pick a modpack to get started.
+						</p>
+						<div class="play-controls">
+							<button type="button" class="hero-cta-primary" @click="showCreationModal?.()">
+								<PlusIcon class="size-4" />
+								<span>Create Instance</span>
+							</button>
+							<button
+								type="button"
+								class="hero-cta-secondary"
+								@click="router.push('/browse/modpack')"
+							>
+								<PackageIcon class="size-4" />
+								<span>Browse Modpacks</span>
+							</button>
+						</div>
+					</div>
+				</div>
+
+				<!-- Right: Live 3D Animated Player Skin (always visible when open & active) -->
+				<div v-if="previewOpen" class="preview-player">
+					<SkinPreviewRenderer
+						v-if="shouldRenderHeroSkin"
+						:texture-src="heroSkinTexture"
+						:ears-texture-src="equippedSkin?.texture"
+						:cape-src="heroCapeTexture"
+						:variant="heroSkinVariant"
+						:nametag="username || undefined"
+						framing="modal"
+						:initial-rotation="-Math.PI / 9"
+						:animation-config="heroAnimationConfig"
+						class="h-full w-full"
+					/>
+					<div v-else class="preview-fallback">
+						<Avatar :src="avatarUrl" size="92px" class="rounded-2xl border border-white/20" />
+						<span>{{ username || 'Player' }}</span>
+					</div>
 				</div>
 			</div>
-			<div v-else class="launch-copy">
-				<div class="edition">Minecraft <span>Java Edition</span></div>
-				<h1>Welcome to Solara</h1>
-				<p v-if="!instancesQuery.isPending.value">
-					Create an instance or pick a modpack to get started.
-				</p>
-			</div>
-			<div v-if="previewOpen" class="preview-player">
-				<SkinPreviewRenderer
-					:texture-src="heroSkinTexture"
-					:ears-texture-src="equippedSkin?.texture"
-					:cape-src="heroCapeTexture"
-					:variant="heroSkinVariant"
-					framing="modal"
-					:initial-rotation="-Math.PI / 9"
-					:animation-config="heroAnimationConfig"
-					class="h-full w-full"
-				/>
+
+			<div class="hero-scroll-cue">
+				<button type="button" class="scroll-cue-btn" @click="scrollToBelowFold">
+					<span>Scroll down for Instances, News &amp; Updates</span>
+					<ChevronDownIcon class="size-4" />
+				</button>
 			</div>
 		</section>
 
@@ -942,31 +1041,110 @@ function formatDate(iso?: string | null) {
 				</div>
 			</div>
 		</section>
-		<div class="home-bottom">
-			<section>
+		<div id="solara-below-fold" class="home-bottom">
+			<!-- All News from Solara (5 cards + See all news -> last 30 only) -->
+			<section class="home-section">
 				<div class="shelf-heading">
-					<h2>What’s new</h2>
-					<button class="text-action ml-auto" type="button" @click="openAllNews">
-						All news <ChevronRightIcon class="size-4" />
+					<div class="section-title-stack">
+						<h2>All News from Solara</h2>
+						<p>Latest announcements, release highlights, and community notes</p>
+					</div>
+					<button class="text-action pill-action ml-auto" type="button" @click="openAllNews">
+						See all news <ChevronRightIcon class="size-4" />
 					</button>
 				</div>
-				<button
-					v-for="item in featuredNewsItems"
-					:key="item.id"
-					type="button"
-					class="release-line"
-					@click="openNewsDetail(item)"
-				>
-					<span>{{ item.publicVersion }}</span>
-					<strong class="truncate">{{ item.title }}</strong>
-					<small>{{ formatDate(item.date) }}</small>
-				</button>
-				<button class="text-action mt-3" @click="openAllVersions">
-					<ClockIcon class="size-4" /> Version history
-				</button>
+				<div class="news-card-grid">
+					<article
+						v-for="item in featuredNewsItems"
+						:key="item.id"
+						class="solara-news-card"
+						tabindex="0"
+						role="button"
+						@click="openNewsDetail(item)"
+						@keydown.enter.prevent="openNewsDetail(item)"
+					>
+						<div class="news-card-top">
+							<span class="version-pill">{{ item.publicVersion }}</span>
+							<span class="date-label">{{ formatDate(item.date) }}</span>
+						</div>
+						<h3>{{ item.title }}</h3>
+						<p>{{ item.summary }}</p>
+						<div class="card-more">
+							<span>Read more</span>
+							<ChevronRightIcon class="size-3.5" />
+						</div>
+					</article>
+				</div>
 			</section>
-			<section>
-				<div class="shelf-heading"><h2>Shortcuts</h2></div>
+
+			<!-- All Updates of Solara Launcher (Horizontal strip + All version history -> last 30 only) -->
+			<section class="home-section">
+				<div class="shelf-heading">
+					<div class="section-title-stack">
+						<h2>All updates of Solara Launcher</h2>
+						<p>Browse recent builds, added features, and bug fixes</p>
+					</div>
+					<div class="flex items-center gap-2 ml-auto">
+						<button
+							type="button"
+							class="strip-nav-btn"
+							aria-label="Scroll updates left"
+							@click="scrollUpdatesStrip(-1)"
+						>
+							<ChevronLeftIcon class="size-4" />
+						</button>
+						<button
+							type="button"
+							class="strip-nav-btn"
+							aria-label="Scroll updates right"
+							@click="scrollUpdatesStrip(1)"
+						>
+							<ChevronRightIcon class="size-4" />
+						</button>
+						<button class="text-action pill-action" type="button" @click="openAllVersions">
+							<ClockIcon class="size-4" /> All version history
+						</button>
+					</div>
+				</div>
+				<div ref="updatesStripRef" class="updates-card-strip">
+					<article
+						v-for="release in allVersionUpdates.slice(0, 12)"
+						:key="release.version"
+						class="solara-update-card"
+						:class="{ latest: release.isLatest }"
+						tabindex="0"
+						role="button"
+						@click="openUpdateDetail(release)"
+						@keydown.enter.prevent="openUpdateDetail(release)"
+					>
+						<div class="update-card-top">
+							<span class="version-pill" :class="{ latest: release.isLatest }">
+								{{ release.version }}
+							</span>
+							<span v-if="release.isLatest" class="latest-tag">Latest</span>
+							<span class="date-label ml-auto">{{ formatDate(release.date) }}</span>
+						</div>
+						<h3>{{ release.title }}</h3>
+						<ul>
+							<li v-if="release.featuresAdded[0]">{{ release.featuresAdded[0] }}</li>
+							<li v-if="release.issuesFixed[0]">{{ release.issuesFixed[0] }}</li>
+						</ul>
+						<div class="card-more">
+							<span>View details</span>
+							<ChevronRightIcon class="size-3.5" />
+						</div>
+					</article>
+				</div>
+			</section>
+
+			<!-- Quick Launchpad / Shortcuts -->
+			<section class="home-section">
+				<div class="shelf-heading">
+					<div class="section-title-stack">
+						<h2>Quick Launchpad</h2>
+						<p>Jump straight to modpacks, new instances, skins, or launcher settings</p>
+					</div>
+				</div>
 				<div class="shortcut-grid">
 					<button
 						v-for="pad in shortcuts"
@@ -975,8 +1153,14 @@ function formatDate(iso?: string | null) {
 						class="solara-launchpad-tile"
 						@click="pad.action()"
 					>
-						<component :is="pad.icon" :class="pad.accentClass" />
-						{{ pad.title }}
+						<div class="tile-icon" :class="pad.accentClass">
+							<component :is="pad.icon" />
+						</div>
+						<div class="tile-copy">
+							<strong>{{ pad.title }}</strong>
+							<small>{{ pad.description }}</small>
+						</div>
+						<ChevronRightIcon class="tile-arrow size-4" />
 					</button>
 				</div>
 			</section>
