@@ -1,0 +1,11 @@
+{
+  "tag": "alpha-V-0.0.115",
+  "commit": "a8e425d6079d129b4e6ef7c124ab0bf2c5e1bf9e",
+  "sha256": {
+    "solaralauncher.exe": "3ec1c4d8874b8c3938bc4f55aa9e243f9cbeb961a8ca44f772d1768f7fa074e3",
+    "source.zip": "3ab545c3334e14009c0e4b024b867fc31e2f409aeeae4f0b5ab38a970259829b"
+  },
+  "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRM2xoRlMrM3FaaDZjWElpUDBqUEJzQVJuMGhPMUJLY3NDcE1tZ0xFcm9yVEh4aHNvRVd0ZkRVLzg3Y1dQVDR6dDhxYVR2cUUwR0ZUTUhhQi9wS0dNRE40THhEdjRjbVEwPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4MDcwODEwCWZpbGU6c29sYXJhbGF1bmNoZXIuZXhlCXZlcnNpb246MC4wLjExNS1hbHBoYQpreWp1TVFyWGpjcTE2bDhqMkkwTWl2TDM2dCtjV1d5bDVVNTBhQStnbVdGU0VpQkkxK2lmZG1mbS9HRllmN3oyVXlnODJwZjF6dUxzdXozcDNHV2pDQT09Cg==",
+  "notes": "Choose a pixel landscape or watch Home follow your local time. Pick an instance to launch, star favorites and choose a cover in Library. Switch between list and grid, save modpack searches, search Settings, and change the Skin Studio backdrop. Turn off Alpha releases in Settings → Developer Options to return to Standard.",
+  "publishedAt": "2026-12-24T00:06:51.199Z"
+}
