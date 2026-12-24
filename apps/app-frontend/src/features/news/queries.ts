@@ -35,6 +35,13 @@ function cleanMarkdownLine(line: string): string {
 		.trim()
 }
 
+function splitSentences(text: string): string[] {
+	return text
+		.split(/(?<=[.!?])\s+/)
+		.map((part) => cleanMarkdownLine(part))
+		.filter((part) => part.length > 0)
+}
+
 function extractHeadlineAndSummary(release: ReleaseNews): {
 	headline: string
 	summary: string
@@ -59,6 +66,7 @@ function extractHeadlineAndSummary(release: ReleaseNews): {
 
 	let headline = `${product.name} ${release.publicVersion}`
 	const bullets: string[] = []
+	const proseLines: string[] = []
 	for (const line of lines) {
 		if (line.startsWith('# Changelog')) continue
 		if (line.startsWith('- ') || line.startsWith('* ')) {
@@ -66,21 +74,33 @@ function extractHeadlineAndSummary(release: ReleaseNews): {
 			if (cleaned) bullets.push(cleaned)
 			continue
 		}
-		if (headline === `${product.name} ${release.publicVersion}` && !line.startsWith('## ')) {
+		if (line.startsWith('## ')) {
 			const cleaned = cleanMarkdownLine(line)
-			if (cleaned.length >= 8 && cleaned.length <= 90) {
+			if (headline === `${product.name} ${release.publicVersion}` && cleaned.length >= 6) {
 				headline = cleaned
 			}
-		} else if (headline === `${product.name} ${release.publicVersion}` && line.startsWith('## ')) {
-			const cleaned = cleanMarkdownLine(line)
-			if (cleaned.length >= 6 && cleaned.length <= 90) {
-				headline = cleaned
-			}
+			continue
 		}
+		const cleaned = cleanMarkdownLine(line)
+		if (headline === `${product.name} ${release.publicVersion}` && cleaned.length >= 8 && cleaned.length <= 90) {
+			headline = cleaned
+		} else if (cleaned.length > 0) {
+			proseLines.push(cleaned)
+		}
+	}
+
+	if (bullets.length === 0 && proseLines.length > 0) {
+		const sentences = splitSentences(proseLines.join(' '))
+		if (headline === `${product.name} ${release.publicVersion}` && sentences[0]) {
+			const first = sentences[0].replace(/[.!?]+$/, '')
+			if (first.length <= 78) headline = first
+		}
+		bullets.push(...sentences)
 	}
 
 	const summary =
 		bullets[0] ||
+		proseLines[0] ||
 		(release.channel === 'stable'
 			? 'Read the release notes.'
 			: 'Read the Windows testing preview notes.')

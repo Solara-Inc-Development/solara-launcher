@@ -58,6 +58,7 @@ import { showInstanceInFolder } from '@/helpers/utils.js'
 import defaultSteveSkin from '@/assets/skins/steve.png'
 import { useRunningGames } from '@/app/runtime/running-games'
 import { handleSevereError } from '@/composables/use-error.js'
+import { buildNumber } from '../../../../packages/shared/domain.mjs'
 import { product } from '@/config'
 import { useHiddenInstances } from '@/features/library/hidden-instances/use-hidden-instances'
 import { useMinecraftAccounts } from '@/features/minecraft-accounts/use-minecraft-accounts'
@@ -446,12 +447,25 @@ const allNewsItems = computed<SolaraNewsItem[]>(() => {
 })
 
 const featuredNewsItems = computed(() => allNewsItems.value.slice(0, 5))
+const leadNewsItem = computed(() => featuredNewsItems.value[0] ?? null)
+const secondaryNewsItems = computed(() => featuredNewsItems.value.slice(1, 5))
 
-const updatesStripRef = ref<HTMLElement | null>(null)
-function scrollUpdatesStrip(direction: -1 | 1) {
-	const el = updatesStripRef.value
-	if (!el) return
-	el.scrollBy({ left: direction * 340, behavior: 'smooth' })
+const UPDATES_PER_PAGE = 4
+const updatesPage = ref(0)
+const totalUpdatesPages = computed(() =>
+	Math.max(1, Math.ceil(Math.min(allVersionUpdates.value.length, 16) / UPDATES_PER_PAGE)),
+)
+const visibleUpdateCards = computed(() => {
+	const pool = allVersionUpdates.value.slice(0, 16)
+	const safePage = Math.min(updatesPage.value, Math.max(0, totalUpdatesPages.value - 1))
+	const start = safePage * UPDATES_PER_PAGE
+	return pool.slice(start, start + UPDATES_PER_PAGE)
+})
+function changeUpdatesPage(direction: -1 | 1) {
+	const next = updatesPage.value + direction
+	if (next >= 0 && next < totalUpdatesPages.value) {
+		updatesPage.value = next
+	}
 }
 
 // --- Version History / Updates (last 30 max) ---
@@ -469,6 +483,7 @@ function parseBootstrapReleaseToChangelog(
 	const featuresAdded: string[] = []
 	const issuesFixed: string[] = []
 	const futureUpdates: string[] = []
+	const proseLines: string[] = []
 
 	for (const line of lines) {
 		if (line.startsWith('# Changelog')) continue
@@ -488,10 +503,40 @@ function parseBootstrapReleaseToChangelog(
 			}
 			continue
 		}
-		if (title === `Solara Launcher ${release.publicVersion}`) {
+		if (line.startsWith('## ')) {
 			const cleanHeading = line.replace(/^#{1,6}\s+/, '').trim()
-			if (cleanHeading.length >= 6 && cleanHeading.length <= 96) {
+			if (title === `Solara Launcher ${release.publicVersion}` && cleanHeading.length >= 6) {
 				title = cleanHeading
+			}
+			continue
+		}
+		const cleanText = line
+			.replace(/^#{1,6}\s+/, '')
+			.replace(/\*\*(.*?)\*\*/g, '$1')
+			.replace(/`([^`]+)`/g, '$1')
+			.trim()
+		if (title === `Solara Launcher ${release.publicVersion}` && cleanText.length >= 6 && cleanText.length <= 90) {
+			title = cleanText
+		} else if (cleanText.length > 0) {
+			proseLines.push(cleanText)
+		}
+	}
+
+	if (featuresAdded.length === 0 && issuesFixed.length === 0 && proseLines.length > 0) {
+		const sentences = proseLines
+			.join(' ')
+			.split(/(?<=[.!?])\s+/)
+			.map((s) => s.trim())
+			.filter(Boolean)
+		if (title === `Solara Launcher ${release.publicVersion}` && sentences[0]) {
+			const first = sentences[0].replace(/[.!?]+$/, '')
+			if (first.length <= 76) title = first
+		}
+		for (const sentence of sentences) {
+			if (/\b(fix|fixed|resolv|bug|crash|guard|prevent)\b/i.test(sentence)) {
+				issuesFixed.push(sentence)
+			} else {
+				featuresAdded.push(sentence)
 			}
 		}
 	}
@@ -548,7 +593,7 @@ const allVersionUpdates = computed<VersionChangelog[]>(() => {
 	}
 
 	return merged
-		.sort((a, b) => b.version.localeCompare(a.version, undefined, { numeric: true }))
+		.sort((a, b) => buildNumber(b.version) - buildNumber(a.version))
 		.slice(0, 30)
 		.map((entry, idx) => ({
 			...entry,
@@ -769,7 +814,7 @@ function formatDate(iso?: string | null) {
 				</button>
 			</div>
 
-			<div class="hero-stage">
+			<div class="hero-stage" :class="{ 'no-skin': !previewOpen }">
 				<div class="hero-main-col">
 					<!-- Welcome Back Greeting (from user's Home design) -->
 					<div class="welcome-banner">
@@ -1037,7 +1082,7 @@ function formatDate(iso?: string | null) {
 			</div>
 		</section>
 		<div id="solara-below-fold" class="home-bottom">
-			<!-- All News from Solara (5 cards + See all news -> last 30 only) -->
+			<!-- All News from Solara (Editorial bento: 1 lead + 4 crisp stacked items, See all news -> last 30) -->
 			<section class="home-section">
 				<div class="shelf-heading">
 					<div class="section-title-stack">
@@ -1048,31 +1093,54 @@ function formatDate(iso?: string | null) {
 						See all news <ChevronRightIcon class="size-4" />
 					</button>
 				</div>
-				<div class="news-card-grid">
+				<div v-if="leadNewsItem" class="news-bento">
 					<article
-						v-for="item in featuredNewsItems"
-						:key="item.id"
-						class="solara-news-card"
+						class="solara-news-lead"
 						tabindex="0"
 						role="button"
-						@click="openNewsDetail(item)"
-						@keydown.enter.prevent="openNewsDetail(item)"
+						@click="openNewsDetail(leadNewsItem)"
+						@keydown.enter.prevent="openNewsDetail(leadNewsItem)"
 					>
 						<div class="news-card-top">
-							<span class="version-pill">{{ item.publicVersion }}</span>
-							<span class="date-label">{{ formatDate(item.date) }}</span>
+							<span class="version-pill latest">{{ leadNewsItem.publicVersion }}</span>
+							<span class="latest-tag">Latest</span>
+							<span class="date-label ml-auto">{{ formatDate(leadNewsItem.date) }}</span>
 						</div>
-						<h3>{{ item.title }}</h3>
-						<p>{{ item.summary }}</p>
+						<h3>{{ leadNewsItem.title }}</h3>
+						<p>{{ leadNewsItem.summary }}</p>
+						<div v-if="leadNewsItem.bullets.length > 1" class="lead-bullets">
+							<span v-for="(bullet, bIdx) in leadNewsItem.bullets.slice(1, 3)" :key="bIdx">
+								{{ bullet }}
+							</span>
+						</div>
 						<div class="card-more">
 							<span>Read more</span>
-							<ChevronRightIcon class="size-3.5" />
+							<ChevronRightIcon class="size-4" />
 						</div>
 					</article>
+					<div class="news-side-list">
+						<article
+							v-for="item in secondaryNewsItems"
+							:key="item.id"
+							class="solara-news-row"
+							tabindex="0"
+							role="button"
+							@click="openNewsDetail(item)"
+							@keydown.enter.prevent="openNewsDetail(item)"
+						>
+							<span class="version-pill">{{ item.publicVersion }}</span>
+							<div class="news-row-copy">
+								<strong>{{ item.title }}</strong>
+								<small>{{ item.summary }}</small>
+							</div>
+							<span class="date-label news-row-date">{{ formatDate(item.date) }}</span>
+							<ChevronRightIcon class="size-4 row-arrow" />
+						</article>
+					</div>
 				</div>
 			</section>
 
-			<!-- All Updates of Solara Launcher (Horizontal strip + All version history -> last 30 only) -->
+			<!-- All Updates of Solara Launcher (Clean paginated 4-card grid, zero raw scrollbar) -->
 			<section class="home-section">
 				<div class="shelf-heading">
 					<div class="section-title-stack">
@@ -1080,30 +1148,35 @@ function formatDate(iso?: string | null) {
 						<p>Browse recent builds, added features, and bug fixes</p>
 					</div>
 					<div class="flex items-center gap-3 ml-auto">
-						<button
-							type="button"
-							class="strip-nav-btn"
-							aria-label="Scroll updates left"
-							@click="scrollUpdatesStrip(-1)"
-						>
-							<ChevronLeftIcon class="size-4" />
-						</button>
-						<button
-							type="button"
-							class="strip-nav-btn"
-							aria-label="Scroll updates right"
-							@click="scrollUpdatesStrip(1)"
-						>
-							<ChevronRightIcon class="size-4" />
-						</button>
+						<div class="updates-pager" role="group" aria-label="Updates pages">
+							<button
+								type="button"
+								class="strip-nav-btn"
+								:disabled="updatesPage === 0"
+								aria-label="Previous updates"
+								@click="changeUpdatesPage(-1)"
+							>
+								<ChevronLeftIcon class="size-4" />
+							</button>
+							<span class="pager-count">{{ updatesPage + 1 }} / {{ totalUpdatesPages }}</span>
+							<button
+								type="button"
+								class="strip-nav-btn"
+								:disabled="updatesPage >= totalUpdatesPages - 1"
+								aria-label="Next updates"
+								@click="changeUpdatesPage(1)"
+							>
+								<ChevronRightIcon class="size-4" />
+							</button>
+						</div>
 						<button class="text-action pill-action" type="button" @click="openAllVersions">
 							<ClockIcon class="size-4" /> All version history
 						</button>
 					</div>
 				</div>
-				<div ref="updatesStripRef" class="updates-card-strip">
+				<div class="updates-card-grid">
 					<article
-						v-for="release in allVersionUpdates.slice(0, 12)"
+						v-for="release in visibleUpdateCards"
 						:key="release.version"
 						class="solara-update-card"
 						:class="{ latest: release.isLatest }"

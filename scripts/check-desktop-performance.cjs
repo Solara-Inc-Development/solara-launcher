@@ -199,7 +199,7 @@ async function check(browser, { width, theme, mode }) {
       .evaluateAll((els) => els.map((el) => el.getAttribute('src')))
     assert.equal(new Set(coverSources).size, 4)
     await page.locator('.welcome-heading').waitFor()
-    await page.locator('.solara-news-card').first().waitFor()
+    await page.locator('.solara-news-lead').first().waitFor()
     await page.locator('.solara-update-card').first().waitFor()
   }
   if (mode === 'guest') {
@@ -328,9 +328,13 @@ async function check(browser, { width, theme, mode }) {
       'BUTTON',
     )
     await page.keyboard.press('Escape')
-    await page.locator('.solara-news-card').first().scrollIntoViewIfNeeded()
+    await page.locator('.solara-launchpad-tile').first().scrollIntoViewIfNeeded()
     await page.waitForTimeout(250)
     await snap('home-below')
+    await page.getByRole('button', { name: 'Next updates' }).click()
+    await page.locator('.pager-count').filter({ hasText: '2 /' }).waitFor()
+    await page.getByRole('button', { name: 'Previous updates' }).click()
+    await page.locator('.pager-count').filter({ hasText: '1 /' }).waitFor()
     await page.locator('.solara-hero').scrollIntoViewIfNeeded()
     await page.waitForTimeout(200)
     await page.locator('.app-grid-navbar [href="/library"]').click()
