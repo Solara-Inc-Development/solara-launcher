@@ -1,5 +1,5 @@
 name: Build Windows testing candidate
-# Opt-in Alpha testing candidate: 12 distinct covers, expanded Home, Rust I/O upgrades, and Phase 1-3A Modrinth pruning.
+# Opt-in Alpha testing candidate: open Home hero, hidden-by-default skin, News bento, paginated Updates, isolated new instances, and flat Settings Save bar.
 on:
   workflow_dispatch:
   push:
