@@ -1,0 +1,11 @@
+{
+  "tag": "alpha-V-0.0.118",
+  "commit": "a67129958ad4c6abb6cddc5dcf1c5a32d7b380bb",
+  "sha256": {
+    "solaralauncher.exe": "6f2ee7e350ccd883662933fdadad8c16c578703ca367dbd8e2ae01c8a8dcf4b6",
+    "source.zip": "6710643bff477a59c887a85b95ff4f6a85df0cf101a5b728b2b37166da9ebc90"
+  },
+  "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRM2xoRlMrM3FaaHhtM1pGTE5ZaHl6VktHNlI2ekt1c2lRaWE0YTlEdHhxQktkb2JVNUVYQmdWNXZJbFVMb2dnU29TY1dtNmZJOTAwbWlVb1FhMEl1WVJtVnY1WTJvQkFZPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4MTAyMTc3CWZpbGU6c29sYXJhbGF1bmNoZXIuZXhlCXZlcnNpb246MC4wLjExOC1hbHBoYQpSYVFPaVl1VmlkOTE3SnJya3RuZEY4b0liRHYwZFh4eWRWd1RacWZhUzFkMFdQRWg3NHJBUHByZWUrNWc1Y0JnK1pXeW04Q1lWZFBxN2c4TURlVG5BQT09Cg==",
+  "notes": "Six new pixel covers react to hover and keyboard focus. Lookout now shows an observatory. Spot the sleeping Library cat, passing airship and small details in menus, settings and downloads. Use Reduce motion for quieter controls or switch Background effects to Off to hide the skyline and stop animated scenery.",
+  "publishedAt": "2026-12-24T08:49:38.011Z"
+}
