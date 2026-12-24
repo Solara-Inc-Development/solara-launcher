@@ -1,8 +1,8 @@
 import type { NewsArticle } from '@modrinth/ui'
 import { queryOptions } from '@tanstack/vue-query'
 
-import { API_ORIGIN, buildNumber, isDownloadable } from '../../../../../packages/shared/domain.mjs'
 import { product } from '@/config'
+import { fetchSolaraBootstrapReleases } from '@/platform/solara-catalog'
 import releaseThumbnail from '@modrinth/assets/solara/logo.svg?url'
 
 export type ReleaseNews = {
@@ -88,42 +88,10 @@ function extractHeadlineAndSummary(release: ReleaseNews): {
 	return { headline, summary, bullets }
 }
 
-async function fetchBootstrapReleases(signal?: AbortSignal): Promise<ReleaseNews[]> {
-	const controller = new AbortController()
-	const timeoutId = setTimeout(() => controller.abort(), 10_000)
-	const onExternalAbort = () => controller.abort()
-	if (signal) {
-		if (signal.aborted) {
-			clearTimeout(timeoutId)
-			controller.abort()
-		} else {
-			signal.addEventListener('abort', onExternalAbort, { once: true })
-		}
-	}
-
-	try {
-		const response = await fetch(`${API_ORIGIN}/v1/launcher/bootstrap`, {
-			signal: controller.signal,
-			credentials: 'omit',
-		})
-		if (!response.ok) {
-			throw new Error(`Failed to fetch Solara bootstrap feed: HTTP ${response.status}`)
-		}
-		const feed: { releases?: ReleaseNews[] } | null = await response.json()
-		return (Array.isArray(feed?.releases) ? feed.releases : [])
-			.filter(isDownloadable)
-			.sort((a, b) => buildNumber(b.publicVersion) - buildNumber(a.publicVersion))
-			.slice(0, 30)
-	} finally {
-		clearTimeout(timeoutId)
-		signal?.removeEventListener('abort', onExternalAbort)
-	}
-}
-
 export function bootstrapReleasesQueryOptions() {
 	return queryOptions({
 		queryKey: newsKeys.bootstrap,
-		queryFn: async ({ signal }): Promise<ReleaseNews[]> => fetchBootstrapReleases(signal),
+		queryFn: async ({ signal }): Promise<ReleaseNews[]> => fetchSolaraBootstrapReleases(signal),
 		staleTime: 5 * 60 * 1000,
 		retry: false,
 		refetchOnMount: false,

@@ -66,7 +66,9 @@ test('Weak-internet login cancellation, stage feedback, and timeout safeguards a
 	assert.match(authErrors, /minecraft_auth_timeout/)
 
 	const newsQueries = read('apps/app-frontend/src/features/news/queries.ts')
-	assert.match(newsQueries, /new AbortController\(\)/)
+	assert.match(newsQueries, /fetchSolaraBootstrapReleases/)
+	const solaraCatalog = read('apps/app-frontend/src/platform/solara-catalog.ts')
+	assert.match(solaraCatalog, /new AbortController\(\)/)
 
 	const tauriClient = read('packages/api-client/src/platform/tauri.ts')
 	assert.match(tauriClient, /new AbortController\(\)/)
