@@ -419,13 +419,9 @@ function itemCanSwitchVersion(item: ContentItem) {
 		<!-- Empty State -->
 		<div
 			v-else-if="allItems.length === 0"
-			class="flex flex-col items-center justify-center gap-3.5 rounded-3xl bg-bg-raised px-6 py-16 text-center"
+			class="packs-empty flex flex-col items-center justify-center gap-3.5 rounded-3xl px-6 py-12 text-center"
 		>
-			<div
-				class="solara-empty-icon flex size-14 items-center justify-center rounded-2xl text-brand"
-			>
-				<PackageIcon class="size-7" />
-			</div>
+			<img src="../home/grove.png" class="empty-illustration" alt="" />
 			<div class="flex flex-col gap-1">
 				<h3 class="m-0 text-base font-extrabold text-contrast">
 					{{ ctx.managedContent.value ? 'No extra mods added yet' : 'No mods or packs installed yet' }}
@@ -444,7 +440,7 @@ function itemCanSwitchVersion(item: ContentItem) {
 					@click="ctx.uploadFiles"
 				>
 					<FolderOpenIcon class="size-4" />
-					<span>Import .jar</span>
+					<span>Import files</span>
 				</Button>
 				<Button
 					type="colored"
@@ -455,7 +451,7 @@ function itemCanSwitchVersion(item: ContentItem) {
 					@click="ctx.browse"
 				>
 					<CompassIcon class="size-4" />
-					<span>Install Mods (Modrinth + CurseForge)</span>
+					<span>Browse content</span>
 				</Button>
 			</div>
 		</div>
@@ -463,7 +459,7 @@ function itemCanSwitchVersion(item: ContentItem) {
 		<!-- Populated Pure-OLED Smooth Mods Workspace -->
 		<template v-else>
 			<!-- Open Pure-OLED Controls (zero outer box cage!) -->
-			<div class="flex flex-col gap-2.5">
+			<div class="desk-tools flex flex-col gap-2.5">
 				<!-- Row 1: Search + Sort + Clean Raised Actions directly on pure OLED bg -->
 				<div class="flex flex-wrap items-center gap-2">
 					<div

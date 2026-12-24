@@ -102,9 +102,9 @@ onUnmounted(() => {
 </script>
 
 <template>
-	<div class="flex flex-col min-h-full px-6 pb-6 pt-16">
+	<div class="desktop-welcome flex flex-col min-h-full px-6 pb-6 pt-16">
 		<div class="relative flex grow items-center justify-center">
-			<div class="relative isolate flex flex-col items-center gap-6">
+			<div class="welcome-panel relative isolate flex flex-col items-center gap-6">
 				<div
 					class="dot-pattern pointer-events-none absolute left-1/2 -top-52 -z-10 h-[29.875rem] w-[min(25.9375rem,80vw)] -translate-x-1/2 rounded-2xl [@media(max-height:700px)]:h-[23rem]"
 					aria-hidden="true"

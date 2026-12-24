@@ -64,10 +64,12 @@ export function localScene(hour: number): Scene {
 	return 'day'
 }
 
+const key = 'solara.home.scene'
+const saved = readPreference(key)
+const choice = ref<Choice>(sceneOptions.find((item) => item.id === saved)?.id ?? 'auto')
+watch(choice, (value) => savePreference(key, value))
+
 export function useScenery() {
-	const key = 'solara.home.scene'
-	const saved = readPreference(key)
-	const choice = ref<Choice>(sceneOptions.find((item) => item.id === saved)?.id ?? 'auto')
 	const current = ref(localScene(new Date().getHours()))
 	const scene = computed(() => (choice.value === 'auto' ? current.value : choice.value))
 
@@ -83,7 +85,6 @@ export function useScenery() {
 		timer = window.setTimeout(sync, next.getTime() - now.getTime())
 	}
 
-	watch(choice, (value) => savePreference(key, value))
 	onMounted(() => {
 		sync()
 		window.addEventListener('focus', sync)

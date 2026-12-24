@@ -1,5 +1,5 @@
 <template>
-	<div class="rounded-2xl bg-bg-raised p-5">
+	<div class="project-reading rounded-2xl bg-bg-raised p-5">
 		<ProjectPageDescription :description="project.body" />
 	</div>
 </template>

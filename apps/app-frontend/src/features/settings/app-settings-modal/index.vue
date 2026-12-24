@@ -174,7 +174,7 @@ const groupedTabs = computed(() => {
 	availableTabs.value.forEach((tab, index) => {
 		const category = formatMessage(tab.category)
 		const needle = filterTabs.value.trim().toLowerCase()
-		if (needle && ![category, formatMessage(tab.name), tab.subtitle].join(' ').toLowerCase().includes(needle)) return
+		if (needle && ![category, formatMessage(tab.name), tab.subtitle, tab.id === 'theme' ? 'scenery motion background wallpaper' : ''].join(' ').toLowerCase().includes(needle)) return
 		let group = groups.find((g) => g.category === category)
 		if (!group) {
 			group = { category, items: [] }
@@ -332,8 +332,8 @@ const messages = defineMessages({
 		ref="modal"
 		hide-header
 		no-padding
-		max-width="58rem"
-		width="min(58rem, calc(100vw - 3rem))"
+		max-width="63rem"
+		width="min(63rem, calc(100vw - 3rem))"
 		:on-hide="handleBeforeHide"
 	>
 		<div class="solara-app-settings-shell">
@@ -341,7 +341,7 @@ const messages = defineMessages({
 			<div class="solara-app-settings-body">
 				<!-- Left Solara Navigation Sidebar -->
 				<aside class="solara-app-settings-sidebar">
-					<div class="solara-app-settings-brand-card">
+					<div class="solara-app-settings-brand-card preference-badge">
 						<div class="solara-brand-emblem">
 							<SolaraIcon class="size-6 text-brand" />
 						</div>
@@ -414,7 +414,7 @@ const messages = defineMessages({
 
 				<!-- Right Pure-OLED Stage -->
 				<section class="solara-app-settings-stage">
-					<header class="solara-app-settings-header">
+					<header class="solara-app-settings-header preferences-title" :data-tab="activeTab.id">
 						<div class="min-w-0">
 							<h2 class="m-0 text-lg font-extrabold text-contrast tracking-tight flex items-center gap-2">
 								<component :is="activeTab.icon" class="size-5 text-brand shrink-0" />
@@ -498,7 +498,7 @@ const messages = defineMessages({
 .filter-tabs:focus-visible { outline: 2px solid var(--color-brand); }
 .solara-app-settings-body {
 	display: grid;
-	grid-template-columns: 14rem minmax(0, 1fr);
+	grid-template-columns: 15rem minmax(0, 1fr);
 	flex: 1;
 	min-height: 0;
 }

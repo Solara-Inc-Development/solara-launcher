@@ -92,11 +92,11 @@ const EMPTY_STATE_INFO: Record<string, string[]> = {
 		'  \x1B[38;2;255;181;90mAction\x1B[0m  : Press \x1B[1;97mStart\x1B[0m to launch your server and stream logs.',
 	],
 	instance: [
-		'  \x1B[90m--------------------------------------------------------\x1B[0m',
-		'  \x1B[1;38;2;61;214;245mSOLARA\x1B[1;38;2;255;181;90m LAUNCHER\x1B[0m \x1B[90m| LIVE GAME CONSOLE\x1B[0m',
-		'  \x1B[38;2;61;214;245mStatus\x1B[0m  : No active Minecraft session',
-		'  \x1B[38;2;255;181;90mAction\x1B[0m  : Click \x1B[1;38;2;61;214;245mPlay\x1B[0m in the header to stream live game logs.',
-		'  \x1B[90mTip: Use the log selector above to inspect past sessions.\x1B[0m',
+		'  \x1B[1mSolara  /  Game console\x1B[0m',
+		'',
+		'  Minecraft is not running.',
+		'  Choose Play above to see live logs,',
+		'  or select a past session from the log menu.',
 	],
 }
 
@@ -141,10 +141,12 @@ function writeEmptyState() {
 	const info = EMPTY_STATE_INFO[props.emptyStateType]
 	if (info) {
 		terminal.value.writeln('')
-		for (const line of SOLARA_LOGO) {
-			terminal.value.writeln(line)
+		if (props.emptyStateType === 'server') {
+			for (const line of SOLARA_LOGO) {
+				terminal.value.writeln(line)
+			}
+			terminal.value.writeln('')
 		}
-		terminal.value.writeln('')
 		for (const line of info) {
 			terminal.value.writeln(line)
 		}

@@ -1494,12 +1494,13 @@ onBeforeUnmount(() => {
 	<div
 		ref="screenshotsPage"
 		class="flex h-full w-full flex-col gap-3"
-		:class="{ 'justify-center': screenshots.length === 0 && !groupIdPendingNameEdit }"
+		:class="{ 'justify-center': !showHeading && screenshots.length === 0 && !groupIdPendingNameEdit }"
 	>
+		<header v-if="showHeading" class="landmark gallery-land shrink-0">
+			<div class="section-label">{{ screenshots.length }} {{ screenshots.length === 1 ? 'screenshot' : 'screenshots' }}</div>
+			<h1 class="view-title">Gallery</h1>
+		</header>
 		<template v-if="screenshots.length > 0 || groupIdPendingNameEdit">
-			<h1 v-if="showHeading" class="m-0 text-2xl font-bold text-contrast">
-				{{ formatMessage(messages.heading) }}
-			</h1>
 
 			<ScreenshotToolbar
 				v-model:search="search"

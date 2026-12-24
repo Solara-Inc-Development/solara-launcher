@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SceneSettings from './SceneSettings.vue'
 import {
 	AppearanceSettingsLayout,
 	injectAuth,
@@ -166,6 +167,8 @@ provideAppearanceSettings({
 <template>
 	<div class="flex flex-col gap-5">
 		<AppearanceSettingsLayout :show-account-sync="catalogFeatures.cloudSettings" />
+
+		<SceneSettings />
 
 		<section class="flex items-center justify-between gap-4 rounded-2xl bg-bg-raised p-4">
 			<div class="flex min-w-0 flex-col gap-1">

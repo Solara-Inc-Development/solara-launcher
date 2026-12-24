@@ -79,7 +79,7 @@ const headerSubtitle = computed(() => {
 	if (props.completedJobs.length > 0) {
 		return `${formatNumber(props.completedJobs.length)} saved in history`
 	}
-	return 'Ready for Java, modpacks & updates'
+	return 'Java, modpacks and updates'
 })
 
 defineExpose({ focus: () => panel.value?.focus() })
@@ -104,7 +104,7 @@ defineExpose({ focus: () => panel.value?.focus() })
 				</div>
 				<div class="flex min-w-0 flex-col">
 					<span class="truncate text-[15px] font-bold tracking-tight text-contrast">
-						Solara Downloads
+						Downloads
 					</span>
 					<span class="truncate text-xs font-medium text-secondary">
 						{{ headerSubtitle }}
@@ -233,7 +233,7 @@ defineExpose({ focus: () => panel.value?.focus() })
 							</div>
 							<span class="text-sm font-semibold text-contrast">No active downloads</span>
 							<p class="m-0 max-w-[16rem] text-xs leading-relaxed text-secondary">
-								Java runtimes, modpack installs, and launcher updates will show live progress here.
+								New downloads will appear here. You can find finished items in History.
 							</p>
 						</div>
 					</template>

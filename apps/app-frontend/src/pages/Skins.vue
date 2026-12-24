@@ -1145,10 +1145,10 @@ await loadSkins()
 		<!-- ============================================================
 		     TOP SOLARA STUDIO COMMAND BAR
 		     ============================================================ -->
-		<header class="solara-studio-header pb-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+		<header class="landmark studio-land solara-studio-header pb-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
 			<div class="flex flex-col gap-1">
 				<div class="flex items-center gap-2.5 flex-wrap">
-					<span class="section-label">Appearance / Minecraft</span>
+					<span class="section-label">Wardrobe</span>
 					<span
 						v-if="username"
 						class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-surface-3 text-contrast"
@@ -1759,7 +1759,7 @@ await loadSkins()
 	opacity: .62; pointer-events: none;
 	mask-image: linear-gradient(transparent,black 15%,black 75%,transparent);
 }
-.studio-model { height: clamp(17rem, calc(100vh - 26rem), 25.5rem); }
+.studio-model { height: clamp(14rem, calc(100vh - 29rem), 25.5rem); }
 .solara-studio-header { border-bottom: 1px solid var(--surface-5); }
 .solara-pedestal-card {
 	border: 1px solid var(--surface-5);

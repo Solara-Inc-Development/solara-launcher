@@ -93,7 +93,7 @@ async function copyToClipboard(text: string) {
 			</Admonition>
 
 			<!-- Matched error details -->
-			<div class="bg-surface-2 rounded-2xl p-4 px-5 flex flex-col gap-3">
+			<div class="auth-error-note bg-surface-2 rounded-2xl p-4 px-5 flex flex-col gap-3">
 				<template v-if="matchedError">
 					<div class="flex flex-col gap-1.5">
 						<h3 class="text-base font-bold m-0">What we think happened</h3>

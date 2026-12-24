@@ -110,7 +110,7 @@ function openWebsite(url: string) {
 			@click.self="emit('close')"
 		>
 			<div
-				class="flex max-h-[85vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-solid border-surface-5 bg-surface-2 shadow-2xl"
+				class="pack-dialog flex max-h-[85vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-solid border-surface-5 bg-surface-2 shadow-2xl"
 				role="dialog"
 				aria-modal="true"
 				:aria-label="pack.name"

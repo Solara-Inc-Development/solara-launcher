@@ -5,14 +5,14 @@
 			<div class="splash-content" data-tauri-drag-region>
 				<!-- Animated Solara Logo -->
 				<div class="splash-logo-stage">
-					<div class="splash-logo-glow" />
+
 					<div class="splash-logo-float">
 						<SolaraIcon class="size-[5.25rem] block" />
 					</div>
 				</div>
 
 				<!-- Brand Title -->
-				<div class="splash-brand-title">Solara-Inc</div>
+				<div class="splash-brand-title">Solara Launcher</div>
 
 				<!-- Smooth Progress Bar -->
 				<div class="splash-progress-track" role="progressbar" :aria-valuenow="progress == null ? undefined : Math.round(progress)" aria-valuemin="0" aria-valuemax="100">
@@ -133,12 +133,13 @@ useAppEvent('loading', (e) => {
 	position: absolute;
 	inset: 0;
 	pointer-events: none;
-	background: radial-gradient(
-		44% 44% at 50% 45%,
-		color-mix(in srgb, var(--color-brand) 12%, transparent) 0%,
-		transparent 72%
-	);
+	image-rendering: pixelated;
+	background: linear-gradient(#0c122550, #0c1225bc 44%, #0c1225e8), url('../../features/home/night.png') 73% center / cover;
 }
+
+.splash-screen .splash-brand-title { color: white; }
+.splash-screen .splash-status-text { color: #dae4f8; }
+.splash-screen .splash-progress-track { background: #ffffff30; }
 
 .splash-content {
 	position: relative;
@@ -162,31 +163,17 @@ useAppEvent('loading', (e) => {
 	justify-content: center;
 }
 
-.splash-logo-glow {
-	position: absolute;
-	inset: -0.5rem;
-	border-radius: 9999px;
-	background: radial-gradient(
-		circle at center,
-		rgba(61, 214, 245, 0.28) 0%,
-		rgba(255, 181, 90, 0.14) 50%,
-		transparent 74%
-	);
-	filter: blur(20px);
-	animation: splash-glow-breathe 3.6s ease-in-out infinite;
-}
-
 .splash-logo-float {
 	position: relative;
 	z-index: 2;
-	animation: splash-logo-bob 3.2s ease-in-out infinite;
+	animation: splash-logo-bob .7s ease-in-out;
 	filter: drop-shadow(0 12px 26px rgba(61, 214, 245, 0.28));
 }
 
 .splash-brand-title {
 	font-size: 1.5rem;
 	font-weight: 800;
-	letter-spacing: 0.12em;
+	letter-spacing: -.025em;
 	color: var(--color-contrast);
 	line-height: 1.15;
 }
@@ -206,7 +193,7 @@ useAppEvent('loading', (e) => {
 	position: relative;
 	height: 100%;
 	border-radius: 9999px;
-	background: linear-gradient(90deg, #3dd6f5 0%, #58e0ff 55%, #ffb55a 100%);
+	background: #73ecd1;
 	transform-origin: left;
 	transition: transform 140ms ease-out;
 	overflow: hidden;
@@ -256,18 +243,6 @@ useAppEvent('loading', (e) => {
 	}
 }
 
-@keyframes splash-glow-breathe {
-	0%,
-	100% {
-		opacity: 0.72;
-		transform: scale(0.95);
-	}
-	50% {
-		opacity: 1;
-		transform: scale(1.08);
-	}
-}
-
 @keyframes splash-shimmer {
 	0% {
 		transform: translateX(-100%);
@@ -278,7 +253,6 @@ useAppEvent('loading', (e) => {
 }
 
 @media (prefers-reduced-motion: reduce) {
-	.splash-logo-glow,
 	.splash-logo-float,
 	.splash-progress-shimmer {
 		animation: none;

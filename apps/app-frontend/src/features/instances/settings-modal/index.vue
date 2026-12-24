@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { biomeCover } from '@/features/home/scenes'
 import type { Labrinth } from '@modrinth/api-client'
 import {
 	CodeIcon,
@@ -238,16 +239,18 @@ defineExpose({ show, hide })
 		width="min(940px, 92vw)"
 		:on-hide="handleModalHide"
 	>
-		<div class="solara-inst-settings relative flex h-[min(640px,82vh)] w-full flex-col overflow-hidden bg-bg">
-			<!-- Signature Solara top accent hairline -->
-			<div class="solara-settings-hairline h-[2px] w-full shrink-0" />
+		<div :style="{ '--profile-cover': 'url(' + biomeCover(instance.id) + ')' }" class="solara-inst-settings relative flex h-[min(640px,82vh)] w-full flex-col overflow-hidden bg-bg">
+
+
 
 			<div class="flex min-h-0 flex-1 flex-col md:flex-row">
 				<!-- Left Custom Solara Profile Sidebar -->
 				<aside class="solara-settings-sidebar flex w-full shrink-0 flex-col gap-3 p-4 md:w-[244px]">
 					<!-- Profile Identity Badge -->
-					<div class="flex items-center gap-3 rounded-2xl bg-bg-raised p-3">
+					<div class="preference-badge flex items-center gap-3 rounded-2xl bg-bg-raised p-3">
+						<img v-if="!instance.icon_path" :src="biomeCover(instance.id)" alt="" class="size-11 shrink-0 rounded-xl object-cover" />
 						<Avatar
+							v-else
 							:src="getInstanceIconUrl(instance.icon_path)"
 							:alt="instance.name"
 							size="44px"
@@ -316,7 +319,7 @@ defineExpose({ show, hide })
 				<!-- Right Pure-OLED Content Stage -->
 				<div class="relative flex min-h-0 min-w-0 flex-1 flex-col bg-bg">
 					<!-- Clean Top Stage Header -->
-					<header class="solara-stage-header flex items-center justify-between gap-4 px-6 py-4">
+					<header class="solara-stage-header preferences-title flex items-center justify-between gap-4 px-6 py-4">
 						<div class="flex min-w-0 flex-col gap-0.5">
 							<h2 class="m-0 truncate text-lg font-extrabold tracking-tight text-contrast">
 								{{ activeTab.label }}
@@ -336,7 +339,7 @@ defineExpose({ show, hide })
 					</header>
 
 					<!-- Scrollable Active Tab Content -->
-					<div class="min-h-0 flex-1 overflow-y-auto px-6 py-5">
+					<div class="instance-preferences min-h-0 flex-1 overflow-y-auto px-6 py-5">
 						<Suspense>
 							<component :is="activeTab.content" :key="`${instance.id}-${activeTab.id}`" />
 							<template #fallback>

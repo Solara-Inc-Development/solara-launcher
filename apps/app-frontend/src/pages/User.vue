@@ -1,5 +1,5 @@
 <template>
-	<div class="w-full p-2">
+	<div class="creator-profile w-full p-6">
 		<UserProfilePageLayout
 			:user-id="userId"
 			:project-type="projectType"

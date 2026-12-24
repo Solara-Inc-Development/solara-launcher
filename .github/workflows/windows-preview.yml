@@ -1,5 +1,5 @@
 name: Build Windows testing candidate
-# Opt-in Alpha refresh with local-time pixel scenery and a customizable library.
+# Opt-in Alpha update for launcher workspaces, settings, setup, downloads and accessibility.
 on:
   workflow_dispatch:
   push:

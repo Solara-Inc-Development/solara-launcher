@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { covers } from '@/features/home/scenes'
 import type { Labrinth } from '@modrinth/api-client'
 import {
 	CheckIcon,
@@ -591,9 +592,9 @@ onBeforeUnmount(() => {
 <template>
 	<div class="modpack-browser mx-auto flex w-full max-w-[1320px] flex-col gap-5 px-6 py-6">
 		<!-- Top Header & Source Switcher -->
-		<header class="flex flex-wrap items-center justify-between gap-4">
+		<header class="landmark packs-land flex flex-wrap items-center justify-between gap-4">
 			<div class="flex flex-col gap-1">
-				<div class="section-label">Discover / {{ source === 'modrinth' ? 'Modrinth' : 'CurseForge' }}</div>
+				<div class="section-label">{{ source === 'modrinth' ? 'Modrinth' : 'CurseForge' }}</div>
 				<div class="flex items-center gap-2.5">
 					<h1 class="view-title">
 						Modpacks
@@ -706,7 +707,7 @@ onBeforeUnmount(() => {
 		</header>
 
 		<!-- Search & Filter Bar -->
-		<section class="flex flex-col gap-3 rounded-2xl border border-solid border-surface-5 bg-surface-3 p-3.5">
+		<section class="desk-tools flex flex-col gap-3">
 			<!-- Row 1: Search + Sort Combobox -->
 			<div class="flex flex-wrap items-center gap-2.5">
 				<div
@@ -902,7 +903,7 @@ onBeforeUnmount(() => {
 				class="pack-grid"
 			>
 				<article
-					v-for="hit in modrinthHits"
+					v-for="(hit, index) in modrinthHits"
 					:key="hit.project_id"
 					class="solara-mp-card group flex flex-col overflow-hidden rounded-2xl border border-solid border-surface-5 bg-surface-3 transition-all"
 				>
@@ -918,13 +919,7 @@ onBeforeUnmount(() => {
 							loading="lazy"
 							class="size-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
 						/>
-						<img
-							v-else-if="hit.icon_url"
-							:src="hit.icon_url"
-							alt=""
-							loading="lazy"
-							class="size-full scale-125 object-cover opacity-35 blur-xl"
-						/>
+						<img v-else class="fallback-cover" :src="covers[index % covers.length].src" alt="" loading="lazy" />
 						<div class="solara-card-scrim pointer-events-none absolute inset-0" />
 
 						<!-- Top-right version & loader pills -->
@@ -1157,7 +1152,7 @@ onBeforeUnmount(() => {
 				class="pack-grid"
 			>
 				<article
-					v-for="pack in curseforgeItems"
+					v-for="(pack, index) in curseforgeItems"
 					:key="pack.id"
 					class="solara-mp-card group flex flex-col overflow-hidden rounded-2xl border border-solid border-surface-5 bg-surface-3 transition-all"
 				>
@@ -1173,13 +1168,7 @@ onBeforeUnmount(() => {
 							loading="lazy"
 							class="size-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
 						/>
-						<img
-							v-else-if="pack.logoUrl"
-							:src="pack.logoUrl"
-							alt=""
-							loading="lazy"
-							class="size-full scale-125 object-cover opacity-35 blur-xl"
-						/>
+						<img v-else class="fallback-cover" :src="covers[index % covers.length].src" alt="" loading="lazy" />
 						<div class="solara-card-scrim pointer-events-none absolute inset-0" />
 
 						<div class="absolute right-2.5 top-2.5 flex items-center gap-1.5">

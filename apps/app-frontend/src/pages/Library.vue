@@ -165,9 +165,9 @@ function openBrowseModpacks() {
 <template>
 	<div class="solara-library-page w-full max-w-6xl mx-auto px-6 md:px-10 py-7 flex flex-col gap-6">
 		<!-- Header -->
-		<header class="flex flex-wrap items-center justify-between gap-4">
+		<header class="landmark library-land flex flex-wrap items-center justify-between gap-4">
 			<div>
-				<div class="section-label">Minecraft / Java Edition</div>
+				<div class="section-label">Java Edition</div>
 				<h1 class="view-title">Library</h1>
 				<p v-if="visibleInstances.length" class="library-stats">
 					{{ visibleInstances.length }}
@@ -176,7 +176,7 @@ function openBrowseModpacks() {
 				</p>
 			</div>
 
-			<div class="flex items-center gap-2.5">
+			<div class="flex flex-wrap items-center gap-2.5">
 				<Button type="outlined" @click="openBrowseModpacks">
 					<PackageIcon class="size-4" />
 					<span>Browse Modpacks</span>
@@ -200,7 +200,7 @@ function openBrowseModpacks() {
 				<input
 					v-model="searchQuery"
 					type="text"
-					placeholder="Search instances, versions, or loaders..."
+					placeholder="Search by name, version or loader"
 					aria-label="Search instances"
 					class="solara-oled-input w-full rounded-xl bg-bg-raised py-2.5 pl-10 pr-8 text-sm text-contrast placeholder:text-secondary focus:outline-none transition-all"
 				/>

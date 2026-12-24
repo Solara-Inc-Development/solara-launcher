@@ -1,5 +1,5 @@
 <template>
-	<div v-if="instance" :class="{ 'flex h-full flex-col': isFixedRender }">
+	<div v-if="instance" class="instance-desk" :class="{ 'flex h-full flex-col': isFixedRender }">
 		<div :class="['px-6 pt-5 pb-3', { 'shrink-0': isFixedRender }]" @contextmenu.prevent.stop="(event) => handleRightClick(event)">
 			<ExportModal v-if="!instance.quarantined" ref="exportModal" :instance="instance" />
 			<ConfirmDeleteInstanceModal
@@ -95,7 +95,7 @@
 					@click="() => void browseContent(instance.loader === 'vanilla' ? 'resourcepack' : 'mod')"
 				>
 					<PlusIcon class="size-3.5 shrink-0 text-brand" />
-					<span>Add Mods</span>
+					<span>Add content</span>
 				</button>
 			</div>
 			<InstanceAdmonitions
@@ -114,7 +114,7 @@
 				@review-update="reviewSharedInstanceUpdate"
 			/>
 		</div>
-		<div :class="['px-6 pt-3 pb-6', { 'min-h-0 flex-1 overflow-y-auto': isFixedRender }]">
+		<div class="instance-workspace" :class="['px-6 pt-3 pb-6', { 'min-h-0 flex-1 overflow-y-auto': isFixedRender }]">
 			<RouterView v-slot="{ Component }">
 				<template v-if="Component">
 					<Suspense

@@ -630,7 +630,7 @@ function formatDate(iso?: string | null) {
 						>
 							<div
 								v-if="accountMenuOpen"
-								class="absolute left-0 top-[calc(100%+0.65rem)] z-50 w-72 rounded-2xl border border-solid border-surface-5 bg-surface-2 p-2.5 shadow-2xl flex flex-col gap-2 text-left"
+								class="solara-account-dropdown absolute left-0 top-[calc(100%+0.65rem)] z-50 w-72 rounded-2xl border border-solid border-surface-5 bg-surface-2 p-2.5 shadow-2xl flex flex-col gap-2 text-left"
 							>
 								<div
 									class="px-2 pt-1 pb-0.5 text-[11px] font-bold uppercase tracking-wider text-secondary"

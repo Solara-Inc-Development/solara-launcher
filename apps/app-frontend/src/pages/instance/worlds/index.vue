@@ -21,7 +21,7 @@
 	<DesyncServerModal ref="desyncServerModal" @confirm="confirmDesyncServer" />
 	<ReadyTransition :pending="worldsReadyPending">
 		<div v-if="dedupedWorlds.length > 0" class="flex flex-col gap-3">
-			<div class="flex flex-col gap-2.5">
+			<div class="desk-tools flex flex-col gap-2.5">
 				<div class="flex flex-wrap items-center gap-2">
 					<Input
 						v-model="searchFilter"
@@ -104,6 +104,7 @@
 		</div>
 		<EmptyState
 			v-else
+			class="world-empty"
 			type="empty-inbox"
 			heading="No worlds or servers yet"
 			description="Launch Minecraft to create a singleplayer world, or connect directly to a multiplayer server."

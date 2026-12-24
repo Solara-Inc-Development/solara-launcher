@@ -96,7 +96,7 @@ async function copyBuild() {
 		<div class="release-option">
 			<div>
 				<h3>Alpha releases</h3>
-				<p>Try the new Home, animations and performance changes early. Alpha builds may have bugs.</p>
+				<p>Try new launcher features and interface changes early. Alpha builds may have bugs.</p>
 			</div>
 			<button
 				type="button" role="switch" aria-label="Alpha releases"

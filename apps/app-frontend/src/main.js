@@ -1,4 +1,6 @@
 import 'overlayscrollbars/overlayscrollbars.css'
+import './assets/stylesheets/landscapes.scss'
+import './features/home/motion'
 
 import { installTooltipDirective } from '@modrinth/ui'
 import { focusManager, VueQueryPlugin } from '@tanstack/vue-query'

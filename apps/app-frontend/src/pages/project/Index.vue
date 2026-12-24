@@ -1,5 +1,5 @@
 <template>
-	<div v-if="data">
+	<div v-if="data" class="project-desk">
 		<div class="flex flex-col gap-4 p-6">
 			<div
 				v-if="projectInstallContext"
@@ -18,6 +18,7 @@
 				<div class="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_18.5rem]">
 					<div class="flex min-w-0 flex-col gap-4">
 						<ProjectPageHeader
+							class="project-identity"
 							v-if="!appSettings.featureFlags.project_background"
 							:project="data"
 							:project-v3="projectV3"
@@ -129,6 +130,7 @@
 							</template>
 						</ProjectPageHeader>
 						<NavTabs
+							class="project-nav"
 							:links="[
 								{
 									label: formatMessage(messages.descriptionTab),

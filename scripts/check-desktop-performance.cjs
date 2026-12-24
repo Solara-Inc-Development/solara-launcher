@@ -69,6 +69,11 @@ async function check(browser, { width, theme, mode }) {
             return {
               theme,
               feature_flags: {},
+              extra_launch_args: [],
+              custom_env_vars: [],
+              memory: { maximum: 4096 },
+              hooks: {},
+              game_resolution: [1280, 720],
               pending_update_toast_for_version: null,
               onboarding_completed: true,
             }
@@ -78,6 +83,14 @@ async function check(browser, { width, theme, mode }) {
             sessionStorage.setItem('test.groups', JSON.stringify(groups))
             return
           }
+          if (n === 'instance_get') {
+            const list =
+              await window.__TAURI_INTERNALS__.invoke('instance_list')
+            return list.find((i) => i.id === args.instanceId)
+          }
+          if (n === 'instance_get_linked_modpack_info') return null
+          if (n === 'process_get_by_instance_id') return []
+          if (n === 'logs_get_live_log_buffer') return ''
           if (n === 'instance_list')
             return mode === 'empty'
               ? []
@@ -93,6 +106,7 @@ async function check(browser, { width, theme, mode }) {
                   loader: ['fabric', 'vanilla', 'forge', 'quilt'][i],
                   game_version: '1.21.4',
                   install_stage: 'installed',
+                  synced_options: { resource_packs: false, data_packs: false },
                   group_ids: groups['world' + i] ?? [],
                   groups: [],
                   submitted_time_played: 900,
@@ -104,7 +118,7 @@ async function check(browser, { width, theme, mode }) {
           if (n === 'process_get_all') return running
           if (n === 'get_users' && mode === 'account')
             return [{ profile: { id: 'local', name: 'River' } }]
-          if (n === 'version') return '0.0.115'
+          if (n === 'version') return '0.0.116'
           if (n === 'get_os') return 'Windows'
           if (n === 'listen') return ++id
           if (n === 'jre_get_max_memory') return 16384
@@ -115,7 +129,7 @@ async function check(browser, { width, theme, mode }) {
             return {
               alpha: Boolean(window.alpha),
               canSwitch: true,
-              currentVersion: 'V-0.0.115',
+              currentVersion: 'V-0.0.116',
               stage: 'up-to-date',
             }
           if (n === 'switch_release_channel') {
@@ -279,6 +293,24 @@ async function check(browser, { width, theme, mode }) {
     await page.locator('.solara-app-settings-content > *').first().waitFor()
     await page.waitForTimeout(550)
     await snap('settings')
+    const picker = page.getByRole('group', { name: 'Home scenery' })
+    await picker.getByRole('button', { name: 'Moonlight' }).click()
+    await page.waitForTimeout(600)
+    assert.equal(
+      await page.evaluate(() => localStorage.getItem('solara.home.scene')),
+      'night',
+    )
+    await picker.getByRole('button', { name: 'Sunset' }).click()
+    await page
+      .locator(
+        '.motion-row [role=switch], .motion-row button, .motion-row input',
+      )
+      .first()
+      .click()
+    assert.equal(
+      await page.evaluate(() => localStorage.getItem('solara.reduce-motion')),
+      'true',
+    )
     const developer = page
       .locator('.solara-app-settings-tab')
       .filter({ hasText: 'Developer Options' })
@@ -318,6 +350,9 @@ async function check(browser, { width, theme, mode }) {
       .filter({ hasText: 'Redstone Lab' })
       .waitFor()
     await page.reload()
+    await page
+      .locator('html[data-reduce-motion]')
+      .waitFor({ state: 'attached' })
     await page
       .locator('.solara-hero h1')
       .filter({ hasText: 'Redstone Lab' })
@@ -386,6 +421,25 @@ async function check(browser, { width, theme, mode }) {
     assert.equal(await packs.inputValue(), 'Redstone')
     await page.getByLabel('Remove saved search Redstone').click()
     await page.locator('.saved-searches').waitFor({ state: 'detached' })
+    await page.locator('.quick-instance-item[href="/instance/world1"]').click()
+    await page.locator('.packs-empty').waitFor()
+    await page.mouse.move(5, 15)
+    await page.waitForTimeout(650)
+    assert.equal(await page.locator('.profile-art').getAttribute('src'), art)
+    await snap('instance')
+    await page
+      .locator('.solara-instance-header [aria-label^="Instance settings"]')
+      .click()
+    await page.locator('.solara-inst-settings').waitFor()
+    await page.waitForTimeout(500)
+    await snap('instance-settings')
+    await page.getByLabel('Close instance settings').click()
+    await page.locator('.solara-instance-tabs [href$="/logs"]').click()
+    await page.locator('.log-desk').waitFor()
+    await page.waitForTimeout(650)
+    await snap('console')
+    await page.locator('.solara-instance-tabs [href$="/screenshots"]').click()
+    await page.locator('.instance-workspace .empty-gallery').waitFor()
   }
   if (mode === 'account') {
     await page.locator('.solara-account-pill').click()
@@ -401,6 +455,12 @@ async function check(browser, { width, theme, mode }) {
       .getByRole('button', { name: 'Create Instance' })
       .click()
     await page.getByRole('dialog').first().waitFor()
+    await page.waitForTimeout(450)
+    await snap('create')
+    await page.getByText('Configure setup', { exact: true }).click()
+    await page.waitForTimeout(650)
+    await snap('setup')
+    assert.equal(await page.locator('.solara-setup-card:visible').count(), 0)
   }
   assert.deepEqual(errors, [])
   await page.close()

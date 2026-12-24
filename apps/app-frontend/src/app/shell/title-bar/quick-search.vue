@@ -223,6 +223,57 @@ onBeforeUnmount(() => {
 				v-if="open"
 				class="solara-search-dropdown absolute left-0 right-0 top-[calc(100%+0.45rem)] z-[10020] flex max-h-[24rem] flex-col gap-2 overflow-y-auto rounded-2xl p-2.5 shadow-2xl"
 			>
+				<!-- Matching Installed Instances -->
+				<div v-if="matchedInstances.length > 0" class="flex flex-col gap-1 border-0 border-t border-solid border-surface-5/60 pt-2">
+					<div class="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-secondary">
+						Your Instances
+					</div>
+					<div
+						v-for="(inst, index) in matchedInstances"
+						:key="inst.id"
+						class="flex items-center justify-between gap-2 rounded-xl px-2 py-1.5 transition-colors hover:bg-surface-4"
+					>
+						<button
+							type="button"
+							class="flex min-w-0 flex-1 cursor-pointer items-center gap-2.5 border-0 bg-transparent p-0 text-left"
+							@click="openInstance(inst.id)"
+						>
+							<img v-if="!inst.icon_path" alt="" :src="biomeCover(inst.id)" class="size-6 rounded-md object-cover" />
+							<Avatar
+								v-else
+								:src="getInstanceIconUrl(inst.icon_path)"
+								size="24px"
+								:tint-by="inst.id"
+								class="shrink-0 rounded-md"
+								pad-transparent-corners
+							/>
+							<span class="flex min-w-0 flex-col">
+								<span class="truncate text-xs font-bold text-contrast">{{ inst.name }}</span>
+								<span class="truncate text-[11px] capitalize text-secondary">
+									{{ inst.loader }} {{ inst.game_version }}
+								</span>
+							</span>
+							<kbd v-if="index === 0" class="ml-auto text-[10px] text-secondary">Enter</kbd>
+						</button>
+						<button
+							type="button"
+							:title="runningIds.has(inst.id) ? 'Stop' : 'Play'"
+							:aria-label="(runningIds.has(inst.id) ? 'Stop ' : 'Play ') + inst.name"
+							:disabled="!runningIds.has(inst.id) && (inst.launch_blocked || inst.install_stage !== 'installed')"
+							class="flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-lg border-0 transition-colors"
+							:class="
+								runningIds.has(inst.id)
+									? 'bg-red/15 text-red hover:bg-red/25'
+									: 'bg-brand/15 text-brand hover:bg-brand hover:text-[var(--color-accent-contrast)]'
+							"
+							@click.stop="toggleInstancePlay(inst)"
+						>
+							<StopCircleIcon v-if="runningIds.has(inst.id)" class="size-4" />
+							<PlayIcon v-else class="size-3.5" />
+						</button>
+					</div>
+				</div>
+
 				<!-- Search Modpack Catalogs -->
 				<div class="flex flex-col gap-1">
 					<div class="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-secondary">
@@ -255,56 +306,6 @@ onBeforeUnmount(() => {
 						</span>
 						<span class="text-[10px] font-semibold text-secondary shrink-0">CurseForge</span>
 					</button>
-				</div>
-
-				<!-- Matching Installed Instances -->
-				<div v-if="matchedInstances.length > 0" class="flex flex-col gap-1 border-0 border-t border-solid border-surface-5/60 pt-2">
-					<div class="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-secondary">
-						Your Instances
-					</div>
-					<div
-						v-for="inst in matchedInstances"
-						:key="inst.id"
-						class="flex items-center justify-between gap-2 rounded-xl px-2 py-1.5 transition-colors hover:bg-surface-4"
-					>
-						<button
-							type="button"
-							class="flex min-w-0 flex-1 cursor-pointer items-center gap-2.5 border-0 bg-transparent p-0 text-left"
-							@click="openInstance(inst.id)"
-						>
-							<img v-if="!inst.icon_path" alt="" :src="biomeCover(inst.id)" class="size-6 rounded-md object-cover" />
-							<Avatar
-								v-else
-								:src="getInstanceIconUrl(inst.icon_path)"
-								size="24px"
-								:tint-by="inst.id"
-								class="shrink-0 rounded-md"
-								pad-transparent-corners
-							/>
-							<span class="flex min-w-0 flex-col">
-								<span class="truncate text-xs font-bold text-contrast">{{ inst.name }}</span>
-								<span class="truncate text-[11px] capitalize text-secondary">
-									{{ inst.loader }} {{ inst.game_version }}
-								</span>
-							</span>
-						</button>
-						<button
-							type="button"
-							:title="runningIds.has(inst.id) ? 'Stop' : 'Play'"
-							:aria-label="(runningIds.has(inst.id) ? 'Stop ' : 'Play ') + inst.name"
-							:disabled="!runningIds.has(inst.id) && (inst.launch_blocked || inst.install_stage !== 'installed')"
-							class="flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-lg border-0 transition-colors"
-							:class="
-								runningIds.has(inst.id)
-									? 'bg-red/15 text-red hover:bg-red/25'
-									: 'bg-brand/15 text-brand hover:bg-brand hover:text-[var(--color-accent-contrast)]'
-							"
-							@click.stop="toggleInstancePlay(inst)"
-						>
-							<StopCircleIcon v-if="runningIds.has(inst.id)" class="size-4" />
-							<PlayIcon v-else class="size-3.5" />
-						</button>
-					</div>
 				</div>
 
 				<!-- Quick Actions -->

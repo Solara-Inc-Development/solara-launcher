@@ -337,7 +337,7 @@ provideFileManager({
 
 <template>
 	<ReadyTransition :pending="firstPaintPending">
-		<div>
+		<div class="file-desk">
 			<FilePageLayout :show-refresh-button="true" />
 		</div>
 	</ReadyTransition>
