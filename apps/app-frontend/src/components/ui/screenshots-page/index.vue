@@ -1496,7 +1496,7 @@ onBeforeUnmount(() => {
 		class="flex h-full w-full flex-col gap-3"
 		:class="{ 'justify-center': !showHeading && screenshots.length === 0 && !groupIdPendingNameEdit }"
 	>
-		<header v-if="showHeading" class="landmark gallery-land shrink-0">
+		<header v-landscape-motion v-if="showHeading" class="landmark gallery-land shrink-0">
 			<div class="section-label">{{ screenshots.length }} {{ screenshots.length === 1 ? 'screenshot' : 'screenshots' }}</div>
 			<h1 class="view-title">Gallery</h1>
 		</header>

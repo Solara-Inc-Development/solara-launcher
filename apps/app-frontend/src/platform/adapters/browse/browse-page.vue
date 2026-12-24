@@ -1536,7 +1536,7 @@ const catalogTitle = computed(() => {
 		:initial-project-type="projectType"
 	/>
 	<div v-else class="catalog-desk flex flex-col gap-4 p-6">
-		<header class="landmark gallery-land">
+		<header v-landscape-motion class="landmark gallery-land">
 			<div class="section-label">Discover</div>
 			<h1 class="view-title">{{ catalogTitle }}</h1>
 		</header>

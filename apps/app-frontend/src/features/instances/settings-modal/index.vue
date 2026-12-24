@@ -319,7 +319,7 @@ defineExpose({ show, hide })
 				<!-- Right Pure-OLED Content Stage -->
 				<div class="relative flex min-h-0 min-w-0 flex-1 flex-col bg-bg">
 					<!-- Clean Top Stage Header -->
-					<header class="solara-stage-header preferences-title flex items-center justify-between gap-4 px-6 py-4">
+					<header v-landscape-motion class="solara-stage-header preferences-title flex items-center justify-between gap-4 px-6 py-4">
 						<div class="flex min-w-0 flex-col gap-0.5">
 							<h2 class="m-0 truncate text-lg font-extrabold tracking-tight text-contrast">
 								{{ activeTab.label }}

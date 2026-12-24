@@ -612,7 +612,7 @@ function goBackToInstance() {
 <template>
 	<div class="content-browser mx-auto flex w-full max-w-[1380px] flex-col gap-5 px-6 py-6">
 		<!-- Pure-OLED Open Header + Dual Provider Switcher -->
-		<header class="landmark flex flex-wrap items-center justify-between gap-4">
+		<header v-landscape-motion class="landmark flex flex-wrap items-center justify-between gap-4">
 			<div class="flex min-w-0 items-center gap-3.5">
 				<button
 					type="button"

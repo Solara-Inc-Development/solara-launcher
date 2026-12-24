@@ -1145,7 +1145,7 @@ await loadSkins()
 		<!-- ============================================================
 		     TOP SOLARA STUDIO COMMAND BAR
 		     ============================================================ -->
-		<header class="landmark studio-land solara-studio-header pb-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+		<header v-landscape-motion class="landmark studio-land solara-studio-header pb-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
 			<div class="flex flex-col gap-1">
 				<div class="flex items-center gap-2.5 flex-wrap">
 					<span class="section-label">Wardrobe</span>

@@ -2,6 +2,8 @@
 import { CheckIcon, ImageIcon } from '@modrinth/assets'
 import { ref } from 'vue'
 
+import LivingScene from './LivingScene.vue'
+import WeatherChoice from './WeatherChoice.vue'
 import { sceneOptions, scenes, useScenery } from './scenes'
 
 const { scene, current, choice } = useScenery()
@@ -17,10 +19,11 @@ function choose(id: (typeof sceneOptions)[number]['id']) {
 </script>
 
 <template>
-	<div class="world-art" aria-hidden="true">
+	<div v-landscape-motion class="world-art" aria-hidden="true">
 		<Transition name="sky">
 			<img :key="scene" alt="" :src="scenes[scene]" :class="{ pixel: scene !== 'lookout' }" />
 		</Transition>
+		<LivingScene :key="'weather-' + scene" :scene="scene" />
 		<div v-if="scene !== 'lookout'" :key="'lights-' + scene" class="lights">
 			<span v-if="scene === 'night'" class="meteor" />
 			<i v-for="n in 8" :key="n" :style="{ '--n': n }" />
@@ -58,6 +61,7 @@ function choose(id: (typeof sceneOptions)[number]['id']) {
 			>
 			<CheckIcon v-if="choice === item.id" class="ml-auto size-4 text-brand" />
 		</button>
+		<WeatherChoice class="picker-weather" />
 	</div>
 </template>
 
@@ -114,7 +118,14 @@ function choose(id: (typeof sceneOptions)[number]['id']) {
 	position: fixed;
 	inset: 8rem 2rem auto auto;
 	margin: 0;
-	width: 18rem;
+	width: 19rem;
+	max-height: calc(100vh - 10rem);
+	overflow-y: auto;
+	.picker-weather {
+		border-top: 1px solid var(--desk-line);
+		padding: 0.8rem 0.45rem 0;
+		margin: 0.4rem 0 0.2rem;
+	}
 	background: var(--color-bg-raised, var(--surface-2));
 	color: var(--color-contrast);
 	border: 1px solid var(--surface-5);
@@ -125,7 +136,7 @@ function choose(id: (typeof sceneOptions)[number]['id']) {
 		margin: 0.45rem 0.6rem 0.8rem;
 		font-size: 0.95rem;
 	}
-	button {
+	> button {
 		display: flex;
 		align-items: center;
 		width: 100%;

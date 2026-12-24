@@ -94,7 +94,7 @@ defineExpose({ focus: () => panel.value?.focus() })
 		class="solara-dl-panel flex w-[392px] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-[1.25rem] outline-none"
 	>
 		<!-- Solara Drawer Header -->
-		<div class="solara-dl-header flex shrink-0 items-center justify-between gap-3 px-4 pb-3 pt-4">
+		<div v-landscape-motion class="solara-dl-header flex shrink-0 items-center justify-between gap-3 px-4 pb-3 pt-4">
 			<div class="flex min-w-0 items-center gap-3">
 				<div
 					class="solara-dl-brand-icon flex size-9 shrink-0 items-center justify-center rounded-xl"

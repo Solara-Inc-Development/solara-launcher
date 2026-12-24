@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import WeatherChoice from '@/features/home/WeatherChoice.vue'
 import { CheckIcon } from '@modrinth/assets'
 import { Toggle } from '@modrinth/ui'
 import { sceneOptions, scenes, useScenery } from '@/features/home/scenes'
@@ -24,6 +25,7 @@ const { current, choice } = useScenery()
 				{{ item.label }}
 			</button>
 		</div>
+		<WeatherChoice />
 		<div class="motion-row">
 			<div>
 				<label for="reduce-motion">Reduce motion</label>

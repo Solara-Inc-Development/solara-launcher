@@ -165,7 +165,7 @@ function openBrowseModpacks() {
 <template>
 	<div class="solara-library-page w-full max-w-6xl mx-auto px-6 md:px-10 py-7 flex flex-col gap-6">
 		<!-- Header -->
-		<header class="landmark library-land flex flex-wrap items-center justify-between gap-4">
+		<header v-landscape-motion class="landmark library-land flex flex-wrap items-center justify-between gap-4">
 			<div>
 				<div class="section-label">Java Edition</div>
 				<h1 class="view-title">Library</h1>

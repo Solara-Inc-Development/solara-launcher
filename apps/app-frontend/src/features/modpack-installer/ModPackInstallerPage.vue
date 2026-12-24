@@ -592,7 +592,7 @@ onBeforeUnmount(() => {
 <template>
 	<div class="modpack-browser mx-auto flex w-full max-w-[1320px] flex-col gap-5 px-6 py-6">
 		<!-- Top Header & Source Switcher -->
-		<header class="landmark packs-land flex flex-wrap items-center justify-between gap-4">
+		<header v-landscape-motion class="landmark packs-land flex flex-wrap items-center justify-between gap-4">
 			<div class="flex flex-col gap-1">
 				<div class="section-label">{{ source === 'modrinth' ? 'Modrinth' : 'CurseForge' }}</div>
 				<div class="flex items-center gap-2.5">

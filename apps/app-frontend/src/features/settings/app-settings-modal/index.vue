@@ -174,7 +174,7 @@ const groupedTabs = computed(() => {
 	availableTabs.value.forEach((tab, index) => {
 		const category = formatMessage(tab.category)
 		const needle = filterTabs.value.trim().toLowerCase()
-		if (needle && ![category, formatMessage(tab.name), tab.subtitle, tab.id === 'theme' ? 'scenery motion background wallpaper' : ''].join(' ').toLowerCase().includes(needle)) return
+		if (needle && ![category, formatMessage(tab.name), tab.subtitle, tab.id === 'theme' ? 'scenery motion background wallpaper weather rain snow' : ''].join(' ').toLowerCase().includes(needle)) return
 		let group = groups.find((g) => g.category === category)
 		if (!group) {
 			group = { category, items: [] }
@@ -414,7 +414,7 @@ const messages = defineMessages({
 
 				<!-- Right Pure-OLED Stage -->
 				<section class="solara-app-settings-stage">
-					<header class="solara-app-settings-header preferences-title" :data-tab="activeTab.id">
+					<header v-landscape-motion class="solara-app-settings-header preferences-title" :data-tab="activeTab.id">
 						<div class="min-w-0">
 							<h2 class="m-0 text-lg font-extrabold text-contrast tracking-tight flex items-center gap-2">
 								<component :is="activeTab.icon" class="size-5 text-brand shrink-0" />

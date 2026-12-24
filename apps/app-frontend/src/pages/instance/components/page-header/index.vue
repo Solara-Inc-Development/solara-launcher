@@ -1,5 +1,5 @@
 <template>
-	<section class="solara-instance-header solara-animate-in relative" :style="{ '--cover': 'url(' + biomeCover(instance.id) + ')' }">
+	<section v-landscape-motion class="solara-instance-header solara-animate-in relative" :style="{ '--cover': 'url(' + biomeCover(instance.id) + ')' }">
 		<div class="flex flex-wrap items-center justify-between gap-4">
 			<!-- Left: Crisp Modrinth-OLED Icon + Title + Borderless Metadata -->
 			<div class="flex min-w-[min(18rem,100%)] flex-1 items-center gap-4">

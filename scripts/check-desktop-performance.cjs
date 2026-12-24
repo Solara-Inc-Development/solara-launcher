@@ -118,7 +118,7 @@ async function check(browser, { width, theme, mode }) {
           if (n === 'process_get_all') return running
           if (n === 'get_users' && mode === 'account')
             return [{ profile: { id: 'local', name: 'River' } }]
-          if (n === 'version') return '0.0.116'
+          if (n === 'version') return '0.0.117'
           if (n === 'get_os') return 'Windows'
           if (n === 'listen') return ++id
           if (n === 'jre_get_max_memory') return 16384
@@ -129,7 +129,7 @@ async function check(browser, { width, theme, mode }) {
             return {
               alpha: Boolean(window.alpha),
               canSwitch: true,
-              currentVersion: 'V-0.0.116',
+              currentVersion: 'V-0.0.117',
               stage: 'up-to-date',
             }
           if (n === 'switch_release_channel') {
@@ -161,6 +161,10 @@ async function check(browser, { width, theme, mode }) {
     animations: document
       .getAnimations()
       .filter((a) => a.playState === 'running').length,
+    weather: document
+      .querySelector('.weather')
+      .getAnimations({ subtree: true })
+      .filter((a) => a.playState === 'running').length,
     canvas: document.querySelectorAll('canvas').length,
     js: performance
       .getEntriesByType('resource')
@@ -178,7 +182,9 @@ async function check(browser, { width, theme, mode }) {
   assert.equal(info.reads, 1)
   assert.ok(info.js > 0)
   assert.equal(info.canvas, 0)
-  assert.equal(info.animations, 0)
+  // Only the six CSS layers on the visible landscape may run continuously.
+  assert.equal(info.animations, info.weather)
+  assert.equal(info.weather, mode === 'empty' ? 0 : 6)
   assert.ok(info.frames < 5)
   assert.equal(info.overflow, 0)
   assert.equal(
@@ -186,6 +192,14 @@ async function check(browser, { width, theme, mode }) {
     mode === 'empty' ? 0 : 4,
   )
   if (mode === 'guest') {
+    const atmospheric = () =>
+      page
+        .locator('.weather')
+        .evaluate((el) => el.getAnimations({ subtree: true }).length)
+    await page.evaluate(() => window.dispatchEvent(new Event('blur')))
+    assert.equal(await atmospheric(), 0)
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+    assert.equal(await atmospheric(), 6)
     const sky = () => page.locator('.world-art img').last().getAttribute('src')
     await page.clock.setFixedTime(new Date('2026-12-24T11:30:00Z'))
     await page.evaluate(() => window.dispatchEvent(new Event('focus')))
@@ -211,6 +225,35 @@ async function check(browser, { width, theme, mode }) {
       await page.evaluate(() => localStorage.getItem('solara.home.scene')),
       'dusk',
     )
+    const weatherControls = page.getByRole('group', {
+      name: 'Background effects',
+    })
+    for (const weather of ['Snow', 'Rain', 'Off', 'Natural']) {
+      await scenery.click()
+      await weatherControls
+        .getByRole('button', { name: weather, exact: true })
+        .click()
+      await page.keyboard.press('Escape')
+      await page.waitForTimeout(350)
+      assert.equal(
+        await page.evaluate(() =>
+          localStorage.getItem('solara.scenery.effect'),
+        ),
+        weather,
+      )
+      if (weather === 'Off') assert.equal(await atmospheric(), 0)
+      else {
+        assert.equal(await atmospheric(), 6)
+        if (weather !== 'Natural') {
+          const drops = page.locator('.precipitation .near')
+          assert.notEqual(
+            await drops.evaluate((e) => getComputedStyle(e).backgroundImage),
+            'none',
+          )
+          await snap(weather)
+        }
+      }
+    }
     const sunset = await sky()
     assert.notEqual(sunset, night)
     await page.getByLabel('Choose instance').click()
@@ -251,6 +294,14 @@ async function check(browser, { width, theme, mode }) {
     await page.mouse.move(550, 455)
     await page.waitForTimeout(350)
     await snap('library')
+    const headerEffects = () =>
+      page
+        .locator('.library-land')
+        .evaluate((el) => getComputedStyle(el, '::after').animationName)
+    assert.notEqual(await headerEffects(), 'none')
+    await page.evaluate(() => window.dispatchEvent(new Event('blur')))
+    assert.equal(await headerEffects(), 'none')
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')))
     const play = page.locator('.library-action button').first()
     await play.waitFor()
     assert.equal(await play.evaluate((el) => getComputedStyle(el).opacity), '1')
@@ -293,7 +344,9 @@ async function check(browser, { width, theme, mode }) {
     await page.locator('.solara-app-settings-content > *').first().waitFor()
     await page.waitForTimeout(550)
     await snap('settings')
+    assert.equal(await headerEffects(), 'none')
     const picker = page.getByRole('group', { name: 'Home scenery' })
+    await weatherControls.getByRole('button', { name: 'Snow' }).click()
     await picker.getByRole('button', { name: 'Moonlight' }).click()
     await page.waitForTimeout(600)
     assert.equal(
@@ -351,7 +404,7 @@ async function check(browser, { width, theme, mode }) {
       .waitFor()
     await page.reload()
     await page
-      .locator('html[data-reduce-motion]')
+      .locator('html[data-reduce-motion][data-scenery-effect=Snow]')
       .waitFor({ state: 'attached' })
     await page
       .locator('.solara-hero h1')
@@ -360,6 +413,7 @@ async function check(browser, { width, theme, mode }) {
     await page.locator('.splash-screen').waitFor({ state: 'hidden' })
     await page.locator('.quick-star[aria-pressed=true]').waitFor()
     assert.equal(await sky(), sunset)
+    assert.equal(await atmospheric(), 0)
     assert.equal(
       await page
         .locator('[aria-label="Select Creative Workshop"] img')

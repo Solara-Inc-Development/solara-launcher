@@ -734,3 +734,77 @@ body .solara-dl-panel {
 		opacity: 0.28;
 	}
 }
+
+// Only the small effects move. The artwork and viewport stay stationary.
+.world-art .weather,
+html[data-scenery-effect='Off'] .world-art .lights,
+html[data-reduce-motion] .world-art .lights {
+	display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+	html[data-window-active]:not([data-reduce-motion], [data-scenery-effect="Off"]) {
+		body:not(:has(.modal-container.shown)) .world-art[data-in-view] .weather {
+			display: block;
+		}
+		body:not(:has(.modal-container.shown)) :is(.landmark, .solara-instance-header)[data-in-view],
+		.preferences-title[data-in-view],
+		.solara-dl-header[data-in-view] {
+			&::after {
+				content: '';
+				pointer-events: none;
+				position: absolute;
+				z-index: -1;
+				left: 40%;
+				top: 26%;
+				width: 3px;
+				height: 3px;
+				background: currentColor;
+				color: #f7ffda;
+				box-shadow:
+					1.5rem 0.8rem,
+					4.1rem -0.45rem,
+					-2.2rem 0.6rem,
+					-4rem 0.2rem;
+				animation: flakes 5.5s steps(38) infinite;
+			}
+		}
+		.app-viewport .studio-land[data-in-view]::after {
+			left: 35%;
+			color: #ffd3ee;
+		}
+		.app-viewport .gallery-land[data-in-view]::after {
+			left: 78%;
+			color: #b9eeff;
+		}
+		.app-viewport :is(.library-land, .packs-land, .solara-instance-header)[data-in-view]::after {
+			animation-direction: reverse;
+			color: #fff4b1;
+		}
+		.preferences-title[data-in-view]::after,
+		.solara-dl-header[data-in-view]::after {
+			left: 82%;
+			top: 18%;
+			box-shadow:
+				1.6rem 0.2rem,
+				-0.95rem -0.4rem;
+		}
+	}
+}
+@keyframes flakes {
+	0% {
+		opacity: 0;
+	}
+	20% {
+		opacity: 0.85;
+	}
+	50% {
+		transform: translate(6px, 1rem);
+	}
+	75% {
+		opacity: 1;
+	}
+	100% {
+		opacity: 0;
+		transform: translate(-6px, 2.1rem);
+	}
+}
