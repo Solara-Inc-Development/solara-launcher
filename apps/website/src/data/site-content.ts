@@ -95,9 +95,21 @@ export const SYSTEM_REQUIREMENTS = [
 
 export const CHANGELOG_HIGHLIGHTS = [
   {
+    version: 'V-0.0.121',
+    date: 'December 25, 2026',
+    tag: 'Latest Preview',
+    title: 'Open Home Hero, Distinct Covers, Isolated Instances & Flat Settings Bar',
+    highlights: [
+      'Cleaner open Home hero without the dark frosted card box, 12 distinct pixel-art instance covers, and 3D player skin hidden by default (Show skin toggle anytime).',
+      'Redesigned All News bento layout, paginated 4-card All updates grid with proper numeric version sorting, and readable V-0.0.113 release notes.',
+      'New instances start completely fresh and isolated without copying controls, server lists, or other data from older instances.',
+      'Flattened Settings Save/Reset footer bar plus Rust I/O upgrades and Phase 1-3A cleanup removing unused upstream modules and packages/ariadne.',
+    ],
+  },
+  {
     version: 'V-0.0.113',
     date: 'December 24, 2026',
-    tag: 'Latest Preview',
+    tag: 'Feature Release',
     title: 'Developer Options and optional Alpha releases',
     highlights: [
       'Open Developer Options in Settings to try Alpha releases. The switch starts off.',

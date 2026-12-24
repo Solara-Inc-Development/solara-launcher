@@ -3899,6 +3899,50 @@
       "notes": "Open Settings → Developer Options to manage Alpha releases. The switch starts off, so the usual launcher interface stays in place. Switching channels downloads a signed build and restarts Solara after Minecraft and any downloads have stopped. Turn Alpha off to return to Standard.\n\nCheck for updates or copy your version, channel and update state without sharing account details. White theme labels stay visible when opening Settings from Home.\n",
       "url": "https://github.com/Solara-Inc-Development/solara-launcher/releases/download/V-0.0.113/solaralauncher.exe",
       "channel": "testing-preview"
+    },
+    {
+      "buildId": "d4dbbded-5a3e-4e5f-9b75-1e69d09d2f5b",
+      "publicVersion": "V-0.0.121",
+      "internalVersion": "0.0.121",
+      "filename": "solaralauncher.exe",
+      "artifactPath": "V-0.0.121/solaralauncher.exe",
+      "commit": "41946d08aedfc2578e010a9273c7442e3a9ded4e",
+      "allocatedAt": "2026-12-24T19:08:43.500Z",
+      "state": "published",
+      "applicationSha256": "2abfbf211ebc09199b9e0555d98a2e7119fb979ee17a26f40719b62117263f5c",
+      "applicationSize": 75653632,
+      "sourceTree": "def44863b665a18fc52ea6e600f8a39e8d2efef2",
+      "acceptance": false,
+      "distributionMode": "standalone-x64",
+      "artifacts": {
+        "solaralauncher.exe": {
+          "size": 75653632,
+          "sha256": "2abfbf211ebc09199b9e0555d98a2e7119fb979ee17a26f40719b62117263f5c"
+        },
+        "application/solaralauncher.exe": {
+          "size": 75653632,
+          "sha256": "2abfbf211ebc09199b9e0555d98a2e7119fb979ee17a26f40719b62117263f5c"
+        },
+        "source.zip": {
+          "size": 36317594,
+          "sha256": "d38d1bf4269bff81dc49e40d2d9089b943ef336c082226ec0c124b03664d73a6"
+        }
+      },
+      "bundledNotices": {
+        "packages": 713,
+        "files": 1272,
+        "verified": true
+      },
+      "size": 75653632,
+      "sha256": "2abfbf211ebc09199b9e0555d98a2e7119fb979ee17a26f40719b62117263f5c",
+      "platform": "windows",
+      "arch": "x86_64",
+      "publishedAt": "2026-12-24T19:30:47.371Z",
+      "verifiedAt": "2026-12-24T19:30:13.354Z",
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRM2xoRlMrM3FaaDhCS1QxVkVDMEtEakJ2K1NyZHYrWFZPZStkOHRYQmpTeFFXVmVVZ1Izd2xHdEZLTmE3Zm9Yb2tqdS9yR2NURlh0clFpMmpWUmNDVndIdi9zWkhucGdzPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4MTQwNTk5CWZpbGU6c29sYXJhbGF1bmNoZXIuZXhlCXZlcnNpb246MC4wLjEyMQpGdXpBampaZkNNOWNGUlkrUTdhUUwyQ0VKNXZ0dXJBS3VnbWJ1MnNlZUFtTXZyL250eldHRTBWQnVCQWQycVVoNlBWM1FmcUVaV0FRZUZRYWNZWFlBUT09Cg==",
+      "notes": "Redesigned Home with open pixel-art scenery, 12 distinct instance covers, hidden-by-default 3D player skin (toggle Show skin anytime), News bento layout, paginated 4-card All updates grid with proper version sorting, and readable V-0.0.113 release notes.\n\nNew instances now start completely fresh and isolated without automatically copying controls, server lists, or other data from older instances. Settings Save and Reset uses a clean flat docked footer.\n\nIncludes Rust I/O optimizations and Phase 1-3A cleanup removing unused upstream modules and packages/ariadne while preserving all required licences and notices.\n",
+      "url": "https://github.com/Solara-Inc-Development/solara-launcher/releases/download/V-0.0.121/solaralauncher.exe",
+      "channel": "testing-preview"
     }
   ]
 }
