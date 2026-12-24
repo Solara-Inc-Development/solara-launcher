@@ -353,10 +353,10 @@ defineExpose({ show, hide })
 						</Suspense>
 					</div>
 
-					<!-- Floating Unsaved Changes Bar -->
+					<!-- Docked Unsaved Changes Bar -->
 					<div
 						v-if="hasUnsavedChanges"
-						class="solara-unsaved-wrap shrink-0 px-6 py-3"
+						class="solara-unsaved-wrap shrink-0"
 					>
 						<UnsavedChangesPopup
 							ref="unsavedChangesPopup"
@@ -397,7 +397,72 @@ defineExpose({ show, hide })
 }
 
 .solara-unsaved-wrap {
-	border-top: 1px solid color-mix(in srgb, var(--surface-5) 35%, transparent);
-	background-color: color-mix(in srgb, var(--surface-2) 92%, transparent);
+	padding: 0.78rem 1.5rem;
+	border-top: 1px solid color-mix(in srgb, var(--color-brand) 28%, var(--surface-5));
+	background-color: color-mix(in srgb, var(--surface-2) 94%, var(--color-bg));
+	animation: solara-dock-in 160ms ease-out;
+}
+
+.solara-unsaved-wrap :deep(.floating-action-bar--inline) {
+	filter: none;
+}
+
+.solara-unsaved-wrap :deep([role='toolbar']) {
+	background: transparent;
+	border: 0;
+	border-radius: 0;
+	box-shadow: none;
+	padding: 0;
+	gap: 0.75rem;
+	min-height: 2.35rem;
+}
+
+.solara-unsaved-wrap :deep([role='toolbar'] > p) {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.55rem;
+	font-size: 0.85rem;
+	font-weight: 650;
+	color: var(--color-contrast);
+}
+
+.solara-unsaved-wrap :deep([role='toolbar'] > p::before) {
+	content: '';
+	width: 0.45rem;
+	height: 0.45rem;
+	border-radius: 999px;
+	background: var(--color-brand);
+	flex-shrink: 0;
+}
+
+.solara-unsaved-wrap :deep([role='toolbar'] > div) {
+	gap: 0.6rem;
+	align-items: center;
+}
+
+.solara-unsaved-wrap :deep(.floating-action-bar-enter-from),
+.solara-unsaved-wrap :deep(.floating-action-bar-leave-to) {
+	transform: translateY(6px);
+	opacity: 0;
+}
+
+.solara-unsaved-wrap :deep(.floating-action-bar-enter-active),
+.solara-unsaved-wrap :deep(.floating-action-bar-leave-active) {
+	transition:
+		transform 160ms ease-out,
+		opacity 160ms ease-out;
+}
+
+@keyframes solara-dock-in {
+	from {
+		opacity: 0;
+		transform: translateY(6px);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.solara-unsaved-wrap {
+		animation: none;
+	}
 }
 </style>

@@ -638,10 +638,74 @@ const messages = defineMessages({
 }
 
 .solara-unsaved-dock {
-	padding: 0.75rem 1.25rem 1rem;
-	border-top: 1px solid color-mix(in srgb, var(--surface-5) 55%, transparent);
-	background: color-mix(in srgb, var(--surface-2) 96%, var(--color-bg));
+	padding: 0.78rem 1.5rem;
+	border-top: 1px solid color-mix(in srgb, var(--color-brand) 28%, var(--surface-5));
+	background: color-mix(in srgb, var(--surface-2) 94%, var(--color-bg));
 	flex-shrink: 0;
+	animation: solara-dock-in 160ms ease-out;
+
+	:deep(.floating-action-bar--inline) {
+		filter: none;
+	}
+
+	:deep([role='toolbar']) {
+		background: transparent;
+		border: 0;
+		border-radius: 0;
+		box-shadow: none;
+		padding: 0;
+		gap: 0.75rem;
+		min-height: 2.35rem;
+	}
+
+	:deep([role='toolbar'] > p) {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.55rem;
+		font-size: 0.85rem;
+		font-weight: 650;
+		color: var(--color-contrast);
+	}
+
+	:deep([role='toolbar'] > p::before) {
+		content: '';
+		width: 0.45rem;
+		height: 0.45rem;
+		border-radius: 999px;
+		background: var(--color-brand);
+		flex-shrink: 0;
+	}
+
+	:deep([role='toolbar'] > div) {
+		gap: 0.6rem;
+		align-items: center;
+	}
+
+	:deep(.floating-action-bar-enter-from),
+	:deep(.floating-action-bar-leave-to) {
+		transform: translateY(6px);
+		opacity: 0;
+	}
+
+	:deep(.floating-action-bar-enter-active),
+	:deep(.floating-action-bar-leave-active) {
+		transition:
+			transform 160ms ease-out,
+			opacity 160ms ease-out;
+	}
+}
+
+@keyframes solara-dock-in {
+	from {
+		opacity: 0;
+		transform: translateY(6px);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.solara-unsaved-dock {
+		animation: none;
+	}
 }
 
 @media (max-width: 720px) {
