@@ -181,13 +181,11 @@ async function check(browser, { width, theme, mode }) {
   assert.equal(info.settings, 1)
   assert.equal(info.reads, 1)
   assert.ok(info.js > 0)
-  assert.equal(info.canvas, mode === 'empty' ? 0 : 1)
+  assert.equal(info.canvas, 0)
   // Only the six CSS layers on the visible landscape may run continuously.
   assert.equal(info.animations, info.weather)
   assert.equal(info.weather, mode === 'empty' ? 0 : 6)
-  if (mode === 'empty') {
-    assert.ok(info.frames < 5)
-  }
+  assert.ok(info.frames < 5)
   assert.equal(info.overflow, 0)
   assert.equal(
     await page.locator('.solara-quickplay-card').count(),
@@ -222,13 +220,8 @@ async function check(browser, { width, theme, mode }) {
         .evaluate((el) => el.getAnimations({ subtree: true }).length)
     await page.evaluate(() => window.dispatchEvent(new Event('blur')))
     assert.equal(await atmospheric(), 0)
-    await page.locator('.preview-player canvas').waitFor({ state: 'detached' })
-    await page.evaluate(() => (window.requestedFrames = 0))
-    await page.waitForTimeout(400)
-    assert.ok((await page.evaluate(() => window.requestedFrames)) < 5)
     await page.evaluate(() => window.dispatchEvent(new Event('focus')))
     assert.equal(await atmospheric(), 6)
-    await page.locator('.preview-player canvas').waitFor()
     const sky = () => page.locator('.world-art img').last().getAttribute('src')
     await page.clock.setFixedTime(new Date('2026-12-24T11:30:00Z'))
     await page.evaluate(() => window.dispatchEvent(new Event('focus')))
@@ -501,7 +494,9 @@ async function check(browser, { width, theme, mode }) {
         .getAttribute('src'),
       art,
     )
-    // With Reduce Motion enabled, Home keeps the calm static fallback instead of a WebGL loop.
+    // Skin starts hidden by default (zero idle WebGL load). Show skin opens the fallback under Reduce Motion.
+    assert.equal(await page.locator('.preview-player').count(), 0)
+    await page.locator('.preview-control').click()
     await page.locator('.preview-player .preview-fallback').waitFor()
     assert.equal(await page.locator('.preview-player canvas').count(), 0)
     await snap('preview')

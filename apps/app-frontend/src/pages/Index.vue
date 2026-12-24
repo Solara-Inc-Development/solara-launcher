@@ -133,7 +133,7 @@ function handleEscapeKey(event: KeyboardEvent) {
 	}
 }
 
-const previewUserHidden = ref(readPreference('solara.home.skin.hidden') === 'true')
+const previewUserHidden = ref(readPreference('solara.home.skin.visible') !== 'true')
 const previewOpen = computed(() => !previewUserHidden.value)
 const webglSupported = ref(true)
 const heroInView = ref(true)
@@ -174,7 +174,7 @@ function togglePreview() {
 	expanded.value = false
 	const nextHidden = !previewUserHidden.value
 	previewUserHidden.value = nextHidden
-	savePreference('solara.home.skin.hidden', String(nextHidden))
+	savePreference('solara.home.skin.visible', String(!nextHidden))
 }
 
 function scrollToBelowFold() {
