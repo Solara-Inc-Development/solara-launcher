@@ -29,7 +29,7 @@
 .card-foot {
 	display: flex;
 	align-items: center;
-	gap: 0.6rem;
+	gap: 0.75rem;
 }
 .account-actions {
 	position: relative;
@@ -37,6 +37,7 @@
 	width: fit-content;
 	max-width: calc(100% - 3.2rem);
 	flex-wrap: wrap;
+	gap: 0.9rem;
 }
 .account-actions.selecting {
 	z-index: auto;
@@ -80,32 +81,16 @@
 .hero-main-col {
 	display: flex;
 	flex-direction: column;
-	gap: 1.35rem;
+	gap: 1.55rem;
 	min-width: 0;
 }
 .welcome-banner {
 	display: flex;
 	flex-direction: column;
-	gap: 0.3rem;
-}
-.welcome-eyebrow {
-	display: inline-flex;
-	align-items: center;
-	gap: 0.45rem;
-	width: fit-content;
-	padding: 0.25rem 0.65rem;
-	border-radius: 999px;
-	background: #081225ad;
-	border: 1px solid #ffffff30;
-	font-size: 0.68rem;
-	font-weight: 800;
-	letter-spacing: 0.14em;
-	text-transform: uppercase;
-	color: #bff6ff;
+	gap: 0.32rem;
 }
 .welcome-heading {
-	margin-top: 0.25rem;
-	font-size: clamp(1.55rem, 2.4vw, 2.35rem);
+	font-size: clamp(1.6rem, 2.5vw, 2.4rem);
 	font-weight: 850;
 	letter-spacing: -0.04em;
 	line-height: 1.12;
@@ -175,8 +160,8 @@ h1 {
 	}
 }
 .play-controls {
-	margin-top: 1.05rem;
-	gap: 0.65rem;
+	margin-top: 1.15rem;
+	gap: 0.9rem;
 	flex-wrap: wrap;
 }
 .hero-cta-primary,
@@ -226,7 +211,6 @@ h1 {
 	box-shadow:
 		0 3px 0 #289282,
 		0 7px 17px #08112830;
-	margin-right: 0.2rem;
 	&.running {
 		background: #ff8481;
 		box-shadow: 0 3px 0 #ae424e;
@@ -404,7 +388,7 @@ h1 {
 	}
 }
 .shelf-filters {
-	gap: 0.2rem;
+	gap: 0.5rem;
 }
 .text-action,
 .shelf-filters button {
@@ -459,7 +443,7 @@ h1 {
 .play-grid {
 	display: grid;
 	grid-template-columns: repeat(4, minmax(0, 1fr));
-	gap: 1.05rem;
+	gap: 1.25rem;
 }
 .solara-quickplay-card {
 	min-width: 0;
@@ -527,7 +511,7 @@ h1 {
 }
 .card-foot {
 	padding: 0.95rem 0.95rem 1rem;
-	gap: 0.45rem;
+	gap: 0.7rem;
 }
 .card-name {
 	flex: 1;
@@ -609,7 +593,7 @@ h1 {
 .news-card-grid {
 	display: grid;
 	grid-template-columns: repeat(5, minmax(0, 1fr));
-	gap: 0.9rem;
+	gap: 1.1rem;
 }
 .solara-news-card,
 .solara-update-card {
@@ -710,8 +694,8 @@ h1 {
 .updates-card-strip {
 	display: grid;
 	grid-auto-flow: column;
-	grid-auto-columns: minmax(16.5rem, calc((100% - 2.7rem) / 4));
-	gap: 0.9rem;
+	grid-auto-columns: minmax(16.5rem, calc((100% - 3.3rem) / 4));
+	gap: 1.1rem;
 	overflow-x: auto;
 	padding-bottom: 0.35rem;
 	scroll-snap-type: x proximity;
@@ -756,7 +740,7 @@ h1 {
 .shortcut-grid {
 	display: grid;
 	grid-template-columns: repeat(4, minmax(0, 1fr));
-	gap: 0.9rem;
+	gap: 1.1rem;
 }
 .solara-launchpad-tile {
 	border: 1px solid var(--surface-4);
@@ -843,7 +827,7 @@ h1 {
 		grid-template-columns: repeat(3, minmax(0, 1fr));
 	}
 	.updates-card-strip {
-		grid-auto-columns: minmax(16rem, calc((100% - 1.8rem) / 3));
+		grid-auto-columns: minmax(16rem, calc((100% - 2.2rem) / 3));
 	}
 	.shortcut-grid {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -863,7 +847,7 @@ h1 {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 	}
 	.updates-card-strip {
-		grid-auto-columns: minmax(15.5rem, calc((100% - 0.9rem) / 2));
+		grid-auto-columns: minmax(15.5rem, calc((100% - 1.1rem) / 2));
 	}
 }
 @media (max-width: 690px) {

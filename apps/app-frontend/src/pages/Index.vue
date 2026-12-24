@@ -19,7 +19,6 @@ import {
 	PlayIcon,
 	PlusIcon,
 	SettingsIcon,
-	SolaraIcon,
 	SpinnerIcon,
 	StopCircleIcon,
 	TrashIcon,
@@ -774,10 +773,6 @@ function formatDate(iso?: string | null) {
 				<div class="hero-main-col">
 					<!-- Welcome Back Greeting (from user's Home design) -->
 					<div class="welcome-banner">
-						<div class="welcome-eyebrow">
-							<SolaraIcon class="size-4 shrink-0" />
-							<span>Solara Launcher</span>
-						</div>
 						<div class="welcome-heading">
 							Welcome Back, <span>{{ username || 'Player' }}</span>
 						</div>
@@ -1084,7 +1079,7 @@ function formatDate(iso?: string | null) {
 						<h2>All updates of Solara Launcher</h2>
 						<p>Browse recent builds, added features, and bug fixes</p>
 					</div>
-					<div class="flex items-center gap-2 ml-auto">
+					<div class="flex items-center gap-3 ml-auto">
 						<button
 							type="button"
 							class="strip-nav-btn"
