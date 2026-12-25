@@ -1,5 +1,5 @@
 name: Build Windows testing candidate
-# Opt-in Alpha testing candidate: Phases 1-3 cleanup, HTTP resilience policy, shared-instance decoupling, and live solara-core Slice A plugin.
+# Opt-in Alpha testing candidate: Phases 4-6, Phase 7A/7B solara-ui kit, auth-banner auto-clear, modpack banner fix, and 16 pixel-art covers (6055d14).
 on:
   workflow_dispatch:
   push:
