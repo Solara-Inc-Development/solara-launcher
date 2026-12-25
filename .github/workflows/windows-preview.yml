@@ -1,5 +1,5 @@
 name: Build Windows testing candidate
-# Opt-in Alpha testing candidate: Phases 4-6, Phase 7A/7B solara-ui kit, auth-banner auto-clear, modpack banner fix, and 16 pixel-art covers (6055d14).
+# Opt-in Alpha testing candidate: V-0.0.124 (remove Harbour skyline layer behind inner page cards/skeletons, d0296ea).
 on:
   workflow_dispatch:
   push:
