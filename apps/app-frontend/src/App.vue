@@ -54,7 +54,6 @@ import { useMediaQuery } from '@vueuse/core'
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { RouterView, useRoute, useRouter } from 'vue-router'
 
-import Harbour from '@/features/home/Harbour.vue'
 import { createRunningGames, provideRunningGames } from '@/app/runtime/running-games'
 import { useRouteLoading } from '@/app/runtime/use-route-loading'
 import AppTitleBar from '@/app/shell/title-bar/index.vue'
@@ -1890,7 +1889,6 @@ provideAppUpdateDownloadProgress(appUpdateDownload)
 			'disable-advanced-rendering': !appTheme.advancedRendering,
 		}"
 	>
-		<Harbour v-if="route.path !== '/'" />
 		<div class="app-viewport flex-grow router-view">
 			<div
 				class="loading-indicator-container h-8 fixed z-50 pointer-events-none"

@@ -46,3 +46,12 @@ test('Modpacks without their own banner do not get an auto-added fallback banner
 	assert.doesNotMatch(cfDetailPage, /fallback-cover/)
 	assert.doesNotMatch(cfDetailPage, /\.\.\/home\/canyon\.png/)
 })
+
+test('Inner pages do not render Harbour skyline layer behind cards or skeletons', () => {
+	const appVue = fs.readFileSync(path.join(root, 'apps/app-frontend/src/App.vue'), 'utf8')
+	assert.doesNotMatch(appVue, /<Harbour\b|features\/home\/Harbour\.vue/)
+	assert.equal(
+		fs.existsSync(path.join(root, 'apps/app-frontend/src/features/home/Harbour.vue')),
+		false,
+	)
+})
