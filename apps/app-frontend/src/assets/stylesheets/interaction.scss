@@ -89,8 +89,6 @@
 			.solara-skin-card,
 			.quick-instance-item,
 			.solara-launchpad-tile,
-			.solara-setup-card,
-			.solara-loader-card,
 			.release-line,
 			.covers > button,
 			.desktop-welcome button,
@@ -116,11 +114,8 @@
 		.solara-dl-panel {
 			animation: unfold-panel 300ms var(--arrive) backwards;
 		}
-		.modal-container.shown [data-modal-heading] > :first-child::before {
-			animation: place-art 360ms 80ms var(--spring) backwards;
-		}
 		.modal-container.shown [data-modal-actions] > * {
-			animation: lift-tools 300ms 85ms var(--arrive) backwards;
+			animation: lift-tools 240ms var(--arrive) backwards;
 		}
 
 		// Keep the hit area still. Animate the glyph inside it.
@@ -164,26 +159,17 @@
 		:is(.filter-tabs, .solara-oled-input, input[type='search'], input[type='text']):focus-visible {
 			animation: focus-ring 470ms ease-out;
 		}
-		:is(
-				.play-main,
-				.solara-dl-tab,
-				.solara-source-tab,
-				.quick-play,
-				.solara-launchpad-tile,
-				.solara-loader-card,
-				.solara-setup-card,
-				.covers button
-			):is(:hover, :focus-visible):not(:disabled) {
-			animation: buoy 360ms var(--spring);
-		}
-		:is(.solara-setup-card, .solara-loader-card, .solara-skin-card, .solara-dropzone):hover {
-			translate: 0 -2px;
-		}
 		:is(.solara-setup-card, .solara-loader-card, .solara-skin-card, .solara-dropzone) {
 			transition:
-				translate 220ms var(--spring),
-				border-color 170ms ease,
-				background-color 170ms ease;
+				transform 180ms var(--arrive),
+				border-color 160ms ease,
+				background-color 160ms ease;
+		}
+		:is(.solara-setup-card, .solara-loader-card, .solara-skin-card, .solara-dropzone):hover {
+			transform: translateY(-2px);
+		}
+		:is(.solara-setup-card, .solara-loader-card):active {
+			transform: scale(0.985);
 		}
 		:is(
 			[role='switch'][aria-checked='true'],

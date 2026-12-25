@@ -55,3 +55,29 @@ test('Inner pages do not render Harbour skyline layer behind cards or skeletons'
 		false,
 	)
 })
+
+test('Create instance modal uses uniform panel spacing, new pixel art, and non-conflicting transitions', () => {
+	const customStage = fs.readFileSync(
+		path.join(
+			root,
+			'packages/ui/src/components/flows/creation-flow-modal/components/CustomSetupStage.vue',
+		),
+		'utf8',
+	)
+	assert.match(customStage, /hideLoaderChips"[\s\S]{0,120}rounded-2xl border border-solid border-surface-5 bg-surface-2 p-4/)
+	assert.doesNotMatch(customStage, /solara-loader-card[^"]*transition-all/)
+
+	const landscapes = fs.readFileSync(
+		path.join(root, 'apps/app-frontend/src/assets/stylesheets/landscapes.scss'),
+		'utf8',
+	)
+	assert.match(landscapes, /--sky-aurora:\s*url\('\.\.\/\.\.\/features\/home\/aurora\.png'\)/)
+	assert.match(landscapes, /background:\s*var\(--sky-aurora\)/)
+	assert.match(landscapes, /&:has\(\.solara-setup-card,\s*\.solara-loader-card\)/)
+
+	const interaction = fs.readFileSync(
+		path.join(root, 'apps/app-frontend/src/assets/stylesheets/interaction.scss'),
+		'utf8',
+	)
+	assert.doesNotMatch(interaction, /animation:\s*buoy/)
+})

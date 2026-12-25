@@ -1,11 +1,12 @@
 // Only imported by the desktop client. Shared dialogs also render outside .app-contents.
 :root {
 	--sky-grove: url('../../features/home/grove.png');
-	--sky-cherry: url('../../features/home/blossom.png');
+	--sky-cherry: url('../../features/home/shrine.png');
 	--sky-ice: url('../../features/home/frost.png');
-	--sky-mesa: url('../../features/home/canyon.png');
+	--sky-mesa: url('../../features/home/citadel.png');
 	--sky-twilight: url('../../features/home/twilight.png');
 	--sky-ember: url('../../features/home/embers.png');
+	--sky-aurora: url('../../features/home/aurora.png');
 	--desk-line: color-mix(in srgb, var(--color-contrast) 10%, transparent);
 	--desk-wash: color-mix(in srgb, var(--color-brand) 10%, var(--solara-panel));
 }
@@ -301,7 +302,7 @@ body .modal-root .modal-body {
 		background: var(--solara-panel);
 		border-radius: 0 0 1.35rem 1.35rem;
 	}
-	&:has(.solara-setup-card) [data-modal-heading] > :first-child::before {
+	&:has(.solara-setup-card, .solara-loader-card) [data-modal-heading] > :first-child::before {
 		background-image: var(--sky-grove);
 	}
 	&:has(.release-summary) [data-modal-heading] > :first-child::before {
@@ -318,18 +319,19 @@ body .modal-root .modal-body {
 .modal-body .solara-setup-card {
 	position: relative;
 	isolation: isolate;
+	overflow: hidden;
 	background-color: var(--solara-panel);
-	padding: 1rem;
+	padding: 1.1rem;
 	border-color: var(--desk-line);
 	&::before {
 		content: '';
 		position: absolute;
 		z-index: -1;
 		inset: 0 0 auto;
-		height: 5rem;
+		height: 5.5rem;
 		border-radius: inherit;
-		background: var(--sky-mesa) center 54% / cover;
-		mask-image: linear-gradient(black, transparent);
+		background: var(--sky-aurora) center 50% / cover;
+		mask-image: linear-gradient(to bottom, rgb(0 0 0 / 0.92), transparent);
 		image-rendering: pixelated;
 	}
 	&:nth-child(2)::before {
@@ -639,8 +641,22 @@ body .solara-dl-panel {
 		background-color: var(--solara-panel);
 		border-color: var(--desk-line);
 	}
+	.solara-loader-card {
+		background-color: color-mix(in srgb, var(--color-contrast) 4%, var(--solara-chrome));
+		border-color: var(--desk-line);
+	}
 	.solara-loader-card:hover {
+		border-color: color-mix(in srgb, var(--color-brand) 55%, var(--desk-line));
+		background-color: color-mix(in srgb, var(--color-brand) 8%, var(--solara-chrome));
+	}
+	.solara-loader-card-active {
 		border-color: var(--color-brand);
+		background-color: color-mix(in srgb, var(--color-brand) 16%, var(--solara-panel));
+	}
+	input,
+	[role='combobox'] {
+		background-color: color-mix(in srgb, var(--color-contrast) 4%, var(--solara-chrome));
+		border-color: var(--desk-line);
 	}
 }
 .modal-body .solara-skin-customizer > div:first-child {

@@ -102,7 +102,10 @@
 		</section>
 
 		<!-- Zone 2: Loader Visual Card Grid -->
-		<section v-if="!hideLoaderChips" class="flex flex-col gap-2">
+		<section
+			v-if="!hideLoaderChips"
+			class="flex flex-col gap-2.5 rounded-2xl border border-solid border-surface-5 bg-surface-2 p-4"
+		>
 			<span class="text-xs font-bold uppercase tracking-wider text-secondary">
 				{{
 					ctx.flowType === 'instance'
@@ -110,14 +113,14 @@
 						: formatMessage(messages.contentLoaderLabel)
 				}}
 			</span>
-			<div class="grid grid-cols-2 gap-2 sm:grid-cols-5" role="radiogroup">
+			<div class="grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-5" role="radiogroup">
 				<button
 					v-for="loader in effectiveLoaders"
 					:key="loader"
 					type="button"
 					role="radio"
 					:aria-checked="selectedLoader === loader"
-					class="solara-loader-card flex cursor-pointer flex-col items-start gap-1 rounded-xl border border-solid px-3 py-2.5 text-left transition-all"
+					class="solara-loader-card flex min-w-0 cursor-pointer flex-col items-start gap-1 rounded-xl border border-solid px-3 py-2.5 text-left transition-colors"
 					:class="
 						selectedLoader === loader
 							? 'solara-loader-card-active text-contrast'
