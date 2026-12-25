@@ -1,5 +1,5 @@
 name: Build Windows testing candidate
-# Opt-in Alpha testing candidate: V-0.0.124 (remove Harbour skyline layer behind inner page cards/skeletons, d0296ea).
+# Opt-in Alpha testing candidate: V-0.0.125 (Create instance modal fixes 5da2c75 + crisp 256px-first taskbar icon fix).
 on:
   workflow_dispatch:
   push:
