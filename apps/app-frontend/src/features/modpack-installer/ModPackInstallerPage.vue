@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import DeskArt from '@/components/ui/DeskArt.vue'
-import { covers } from '@/features/home/scenes'
 import type { Labrinth } from '@modrinth/api-client'
 import {
 	CheckIcon,
@@ -905,7 +904,7 @@ onBeforeUnmount(() => {
 				class="pack-grid"
 			>
 				<article
-					v-for="(hit, index) in modrinthHits"
+					v-for="hit in modrinthHits"
 					:key="hit.project_id"
 					class="solara-mp-card group flex flex-col overflow-hidden rounded-2xl border border-solid border-surface-5 bg-surface-3 transition-all"
 				>
@@ -914,15 +913,15 @@ onBeforeUnmount(() => {
 						class="relative h-28 w-full cursor-pointer overflow-hidden bg-surface-2"
 						@click="openModrinthProject(hit)"
 					>
-						<img
-							v-if="modrinthBannerUrl(hit)"
-							:src="modrinthBannerUrl(hit)!"
-							:alt="hit.name"
-							loading="lazy"
-							class="size-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
-						/>
-						<img v-else class="fallback-cover" :src="covers[index % covers.length].src" alt="" loading="lazy" />
-						<div class="solara-card-scrim pointer-events-none absolute inset-0" />
+						<template v-if="modrinthBannerUrl(hit)">
+							<img
+								:src="modrinthBannerUrl(hit)!"
+								:alt="hit.name"
+								loading="lazy"
+								class="size-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+							/>
+							<div class="solara-card-scrim pointer-events-none absolute inset-0" />
+						</template>
 
 						<!-- Top-right version & loader pills -->
 						<div class="absolute right-2.5 top-2.5 flex items-center gap-1.5">
@@ -1154,7 +1153,7 @@ onBeforeUnmount(() => {
 				class="pack-grid"
 			>
 				<article
-					v-for="(pack, index) in curseforgeItems"
+					v-for="pack in curseforgeItems"
 					:key="pack.id"
 					class="solara-mp-card group flex flex-col overflow-hidden rounded-2xl border border-solid border-surface-5 bg-surface-3 transition-all"
 				>
@@ -1163,15 +1162,15 @@ onBeforeUnmount(() => {
 						class="relative h-28 w-full cursor-pointer overflow-hidden bg-surface-2"
 						@click="openCurseForgeProject(pack)"
 					>
-						<img
-							v-if="pack.bannerUrl"
-							:src="pack.bannerUrl"
-							:alt="pack.name"
-							loading="lazy"
-							class="size-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
-						/>
-						<img v-else class="fallback-cover" :src="covers[index % covers.length].src" alt="" loading="lazy" />
-						<div class="solara-card-scrim pointer-events-none absolute inset-0" />
+						<template v-if="pack.bannerUrl">
+							<img
+								:src="pack.bannerUrl"
+								:alt="pack.name"
+								loading="lazy"
+								class="size-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+							/>
+							<div class="solara-card-scrim pointer-events-none absolute inset-0" />
+						</template>
 
 						<div class="absolute right-2.5 top-2.5 flex items-center gap-1.5">
 							<span

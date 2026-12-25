@@ -38,7 +38,6 @@ import {
 	providePageContext,
 	providePopupNotificationManager,
 	TooltipDirective,
-	useDebugLogger,
 	useFormatBytes,
 	useVIntl,
 } from '@modrinth/ui'
@@ -78,6 +77,7 @@ import SplashScreen from '@/components/ui/SplashScreen.vue'
 import { useCheckDisableMouseover } from '@/composables/macCssFix.js'
 import { useAppEvent } from '@/composables/use-app-event'
 import { useAppSettings } from '@/composables/use-app-settings.ts'
+import { useAuthServerReachability } from '@/composables/use-auth-server-reachability'
 import { useError } from '@/composables/use-error.js'
 import { useInstanceMetadataRefresh } from '@/composables/use-instance-metadata-refresh'
 import { useQuickInstanceLimit } from '@/composables/use-quick-instance-limit.ts'
@@ -346,26 +346,11 @@ watch([os, isFullscreen], ([osName, fullscreen]) => {
 	document.documentElement.classList.toggle('mac-traffic-lights', osName === 'MacOS' && !fullscreen)
 })
 
-const authUnreachableDebug = useDebugLogger('AuthReachableChecker')
-const authServerQuery = useQuery({
-	queryKey: ['authServerReachability'],
-	queryFn: async () => {
-		await check_reachable()
-		authUnreachableDebug('Auth servers are reachable')
-		return true
-	},
-	refetchInterval: 5 * 60 * 1000, // 5 minutes
-	retry: false,
-	refetchOnWindowFocus: false,
-})
-
-const authUnreachable = computed(() => {
-	if (authServerQuery.isError.value && !authServerQuery.isLoading.value) {
-		console.warn('Failed to reach auth servers', authServerQuery.error.value)
-		return true
-	}
-	return false
-})
+const {
+	isUnreachable: authUnreachable,
+	isChecking: authReachabilityChecking,
+	recheck: recheckAuthReachability,
+} = useAuthServerReachability({ listenToWindowEvents: true })
 
 let unlistenEditMenu
 
@@ -1950,6 +1935,20 @@ provideAppUpdateDownloadProgress(appUpdateDownload)
 				class="m-6 mb-0"
 			>
 				{{ formatMessage(messages.authUnreachableBody) }}
+				<template #top-right-actions>
+					<button
+						type="button"
+						class="inline-flex items-center gap-1.5 rounded-lg border border-current/25 bg-transparent px-2.5 py-1 text-xs font-medium text-inherit transition-opacity hover:opacity-85 disabled:cursor-not-allowed disabled:opacity-60"
+						:disabled="authReachabilityChecking"
+						@click="recheckAuthReachability"
+					>
+						<RefreshCwIcon
+							class="h-3.5 w-3.5"
+							:class="{ 'animate-spin': authReachabilityChecking }"
+						/>
+						<span>{{ authReachabilityChecking ? 'Checking...' : 'Retry' }}</span>
+					</button>
+				</template>
 			</Admonition>
 			<RouterView v-slot="{ Component }">
 				<template v-if="Component">

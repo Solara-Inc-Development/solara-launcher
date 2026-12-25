@@ -34,7 +34,6 @@ import {
 	useVIntl,
 } from '@modrinth/ui'
 import { arrayBufferToBase64 } from '@modrinth/utils'
-import { useQuery } from '@tanstack/vue-query'
 import { computedAsync, useDocumentVisibility, useWindowFocus } from '@vueuse/core'
 import { computed, onMounted, onUnmounted, ref, useTemplateRef, watch } from 'vue'
 
@@ -43,10 +42,11 @@ import defaultSteveSkin from '@/assets/skins/steve.png'
 import BakedSkinButton from '@/components/ui/skin/BakedSkinButton.vue'
 import EditSkinModal from '@/components/ui/skin/EditSkinModal.vue'
 import { useAppSettings } from '@/composables/use-app-settings.ts'
+import { useAuthServerReachability } from '@/composables/use-auth-server-reachability'
 import { handleSevereError } from '@/composables/use-error.js'
 import { injectMinecraftAccounts } from '@/features/minecraft-accounts/context'
 import { useMinecraftAccounts } from '@/features/minecraft-accounts/use-minecraft-accounts'
-import { check_reachable, get_default_user, users } from '@/helpers/auth'
+import { get_default_user, users } from '@/helpers/auth'
 import { listenNativeDragDrop, type NativeDragDropEvent } from '@/helpers/native-drag-drop'
 import { cleanupUnusedPreviews } from '@/helpers/rendering/skin-previews'
 import type { Cape, Skin, SkinTextureUrl } from '@/helpers/skins.ts'
@@ -288,16 +288,8 @@ const savedSkins = computed(() => {
 		return []
 	}
 })
-const authServerQuery = useQuery({
-	queryKey: ['authServerReachability'],
-	queryFn: async () => {
-		await check_reachable()
-		return true
-	},
-	refetchInterval: 5 * 60 * 1000,
-	retry: false,
-	refetchOnWindowFocus: false,
-})
+const { query: authServerQuery, isUnreachable: authServerUnreachable } =
+	useAuthServerReachability({ listenToWindowEvents: false })
 const defaultSkins = computed(() => filterDefaultSkins(skins.value))
 const defaultSkinSections = computed(() => {
 	const sections = new Map<string, Skin[]>()
@@ -384,9 +376,7 @@ function setQuickArmVariant(variant: 'CLASSIC' | 'SLIM') {
 	}
 }
 const isSkinManagementReadOnly = computed(
-	() =>
-		!!currentUser.value &&
-		(offline.value || (authServerQuery.isError.value && !authServerQuery.isLoading.value)),
+	() => !!currentUser.value && (offline.value || authServerUnreachable.value),
 )
 const hasPendingSkinChange = computed(
 	() => !skinsMatch(selectedSkin.value, originalSelectedSkin.value),
