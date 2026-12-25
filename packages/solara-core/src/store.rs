@@ -106,6 +106,8 @@ fn parse_loader(raw: &str) -> anyhow::Result<SolaraLoader> {
         "vanilla" => Ok(SolaraLoader::Vanilla),
         "fabric" => Ok(SolaraLoader::Fabric),
         "quilt" => Ok(SolaraLoader::Quilt),
+        "forge" => Ok(SolaraLoader::Forge),
+        "neoforge" => Ok(SolaraLoader::NeoForge),
         other => bail!("unsupported loader '{other}' in solara store"),
     }
 }

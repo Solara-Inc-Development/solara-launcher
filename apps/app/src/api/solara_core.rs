@@ -1,13 +1,15 @@
 use crate::api::Result;
 use serde::Serialize;
+use solara_core::content::{ContentArtifact, ContentInstallResult, install_content_artifact};
 use solara_core::jre::{JavaRuntime, recommended_java_major};
 use solara_core::launch::{
     LaunchConfig, LaunchProcessPreview, build_launch_command, validate_launch_config,
 };
 use solara_core::loaders::{
-    LoaderVersionEntry, SolaraLoader, fetch_loader_versions, merge_loader_profile,
-    resolve_and_merge_profile,
+    LoaderVersionEntry, SolaraLoader, fetch_loader_versions, fetch_modloader_metadata_versions,
+    merge_loader_profile, resolve_and_merge_profile,
 };
+use solara_core::migrate::{LegacyMigrationReport, migrate_legacy_profiles};
 use solara_core::minecraft::{
     DownloadPolicy, InstallProgressCallback, MOJANG_RESOURCES_BASE_URL, RuleContext,
     SolaraInstallProgress, SolaraInstallStage, SolaraInstallSummary, VersionDetails,
@@ -91,6 +93,9 @@ pub fn init<R: Runtime>() -> TauriPlugin<R> {
             solara_core_delete_instance,
             solara_core_launch_history,
             solara_core_preview_launch,
+            solara_core_list_modloader_metadata,
+            solara_core_install_content,
+            solara_core_migrate_legacy_instances,
         ])
         .build()
 }
@@ -107,6 +112,8 @@ pub fn solara_core_status() -> SolaraCoreStatus {
             "loaders",
             "launch",
             "store",
+            "content",
+            "migrate",
         ],
         inherited_engine_removed: false,
         user_agent: solara_core::SOLARA_CORE_USER_AGENT,
@@ -386,6 +393,13 @@ pub async fn solara_core_preview_launch(
             let overlay: VersionDetails = serde_json::from_slice(&overlay_bytes)?;
             merge_loader_profile(&vanilla, &overlay)
         }
+        SolaraLoader::Forge | SolaraLoader::NeoForge => {
+            return Err(anyhow::anyhow!(
+                "{} launch preview is pending native installer support in solara-core",
+                instance.loader.as_str()
+            )
+            .into());
+        }
     };
 
     let ctx = RuleContext::current_host();
@@ -410,12 +424,53 @@ pub async fn solara_core_preview_launch(
     Ok(cmd.preview(0))
 }
 
+#[tauri::command]
+pub async fn solara_core_list_modloader_metadata(
+    loader: SolaraLoader,
+    game_version: String,
+) -> Result<Vec<LoaderVersionEntry>> {
+    let client = http_client()?;
+    Ok(fetch_modloader_metadata_versions(&client, loader, &game_version).await?)
+}
+
+#[tauri::command]
+pub async fn solara_core_install_content(
+    game_dir: PathBuf,
+    artifact: ContentArtifact,
+    max_concurrency: Option<usize>,
+) -> Result<ContentInstallResult> {
+    let client = http_client()?;
+    let policy = DownloadPolicy {
+        max_concurrency: max_concurrency.unwrap_or(4),
+        ..DownloadPolicy::default()
+    }
+    .clamped();
+    Ok(install_content_artifact(&client, &game_dir, &artifact, &policy).await?)
+}
+
+#[tauri::command]
+pub async fn solara_core_migrate_legacy_instances(
+    legacy_db_path: PathBuf,
+    profiles_root: PathBuf,
+    dry_run: Option<bool>,
+    db_path: Option<PathBuf>,
+) -> Result<LegacyMigrationReport> {
+    let store = resolve_store(db_path).await?;
+    Ok(migrate_legacy_profiles(
+        &store,
+        &legacy_db_path,
+        &profiles_root,
+        dry_run.unwrap_or(true),
+    )
+    .await?)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
     #[test]
-    fn reports_honest_slice_c_status() {
+    fn reports_honest_slice_d_status() {
         let status = solara_core_status();
         assert_eq!(
             status.wired_modules,
@@ -426,7 +481,9 @@ mod tests {
                 "minecraft",
                 "loaders",
                 "launch",
-                "store"
+                "store",
+                "content",
+                "migrate"
             ]
         );
         assert!(!status.inherited_engine_removed);

@@ -9,6 +9,10 @@ use std::collections::HashSet;
 
 pub const FABRIC_META_BASE_URL: &str = "https://meta.fabricmc.net/v2";
 pub const QUILT_META_BASE_URL: &str = "https://meta.quiltmc.org/v3";
+pub const NEOFORGE_MAVEN_METADATA_URL: &str =
+    "https://maven.neoforged.net/releases/net/neoforged/neoforge/maven-metadata.xml";
+pub const FORGE_PROMOTIONS_SLIM_URL: &str =
+    "https://files.minecraftforge.net/net/minecraftforge/forge/promotions_slim.json";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -16,6 +20,8 @@ pub enum SolaraLoader {
     Vanilla,
     Fabric,
     Quilt,
+    Forge,
+    NeoForge,
 }
 
 impl SolaraLoader {
@@ -24,14 +30,16 @@ impl SolaraLoader {
             SolaraLoader::Vanilla => "vanilla",
             SolaraLoader::Fabric => "fabric",
             SolaraLoader::Quilt => "quilt",
+            SolaraLoader::Forge => "forge",
+            SolaraLoader::NeoForge => "neoforge",
         }
     }
 
     pub fn meta_base_url(self) -> anyhow::Result<&'static str> {
         match self {
-            SolaraLoader::Vanilla => bail!("vanilla does not use an external loader metadata API"),
             SolaraLoader::Fabric => Ok(FABRIC_META_BASE_URL),
             SolaraLoader::Quilt => Ok(QUILT_META_BASE_URL),
+            other => bail!("{} does not use a Fabric/Quilt meta JSON API", other.as_str()),
         }
     }
 
@@ -43,10 +51,10 @@ impl SolaraLoader {
         let game = safe_version_segment(game_version)?;
         let base = base_url.trim_end_matches('/');
         match self {
-            SolaraLoader::Vanilla => bail!("vanilla does not have external loader versions"),
             SolaraLoader::Fabric | SolaraLoader::Quilt => {
                 Ok(format!("{base}/versions/loader/{game}"))
             }
+            other => bail!("{} uses dedicated Forge/NeoForge metadata", other.as_str()),
         }
     }
 
@@ -60,10 +68,10 @@ impl SolaraLoader {
         let loader = safe_version_segment(loader_version)?;
         let base = base_url.trim_end_matches('/');
         match self {
-            SolaraLoader::Vanilla => bail!("vanilla does not use an external loader overlay"),
             SolaraLoader::Fabric | SolaraLoader::Quilt => {
                 Ok(format!("{base}/versions/loader/{game}/{loader}/profile/json"))
             }
+            other => bail!("{} does not use a Fabric/Quilt profile JSON overlay", other.as_str()),
         }
     }
 
@@ -231,6 +239,119 @@ pub async fn resolve_and_merge_profile(
             .await?;
             Ok((merge_loader_profile(vanilla, &overlay), from_cache))
         }
+        SolaraLoader::Forge | SolaraLoader::NeoForge => {
+            bail!(
+                "{} installer execution is not yet migrated to solara-core (metadata listing is supported)",
+                loader.as_str()
+            )
+        }
+    }
+}
+
+/// Parses NeoForge versions from official Maven `maven-metadata.xml` without adding an XML crate.
+/// When `mc_version` (e.g. `"1.21.1"`) is supplied, filters to matching `<minor>.<patch>.*` releases.
+pub fn parse_neoforge_versions_xml(xml: &str, mc_version: Option<&str>) -> Vec<LoaderVersionEntry> {
+    let prefix = mc_version.and_then(|mc| {
+        let mut parts = mc.trim().split('.');
+        let major = parts.next()?;
+        let minor = parts.next()?;
+        let patch = parts.next().unwrap_or("0");
+        if major == "1" {
+            Some(format!("{minor}.{patch}."))
+        } else {
+            None
+        }
+    });
+
+    let mut out = Vec::new();
+    let mut rest = xml;
+    while let Some(start) = rest.find("<version>") {
+        rest = &rest[start + "<version>".len()..];
+        let Some(end) = rest.find("</version>") else {
+            break;
+        };
+        let version = rest[..end].trim();
+        rest = &rest[end + "</version>".len()..];
+        if version.is_empty() {
+            continue;
+        }
+        if let Some(ref pfx) = prefix
+            && !version.starts_with(pfx)
+        {
+            continue;
+        }
+        let lower = version.to_ascii_lowercase();
+        let stable = !lower.contains("beta") && !lower.contains("alpha") && !lower.contains("rc");
+        out.push(LoaderVersionEntry {
+            version: version.to_string(),
+            stable,
+        });
+    }
+    out.reverse();
+    out
+}
+
+/// Parses Forge recommended & latest entries for `mc_version` from `promotions_slim.json`.
+pub fn parse_forge_promotions_json(json: &str, mc_version: &str) -> anyhow::Result<Vec<LoaderVersionEntry>> {
+    #[derive(Deserialize)]
+    struct PromotionsSlim {
+        promos: std::collections::BTreeMap<String, String>,
+    }
+    let parsed: PromotionsSlim =
+        serde_json::from_str(json).context("failed to parse Forge promotions_slim.json")?;
+    let game = safe_version_segment(mc_version)?;
+    let mut out = Vec::new();
+    if let Some(rec) = parsed.promos.get(&format!("{game}-recommended")) {
+        out.push(LoaderVersionEntry {
+            version: rec.clone(),
+            stable: true,
+        });
+    }
+    if let Some(latest) = parsed.promos.get(&format!("{game}-latest"))
+        && !out.iter().any(|e| e.version == *latest)
+    {
+        out.push(LoaderVersionEntry {
+            version: latest.clone(),
+            stable: false,
+        });
+    }
+    Ok(out)
+}
+
+/// Fetches Forge promotions or NeoForge Maven metadata versions directly from official endpoints.
+pub async fn fetch_modloader_metadata_versions(
+    client: &reqwest::Client,
+    loader: SolaraLoader,
+    mc_version: &str,
+) -> anyhow::Result<Vec<LoaderVersionEntry>> {
+    let safe_mc = safe_version_segment(mc_version)?;
+    match loader {
+        SolaraLoader::NeoForge => {
+            let xml = client
+                .get(NEOFORGE_MAVEN_METADATA_URL)
+                .send()
+                .await
+                .context("failed to fetch NeoForge maven-metadata.xml")?
+                .error_for_status()?
+                .text()
+                .await?;
+            Ok(parse_neoforge_versions_xml(&xml, Some(safe_mc)))
+        }
+        SolaraLoader::Forge => {
+            let body = client
+                .get(FORGE_PROMOTIONS_SLIM_URL)
+                .send()
+                .await
+                .context("failed to fetch Forge promotions_slim.json")?
+                .error_for_status()?
+                .text()
+                .await?;
+            parse_forge_promotions_json(&body, safe_mc)
+        }
+        SolaraLoader::Fabric | SolaraLoader::Quilt => {
+            fetch_loader_versions(client, loader, safe_mc).await
+        }
+        SolaraLoader::Vanilla => Ok(Vec::new()),
     }
 }
 
@@ -510,5 +631,44 @@ mod tests {
         assert!(cached2);
         assert_eq!(p1.main_class, p2.main_class);
         assert_eq!(profile_hits.lock().unwrap().len(), 1);
+    }
+
+    #[test]
+    fn parses_neoforge_xml_and_forge_promotions_json() {
+        let xml = r#"<metadata><versioning><versions>
+            <version>20.4.237</version>
+            <version>21.1.60-beta</version>
+            <version>21.1.72</version>
+        </versions></versioning></metadata>"#;
+        let neo = parse_neoforge_versions_xml(xml, Some("1.21.1"));
+        assert_eq!(
+            neo,
+            vec![
+                LoaderVersionEntry {
+                    version: "21.1.72".to_string(),
+                    stable: true,
+                },
+                LoaderVersionEntry {
+                    version: "21.1.60-beta".to_string(),
+                    stable: false,
+                },
+            ]
+        );
+
+        let forge_json = r#"{"promos":{"1.20.1-recommended":"47.3.0","1.20.1-latest":"47.3.12","1.21.1-latest":"52.0.16"}}"#;
+        let forge = parse_forge_promotions_json(forge_json, "1.20.1").unwrap();
+        assert_eq!(
+            forge,
+            vec![
+                LoaderVersionEntry {
+                    version: "47.3.0".to_string(),
+                    stable: true,
+                },
+                LoaderVersionEntry {
+                    version: "47.3.12".to_string(),
+                    stable: false,
+                },
+            ]
+        );
     }
 }

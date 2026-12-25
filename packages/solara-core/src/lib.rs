@@ -4,10 +4,12 @@
 //! official Mojang Piston, Adoptium Temurin, Fabric Meta, and Quilt Meta
 //! specifications without depending on inherited launcher engines.
 
+pub mod content;
 pub mod hash;
 pub mod jre;
 pub mod launch;
 pub mod loaders;
+pub mod migrate;
 pub mod minecraft;
 pub mod paths;
 pub mod store;

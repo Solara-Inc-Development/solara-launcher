@@ -56,8 +56,13 @@ This document tracks the incremental replacement of inherited Modrinth/Theseus c
   - Updated `solara_core_status` honestly to `["hash", "jre", "paths", "minecraft", "loaders", "launch", "store"]` with `inherited_engine_removed: false`.
 - **Tested:** Rust unit tests in `packages/solara-core/src/{store,launch}.rs` (CRUD, cascade delete, WAL reopen persistence, validation, secret-key rejection, ZipSlip rejection, redaction), `apps/app/src/api/solara_core.rs`, and `tests/phase5-launch-store.test.mjs`.
 
-### Phase 6 — `solara-core` Slice D: Forge/NeoForge & Engine Exit
-- **Complete:** Forge/NeoForge installation + Modrinth/CurseForge content install in `solara-core`, retire `packages/app-lib` and unused helper crates, then update provenance notices honestly once removed.
+### Phase 6 — `solara-core` Slice D: Content Verification, Forge/NeoForge Metadata & Read-Only Legacy Migrator (wired live on `solara-alpha-phase6`)
+- **Wired live:**
+  - Added `packages/solara-core/src/content.rs`: `safe_content_filename`, HTTPS CDN allowlist (`cdn.modrinth.com`, `edge.forgecdn.net`, `mediafilez.forgecdn.net`, `media.forgecdn.net`), mandatory checksum check in `install_content_artifact`, and ZipSlip-safe `extract_mrpack_overrides`.
+  - Extended `packages/solara-core/src/loaders.rs` & `store.rs` with `Forge` and `NeoForge`, zero-dependency `parse_neoforge_versions_xml`, `parse_forge_promotions_json`, and `fetch_modloader_metadata_versions`.
+  - Added `packages/solara-core/src/migrate.rs`: strictly **read-only** one-way `theseus` `profiles` → `SolaraStore` importer (`dry_run` supported, deterministic safe IDs, never reads credential tables or touches legacy DB).
+  - Exposed `solara_core_list_modloader_metadata`, `solara_core_install_content`, and `solara_core_migrate_legacy_instances` in `apps/app/src/api/solara_core.rs` and `apps/app-frontend/src/platform/solara-core.ts`. Updated `solara_core_status()` honestly to `["hash", "jre", "paths", "minecraft", "loaders", "launch", "store", "content", "migrate"]` with `inherited_engine_removed: false`.
+- **Remaining:** Native Forge/NeoForge installer execution, switching live UI flows over from `theseus` to `solara-core`, removing `packages/app-lib` + `packages/toasty` + unused helper crates, and updating provenance notices honestly once removed.
 
 ### Phase 7 — Native Solara UI Kit & Legacy `packages/ui` Retirement
 - **Slice 7A completed locally on `solara-alpha` (`9155f54`):** Removed **65 verified dead/unreferenced Modrinth UI files** (`~6,767` lines) plus unused `packages/ui/.storybook/` and `packages/ui/wrangler.jsonc`, pruned corresponding barrel exports across 16 `index.ts` files (including `profanity-check.ts`, `user-restrictions.ts`, `attribution-moderation.ts`, `format-money.ts`, `FileUploadDropdown.vue`, `ModpackStage.vue`, `EnvironmentMigration.vue`, `EnvironmentSelector.vue`, `ProjectEnvironmentModal.vue`, `ConfirmEnvironmentModal.vue`, `ConfirmBulkUpdateModal.vue`, `DropdownSelect.vue`, `FloatingPanel.vue`, `AutoBrandIcon.vue`, and 50+ other dead widgets), and added `tests/phase7-ui-cleanup.test.mjs`.

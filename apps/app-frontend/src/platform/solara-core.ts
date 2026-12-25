@@ -3,7 +3,35 @@ import { listen, type UnlistenFn } from '@tauri-apps/api/event'
 
 export const SOLARA_INSTALL_PROGRESS_EVENT = 'solara-core://install-progress'
 
-export type SolaraLoader = 'vanilla' | 'fabric' | 'quilt'
+export type SolaraLoader = 'vanilla' | 'fabric' | 'quilt' | 'forge' | 'neoforge'
+
+export type SolaraContentKind = 'mod' | 'resource_pack' | 'shader_pack' | 'data_pack'
+
+export interface SolaraContentArtifact {
+	file_name: string
+	url: string
+	kind: SolaraContentKind
+	sha1?: string | null
+	sha256?: string | null
+	size?: number | null
+}
+
+export interface SolaraContentInstallResult {
+	dest_path: string
+	bytes_downloaded: number
+	cache_hit: boolean
+	verified_sha1: boolean
+	verified_sha256: boolean
+}
+
+export interface SolaraLegacyMigrationReport {
+	legacy_db_path: string
+	scanned: number
+	imported: number
+	skipped_existing: number
+	skipped_unsupported: number
+	dry_run: boolean
+}
 
 export type SolaraInstallStage =
 	| 'manifest'
@@ -307,4 +335,46 @@ export async function previewSolaraLaunch(
 		rootDir: options?.rootDir ?? null,
 		dbPath: options?.dbPath ?? null,
 	})
+}
+
+export async function listSolaraModloaderMetadata(
+	loader: Exclude<SolaraLoader, 'vanilla'>,
+	gameVersion: string,
+): Promise<SolaraLoaderVersionEntry[]> {
+	return await invoke<SolaraLoaderVersionEntry[]>(
+		'plugin:solara-core|solara_core_list_modloader_metadata',
+		{ loader, gameVersion },
+	)
+}
+
+export async function installSolaraContent(
+	gameDir: string,
+	artifact: SolaraContentArtifact,
+	maxConcurrency?: number,
+): Promise<SolaraContentInstallResult> {
+	return await invoke<SolaraContentInstallResult>(
+		'plugin:solara-core|solara_core_install_content',
+		{
+			gameDir,
+			artifact,
+			maxConcurrency: maxConcurrency ?? null,
+		},
+	)
+}
+
+export async function migrateLegacyInstancesToSolaraStore(options: {
+	legacyDbPath: string
+	profilesRoot: string
+	dryRun?: boolean
+	dbPath?: string
+}): Promise<SolaraLegacyMigrationReport> {
+	return await invoke<SolaraLegacyMigrationReport>(
+		'plugin:solara-core|solara_core_migrate_legacy_instances',
+		{
+			legacyDbPath: options.legacyDbPath,
+			profilesRoot: options.profilesRoot,
+			dryRun: options.dryRun ?? true,
+			dbPath: options.dbPath ?? null,
+		},
+	)
 }
