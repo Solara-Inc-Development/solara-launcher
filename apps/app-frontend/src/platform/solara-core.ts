@@ -80,10 +80,81 @@ export interface SolaraInstallOptions {
 	forceRefreshMetadata?: boolean
 }
 
+export interface SolaraInstanceRecord {
+	id: string
+	name: string
+	game_version: string
+	loader: SolaraLoader
+	loader_version: string | null
+	game_dir: string
+	java_path: string | null
+	memory_min_mb: number
+	memory_max_mb: number
+	extra_jvm_args: string[]
+	icon_path: string | null
+	created_at: number
+	last_played_at: number | null
+	play_time_secs: number
+}
+
+export interface NewSolaraInstance {
+	id?: string | null
+	name: string
+	game_version: string
+	loader: SolaraLoader
+	loader_version?: string | null
+	game_dir: string
+	java_path?: string | null
+	memory_min_mb?: number | null
+	memory_max_mb?: number | null
+	extra_jvm_args?: string[] | null
+	icon_path?: string | null
+}
+
+export interface UpdateSolaraInstance {
+	name?: string
+	game_version?: string
+	loader?: SolaraLoader
+	loader_version?: string | null
+	game_dir?: string
+	java_path?: string | null
+	memory_min_mb?: number
+	memory_max_mb?: number
+	extra_jvm_args?: string[]
+	icon_path?: string | null
+}
+
+export interface SolaraLaunchHistoryEntry {
+	id: number
+	instance_id: string
+	started_at: number
+	ended_at: number | null
+	exit_code: number | null
+	duration_secs: number | null
+	version_id: string
+}
+
+export interface SolaraStoreStats {
+	schema_version: number
+	instances_count: number
+	launch_runs_count: number
+	settings_count: number
+	db_path: string
+}
+
+export interface SolaraLaunchPreview {
+	program: string
+	redacted_args: string[]
+	working_dir: string
+	env_keys: string[]
+	natives_extracted: number
+}
+
 /**
  * Typed IPC bridge to Solara's independent `packages/solara-core` Rust crate
- * (Phase 3 Slice A: Java discovery/probing, file hashing, Maven paths;
- *  Phase 4 Slice B: Vanilla, Fabric & Quilt install pipeline with progress events).
+ * (Slice A: Java probing, hashing, Maven paths;
+ *  Slice B: Vanilla, Fabric & Quilt install pipeline with progress events;
+ *  Slice C: Direct JVM launch preparation/preview & lean SQLite store).
  */
 export async function getSolaraCoreStatus(): Promise<SolaraCoreStatus> {
 	return await invoke<SolaraCoreStatus>('plugin:solara-core|solara_core_status')
@@ -166,5 +237,74 @@ export async function onSolaraInstallProgress(
 ): Promise<UnlistenFn> {
 	return await listen<SolaraInstallProgress>(SOLARA_INSTALL_PROGRESS_EVENT, (event) => {
 		handler(event.payload)
+	})
+}
+
+export async function getSolaraStoreStats(dbPath?: string): Promise<SolaraStoreStats> {
+	return await invoke<SolaraStoreStats>('plugin:solara-core|solara_core_store_stats', {
+		dbPath: dbPath ?? null,
+	})
+}
+
+export async function listSolaraInstances(dbPath?: string): Promise<SolaraInstanceRecord[]> {
+	return await invoke<SolaraInstanceRecord[]>('plugin:solara-core|solara_core_list_instances', {
+		dbPath: dbPath ?? null,
+	})
+}
+
+export async function createSolaraInstance(
+	input: NewSolaraInstance,
+	dbPath?: string,
+): Promise<SolaraInstanceRecord> {
+	return await invoke<SolaraInstanceRecord>('plugin:solara-core|solara_core_create_instance', {
+		input,
+		dbPath: dbPath ?? null,
+	})
+}
+
+export async function updateSolaraInstance(
+	id: string,
+	patch: UpdateSolaraInstance,
+	dbPath?: string,
+): Promise<SolaraInstanceRecord> {
+	return await invoke<SolaraInstanceRecord>('plugin:solara-core|solara_core_update_instance', {
+		id,
+		patch,
+		dbPath: dbPath ?? null,
+	})
+}
+
+export async function deleteSolaraInstance(id: string, dbPath?: string): Promise<boolean> {
+	return await invoke<boolean>('plugin:solara-core|solara_core_delete_instance', {
+		id,
+		dbPath: dbPath ?? null,
+	})
+}
+
+export async function getSolaraLaunchHistory(
+	instanceId: string,
+	limit = 20,
+	dbPath?: string,
+): Promise<SolaraLaunchHistoryEntry[]> {
+	return await invoke<SolaraLaunchHistoryEntry[]>(
+		'plugin:solara-core|solara_core_launch_history',
+		{
+			instanceId,
+			limit,
+			dbPath: dbPath ?? null,
+		},
+	)
+}
+
+export async function previewSolaraLaunch(
+	instanceId: string,
+	javaExecutable: string,
+	options?: { rootDir?: string; dbPath?: string },
+): Promise<SolaraLaunchPreview> {
+	return await invoke<SolaraLaunchPreview>('plugin:solara-core|solara_core_preview_launch', {
+		instanceId,
+		javaExecutable,
+		rootDir: options?.rootDir ?? null,
+		dbPath: options?.dbPath ?? null,
 	})
 }

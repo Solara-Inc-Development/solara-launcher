@@ -10,6 +10,7 @@ pub mod launch;
 pub mod loaders;
 pub mod minecraft;
 pub mod paths;
+pub mod store;
 
 /// Default User-Agent sent to official Mojang, Adoptium, Fabric, and Quilt endpoints.
 pub const SOLARA_CORE_USER_AGENT: &str = concat!(

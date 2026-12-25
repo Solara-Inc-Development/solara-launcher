@@ -5,10 +5,48 @@
 use crate::minecraft::{ArgumentSpec, ArgumentValue, ResolvedLibrary, RuleContext, VersionDetails, rules_allow};
 use crate::paths::{SolaraPaths, safe_join_rel};
 use anyhow::{Context, bail};
+use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::io;
 use std::path::{Path, PathBuf};
 use tokio::process::{Child, Command};
+
+/// Safe, redacted launch summary suitable for diagnostics and IPC previews.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct LaunchProcessPreview {
+    pub program: String,
+    pub redacted_args: Vec<String>,
+    pub working_dir: String,
+    pub env_keys: Vec<String>,
+    pub natives_extracted: usize,
+}
+
+/// Validates memory bounds and required player identity fields before building a JVM command.
+pub fn validate_launch_config(config: &LaunchConfig) -> anyhow::Result<()> {
+    if config.player_name.trim().is_empty() {
+        bail!("player_name cannot be empty");
+    }
+    if config.player_uuid.trim().is_empty() {
+        bail!("player_uuid cannot be empty");
+    }
+    if config.access_token.trim().is_empty() {
+        bail!("access_token cannot be empty");
+    }
+    if config.memory_max_mb == 0 {
+        bail!("memory_max_mb must be greater than 0");
+    }
+    if config.memory_min_mb > config.memory_max_mb {
+        bail!(
+            "memory_min_mb ({}) cannot exceed memory_max_mb ({})",
+            config.memory_min_mb,
+            config.memory_max_mb
+        );
+    }
+    if config.game_dir.as_os_str().is_empty() {
+        bail!("game_dir cannot be empty");
+    }
+    Ok(())
+}
 
 #[derive(Debug, Clone)]
 pub struct LaunchConfig {
@@ -36,7 +74,7 @@ pub struct LaunchCommand {
 }
 
 impl LaunchCommand {
-    /// Returns a log-safe copy of arguments with `--accessToken` redacted.
+    /// Returns a log-safe copy of arguments with sensitive auth flags and tokens redacted.
     pub fn redacted_args(&self) -> Vec<String> {
         let mut out = Vec::with_capacity(self.args.len());
         let mut redact_next = false;
@@ -46,14 +84,33 @@ impl LaunchCommand {
                 redact_next = false;
                 continue;
             }
-            if arg == "--accessToken" {
+            if matches!(arg.as_str(), "--accessToken" | "--clientId" | "--xuid") {
                 out.push(arg.clone());
                 redact_next = true;
+            } else if let Some((flag, _)) = arg.split_once('=')
+                && matches!(
+                    flag.to_ascii_lowercase().as_str(),
+                    "-dminecraft.api.auth.token" | "--accesstoken" | "--clientid" | "--xuid"
+                )
+            {
+                out.push(format!("{flag}=[REDACTED]"));
             } else {
                 out.push(arg.clone());
             }
         }
         out
+    }
+
+    pub fn preview(&self, natives_extracted: usize) -> LaunchProcessPreview {
+        let mut env_keys: Vec<String> = self.env.keys().cloned().collect();
+        env_keys.sort();
+        LaunchProcessPreview {
+            program: self.program.display().to_string(),
+            redacted_args: self.redacted_args(),
+            working_dir: self.working_dir.display().to_string(),
+            env_keys,
+            natives_extracted,
+        }
     }
 
     pub fn spawn(&self) -> anyhow::Result<Child> {
@@ -99,6 +156,42 @@ pub fn extract_native_archive(archive_path: &Path, dest_dir: &Path) -> anyhow::R
     }
 
     Ok(extracted)
+}
+
+/// Extracts all resolved native library JARs for a version into `paths.natives_dir(&details.id)`.
+pub fn extract_all_natives(
+    paths: &SolaraPaths,
+    details: &VersionDetails,
+    libraries: &[ResolvedLibrary],
+) -> anyhow::Result<usize> {
+    let natives_dir = paths.natives_dir(&details.id);
+    std::fs::create_dir_all(&natives_dir)?;
+    let mut total = 0usize;
+    for lib in libraries {
+        if lib.is_native {
+            let archive_path = safe_join_rel(&paths.libraries_dir(), &lib.rel_path)?;
+            if archive_path.is_file() {
+                total += extract_native_archive(&archive_path, &natives_dir)?;
+            }
+        }
+    }
+    Ok(total)
+}
+
+/// Validates config, prepares directories and native libraries, and returns the launch command
+/// alongside the extracted native file count.
+pub fn prepare_and_build_launch_command(
+    paths: &SolaraPaths,
+    details: &VersionDetails,
+    libraries: &[ResolvedLibrary],
+    config: &LaunchConfig,
+    base_ctx: &RuleContext,
+) -> anyhow::Result<(LaunchCommand, usize)> {
+    validate_launch_config(config)?;
+    std::fs::create_dir_all(&config.game_dir)?;
+    let natives_extracted = extract_all_natives(paths, details, libraries)?;
+    let cmd = build_launch_command(paths, details, libraries, config, base_ctx)?;
+    Ok((cmd, natives_extracted))
 }
 
 /// Builds the complete direct JVM launch command for a Vanilla, Fabric, or Quilt Minecraft instance.
@@ -334,5 +427,83 @@ mod tests {
         let safe = cmd.redacted_args();
         assert!(!safe.iter().any(|a| a.contains("super-secret-msa-token")));
         assert!(safe.contains(&"[REDACTED]".to_string()));
+    }
+
+    #[test]
+    fn validates_launch_config_and_redacts_extra_auth_flags() {
+        let mut cfg = LaunchConfig {
+            java_executable: PathBuf::from("javaw.exe"),
+            game_dir: PathBuf::from("/solara/profiles/test"),
+            player_name: "SolaraPlayer".to_string(),
+            player_uuid: "00000000-0000-0000-0000-000000000001".to_string(),
+            access_token: "tok".to_string(),
+            memory_min_mb: 4096,
+            memory_max_mb: 1024,
+            extra_jvm_args: vec![],
+            custom_env: HashMap::new(),
+            resolution: None,
+            quick_play_singleplayer: None,
+            quick_play_multiplayer: None,
+            launcher_version: "0.0.122".to_string(),
+        };
+        assert!(validate_launch_config(&cfg).is_err());
+
+        cfg.memory_min_mb = 1024;
+        cfg.memory_max_mb = 2048;
+        validate_launch_config(&cfg).unwrap();
+
+        let cmd = LaunchCommand {
+            program: PathBuf::from("javaw.exe"),
+            args: vec![
+                "--accessToken".into(),
+                "secret-a".into(),
+                "--clientId".into(),
+                "secret-b".into(),
+                "--xuid".into(),
+                "secret-c".into(),
+                "-Dminecraft.api.auth.token=secret-d".into(),
+            ],
+            working_dir: PathBuf::from("/solara/profiles/test"),
+            env: HashMap::from([("SOLARA_TEST".into(), "1".into())]),
+        };
+        let preview = cmd.preview(3);
+        let joined = preview.redacted_args.join(" ");
+        assert!(!joined.contains("secret-"));
+        assert_eq!(preview.natives_extracted, 3);
+        assert_eq!(preview.env_keys, vec!["SOLARA_TEST"]);
+    }
+
+    #[test]
+    fn extract_native_archive_extracts_valid_entries_and_blocks_zip_slip() {
+        use std::io::Write;
+        let dir = tempfile::tempdir().unwrap();
+        let good_zip = dir.path().join("natives.jar");
+        {
+            let file = std::fs::File::create(&good_zip).unwrap();
+            let mut zip = zip::ZipWriter::new(file);
+            let opts = zip::write::SimpleFileOptions::default();
+            zip.start_file("META-INF/MANIFEST.MF", opts).unwrap();
+            zip.write_all(b"Manifest-Version: 1.0").unwrap();
+            zip.start_file("lwjgl.dll", opts).unwrap();
+            zip.write_all(b"dll-bytes").unwrap();
+            zip.finish().unwrap();
+        }
+        let out_dir = dir.path().join("out");
+        let extracted = extract_native_archive(&good_zip, &out_dir).unwrap();
+        assert_eq!(extracted, 1);
+        assert!(out_dir.join("lwjgl.dll").is_file());
+        assert!(!out_dir.join("META-INF/MANIFEST.MF").exists());
+
+        let evil_zip = dir.path().join("evil.jar");
+        {
+            let file = std::fs::File::create(&evil_zip).unwrap();
+            let mut zip = zip::ZipWriter::new(file);
+            let opts = zip::write::SimpleFileOptions::default();
+            zip.start_file("../../escape.dll", opts).unwrap();
+            zip.write_all(b"evil").unwrap();
+            zip.finish().unwrap();
+        }
+        let out_evil = dir.path().join("out_evil");
+        assert!(extract_native_archive(&evil_zip, &out_evil).is_err());
     }
 }

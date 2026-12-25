@@ -30,7 +30,8 @@ test('Phase 4 wires solara-core Vanilla, Fabric & Quilt install pipeline live', 
 	assert.match(pluginRs, /solara_core_list_loader_versions/)
 	assert.match(pluginRs, /solara_core_install_profile/)
 	assert.match(pluginRs, /solara-core:\/\/install-progress/)
-	assert.match(pluginRs, /"minecraft", "loaders"/)
+	assert.match(pluginRs, /"minecraft"/)
+	assert.match(pluginRs, /"loaders"/)
 	assert.match(pluginRs, /inherited_engine_removed:\s*false/)
 
 	const bridgeTs = fs.readFileSync(

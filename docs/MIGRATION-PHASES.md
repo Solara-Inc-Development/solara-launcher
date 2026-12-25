@@ -48,9 +48,13 @@ This document tracks the incremental replacement of inherited Modrinth/Theseus c
   - Updated `solara_core_status` honestly to `["hash", "jre", "paths", "minecraft", "loaders"]` while keeping `inherited_engine_removed: false`.
 - **Tested:** Rust unit + in-process localhost mock HTTP server tests in `packages/solara-core` (retry on `503`, fail-fast `404`, `206` resume, `416` recovery, corrupt `.part` cleanup on SHA-1 mismatch, metadata cache hits, asset/library dedup, Fabric/Quilt version list & cache, ordered progress events), `apps/app/src/api/solara_core.rs` tests, and `tests/phase4-install-pipeline.test.mjs`.
 
-### Phase 5 — `solara-core` Slice C: Direct JVM Launch & Local SQLite Store
-- **Replace:** `packages/app-lib` launch orchestration and `packages/toasty` (`45.7k` lines) with `solara-core` `launch.rs` + lean direct SQLite migrations (preserving existing user instances and worlds).
-- **Add / Optimize:** Faster startup, lower memory footprint, smaller Windows executable, and removal of unused `toasty` compile time.
+### Phase 5 — `solara-core` Slice C: Direct JVM Launch & Lean Local SQLite Store (wired live on `solara-alpha`)
+- **Wired live:**
+  - Added independent `packages/solara-core/src/store.rs` (`SolaraStore` backed directly by `sqlx` SQLite WAL — zero `toasty` dependency) with schema versioning (`solara_schema_meta`), `solara_instances`, `solara_launch_history` (cascading delete + transactional play-time tracking), `solara_settings` (blocking token/password/secret keys defensively), and `import_instance_if_missing` for safe future migration.
+  - Hardened `packages/solara-core/src/launch.rs` with `validate_launch_config`, expanded `redacted_args` (`--accessToken`, `--clientId`, `--xuid`, `-Dminecraft.api.auth.token`), `extract_all_natives` (ZipSlip-safe), `prepare_and_build_launch_command`, and `LaunchProcessPreview`.
+  - Exposed 7 new IPC commands in `apps/app/src/api/solara_core.rs` (`solara_core_store_stats`, `solara_core_list_instances`, `solara_core_create_instance`, `solara_core_update_instance`, `solara_core_delete_instance`, `solara_core_launch_history`, `solara_core_preview_launch`) against an isolated `solara.db` under `<local_data>/in.solara.launcher/solara-core/solara.db`, plus typed bridge functions in `apps/app-frontend/src/platform/solara-core.ts`.
+  - Updated `solara_core_status` honestly to `["hash", "jre", "paths", "minecraft", "loaders", "launch", "store"]` with `inherited_engine_removed: false`.
+- **Tested:** Rust unit tests in `packages/solara-core/src/{store,launch}.rs` (CRUD, cascade delete, WAL reopen persistence, validation, secret-key rejection, ZipSlip rejection, redaction), `apps/app/src/api/solara_core.rs`, and `tests/phase5-launch-store.test.mjs`.
 
 ### Phase 6 — `solara-core` Slice D: Forge/NeoForge & Engine Exit
 - **Complete:** Forge/NeoForge installation + Modrinth/CurseForge content install in `solara-core`, retire `packages/app-lib` and unused helper crates, then update provenance notices honestly once removed.

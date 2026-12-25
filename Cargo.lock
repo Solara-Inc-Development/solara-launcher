@@ -8192,10 +8192,12 @@ dependencies = [
  "serde_json",
  "sha1 0.11.0",
  "sha2 0.11.1",
+ "sqlx",
  "tempfile",
  "thiserror 2.0.21",
  "tokio",
  "tracing",
+ "uuid 1.28.0",
  "zip",
 ]
 

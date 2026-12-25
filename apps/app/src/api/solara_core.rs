@@ -1,24 +1,35 @@
 use crate::api::Result;
 use serde::Serialize;
 use solara_core::jre::{JavaRuntime, recommended_java_major};
+use solara_core::launch::{
+    LaunchConfig, LaunchProcessPreview, build_launch_command, validate_launch_config,
+};
 use solara_core::loaders::{
-    LoaderVersionEntry, SolaraLoader, fetch_loader_versions, resolve_and_merge_profile,
+    LoaderVersionEntry, SolaraLoader, fetch_loader_versions, merge_loader_profile,
+    resolve_and_merge_profile,
 };
 use solara_core::minecraft::{
     DownloadPolicy, InstallProgressCallback, MOJANG_RESOURCES_BASE_URL, RuleContext,
-    SolaraInstallProgress, SolaraInstallStage, SolaraInstallSummary, VersionManifestV2,
-    fetch_or_cache_version_manifest, load_or_fetch_version_details,
-    sync_minecraft_files_with_progress,
+    SolaraInstallProgress, SolaraInstallStage, SolaraInstallSummary, VersionDetails,
+    VersionManifestV2, fetch_or_cache_version_manifest, load_or_fetch_version_details,
+    resolve_libraries, sync_minecraft_files_with_progress,
 };
 use solara_core::paths::{SolaraPaths, safe_version_segment};
+use solara_core::store::{
+    NewSolaraInstance, SolaraInstanceRecord, SolaraLaunchHistoryEntry, SolaraStore,
+    SolaraStoreStats, UpdateSolaraInstance,
+};
+use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::{Arc, OnceLock};
 use tauri::plugin::TauriPlugin;
 use tauri::{Emitter, Runtime};
+use tokio::sync::OnceCell;
 
 pub const SOLARA_INSTALL_PROGRESS_EVENT: &str = "solara-core://install-progress";
 
 static HTTP_CLIENT: OnceLock<reqwest::Client> = OnceLock::new();
+static DEFAULT_STORE: OnceCell<SolaraStore> = OnceCell::const_new();
 
 fn http_client() -> Result<reqwest::Client> {
     if let Some(client) = HTTP_CLIENT.get() {
@@ -36,6 +47,19 @@ fn resolve_root_dir(root_dir: Option<PathBuf>) -> SolaraPaths {
             .join("solara-core")
     });
     SolaraPaths::new(root)
+}
+
+async fn resolve_store(db_path: Option<PathBuf>) -> Result<SolaraStore> {
+    if let Some(explicit) = db_path {
+        return Ok(SolaraStore::open(explicit).await?);
+    }
+    let store = DEFAULT_STORE
+        .get_or_try_init(|| async {
+            let path = resolve_root_dir(None).root.join("solara.db");
+            SolaraStore::open(path).await
+        })
+        .await?;
+    Ok(store.clone())
 }
 
 /// Reports live `solara-core` integration status honestly.
@@ -60,6 +84,13 @@ pub fn init<R: Runtime>() -> TauriPlugin<R> {
             solara_core_list_mc_versions,
             solara_core_list_loader_versions,
             solara_core_install_profile,
+            solara_core_store_stats,
+            solara_core_list_instances,
+            solara_core_create_instance,
+            solara_core_update_instance,
+            solara_core_delete_instance,
+            solara_core_launch_history,
+            solara_core_preview_launch,
         ])
         .build()
 }
@@ -68,7 +99,15 @@ pub fn init<R: Runtime>() -> TauriPlugin<R> {
 pub fn solara_core_status() -> SolaraCoreStatus {
     SolaraCoreStatus {
         crate_version: env!("CARGO_PKG_VERSION"),
-        wired_modules: vec!["hash", "jre", "paths", "minecraft", "loaders"],
+        wired_modules: vec![
+            "hash",
+            "jre",
+            "paths",
+            "minecraft",
+            "loaders",
+            "launch",
+            "store",
+        ],
         inherited_engine_removed: false,
         user_agent: solara_core::SOLARA_CORE_USER_AGENT,
     }
@@ -252,16 +291,143 @@ pub async fn solara_core_install_profile<R: Runtime>(
     })
 }
 
+#[tauri::command]
+pub async fn solara_core_store_stats(db_path: Option<PathBuf>) -> Result<SolaraStoreStats> {
+    let store = resolve_store(db_path).await?;
+    Ok(store.stats().await?)
+}
+
+#[tauri::command]
+pub async fn solara_core_list_instances(
+    db_path: Option<PathBuf>,
+) -> Result<Vec<SolaraInstanceRecord>> {
+    let store = resolve_store(db_path).await?;
+    Ok(store.list_instances().await?)
+}
+
+#[tauri::command]
+pub async fn solara_core_create_instance(
+    input: NewSolaraInstance,
+    db_path: Option<PathBuf>,
+) -> Result<SolaraInstanceRecord> {
+    let store = resolve_store(db_path).await?;
+    Ok(store.create_instance(&input).await?)
+}
+
+#[tauri::command]
+pub async fn solara_core_update_instance(
+    id: String,
+    patch: UpdateSolaraInstance,
+    db_path: Option<PathBuf>,
+) -> Result<SolaraInstanceRecord> {
+    let store = resolve_store(db_path).await?;
+    Ok(store.update_instance(&id, &patch).await?)
+}
+
+#[tauri::command]
+pub async fn solara_core_delete_instance(id: String, db_path: Option<PathBuf>) -> Result<bool> {
+    let store = resolve_store(db_path).await?;
+    Ok(store.delete_instance(&id).await?)
+}
+
+#[tauri::command]
+pub async fn solara_core_launch_history(
+    instance_id: String,
+    limit: Option<i64>,
+    db_path: Option<PathBuf>,
+) -> Result<Vec<SolaraLaunchHistoryEntry>> {
+    let store = resolve_store(db_path).await?;
+    Ok(store
+        .list_launch_history(&instance_id, limit.unwrap_or(20))
+        .await?)
+}
+
+#[tauri::command]
+pub async fn solara_core_preview_launch(
+    instance_id: String,
+    java_executable: PathBuf,
+    root_dir: Option<PathBuf>,
+    db_path: Option<PathBuf>,
+) -> Result<LaunchProcessPreview> {
+    let store = resolve_store(db_path).await?;
+    let instance = store
+        .get_instance(&instance_id)
+        .await?
+        .ok_or_else(|| anyhow::anyhow!("instance '{instance_id}' not found"))?;
+    let paths = resolve_root_dir(root_dir);
+
+    let vanilla_json = paths.version_json(&instance.game_version)?;
+    let vanilla_bytes = tokio::fs::read(&vanilla_json).await.map_err(|_| {
+        anyhow::anyhow!(
+            "cached version JSON not found for '{}' (run install_profile first)",
+            instance.game_version
+        )
+    })?;
+    let vanilla: VersionDetails = serde_json::from_slice(&vanilla_bytes)?;
+
+    let merged = match instance.loader {
+        SolaraLoader::Vanilla => vanilla,
+        SolaraLoader::Fabric | SolaraLoader::Quilt => {
+            let lv = instance.loader_version.as_deref().ok_or_else(|| {
+                anyhow::anyhow!("{} instance is missing loader_version", instance.loader.as_str())
+            })?;
+            let cache_id = format!(
+                "{}-loader-{}-{}",
+                instance.loader.as_str(),
+                lv,
+                instance.game_version
+            );
+            let overlay_path = paths.version_json(&cache_id)?;
+            let overlay_bytes = tokio::fs::read(&overlay_path).await.map_err(|_| {
+                anyhow::anyhow!(
+                    "cached loader profile JSON not found for '{cache_id}' (run install_profile first)"
+                )
+            })?;
+            let overlay: VersionDetails = serde_json::from_slice(&overlay_bytes)?;
+            merge_loader_profile(&vanilla, &overlay)
+        }
+    };
+
+    let ctx = RuleContext::current_host();
+    let libraries = resolve_libraries(&merged, &ctx)?;
+    let config = LaunchConfig {
+        java_executable,
+        game_dir: PathBuf::from(&instance.game_dir),
+        player_name: "PreviewPlayer".to_string(),
+        player_uuid: "00000000-0000-0000-0000-000000000000".to_string(),
+        access_token: "preview-placeholder-redacted".to_string(),
+        memory_min_mb: instance.memory_min_mb,
+        memory_max_mb: instance.memory_max_mb,
+        extra_jvm_args: instance.extra_jvm_args,
+        custom_env: HashMap::new(),
+        resolution: None,
+        quick_play_singleplayer: None,
+        quick_play_multiplayer: None,
+        launcher_version: env!("CARGO_PKG_VERSION").to_string(),
+    };
+    validate_launch_config(&config)?;
+    let cmd = build_launch_command(&paths, &merged, &libraries, &config, &ctx)?;
+    Ok(cmd.preview(0))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
     #[test]
-    fn reports_honest_slice_b_status() {
+    fn reports_honest_slice_c_status() {
         let status = solara_core_status();
         assert_eq!(
             status.wired_modules,
-            vec!["hash", "jre", "paths", "minecraft", "loaders"]
+            vec![
+                "hash",
+                "jre",
+                "paths",
+                "minecraft",
+                "loaders",
+                "launch",
+                "store"
+            ]
         );
         assert!(!status.inherited_engine_removed);
         assert!(status.user_agent.contains("solara-core"));
@@ -283,7 +449,7 @@ mod tests {
     async fn verifies_sha1_and_sha256_via_solara_core() {
         let dir = tempfile::tempdir().unwrap();
         let file = dir.path().join("sample.bin");
-        let bytes = b"solara-phase4-verify";
+        let bytes = b"solara-phase5-verify";
         std::fs::write(&file, bytes).unwrap();
 
         let sha1 = solara_core::hash::sha1_hex(bytes);
@@ -304,5 +470,59 @@ mod tests {
                 .await
                 .unwrap()
         );
+    }
+
+    #[tokio::test]
+    async fn creates_instance_and_previews_redacted_launch_command() {
+        let dir = tempfile::tempdir().unwrap();
+        let db = dir.path().join("solara.db");
+        let paths = SolaraPaths::new(dir.path());
+        let json_path = paths.version_json("1.21.4").unwrap();
+        std::fs::create_dir_all(json_path.parent().unwrap()).unwrap();
+        std::fs::write(
+            &json_path,
+            r#"{
+                "id": "1.21.4",
+                "mainClass": "net.minecraft.client.main.Main",
+                "libraries": [],
+                "arguments": {
+                    "jvm": ["-cp", "${classpath}"],
+                    "game": ["--username", "${auth_player_name}", "--accessToken", "${auth_access_token}"]
+                }
+            }"#,
+        )
+        .unwrap();
+
+        let created = solara_core_create_instance(
+            NewSolaraInstance {
+                id: Some("dry-run".into()),
+                name: "Dry Run".into(),
+                game_version: "1.21.4".into(),
+                loader: SolaraLoader::Vanilla,
+                loader_version: None,
+                game_dir: dir.path().join("game").display().to_string(),
+                java_path: None,
+                memory_min_mb: Some(1024),
+                memory_max_mb: Some(2048),
+                extra_jvm_args: Some(vec![]),
+                icon_path: None,
+            },
+            Some(db.clone()),
+        )
+        .await
+        .unwrap();
+        assert_eq!(created.id, "dry-run");
+
+        let preview = solara_core_preview_launch(
+            "dry-run".into(),
+            PathBuf::from("javaw.exe"),
+            Some(dir.path().to_path_buf()),
+            Some(db.clone()),
+        )
+        .await
+        .unwrap();
+        assert!(!preview.redacted_args.join(" ").contains("preview-placeholder-redacted"));
+        assert!(preview.redacted_args.contains(&"[REDACTED]".to_string()));
+        assert!(solara_core_delete_instance("dry-run".into(), Some(db)).await.unwrap());
     }
 }
