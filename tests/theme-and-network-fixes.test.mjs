@@ -94,7 +94,7 @@ test('Home provides direct launch, accessible quick play, favorites, news and sh
 	assert.ok(template.indexOf('class="play-shelf"') < template.indexOf('class="home-bottom"'))
 })
 
-test('Instance cover catalog provides 12 distinct banners and collision-free assignment', () => {
+test('Instance cover catalog provides 16 distinct banners and collision-free assignment', () => {
 	const scenesSrc = read('apps/app-frontend/src/features/home/scenes.ts')
 	const coverNames = [
 		'grove.png',
@@ -109,6 +109,10 @@ test('Instance cover catalog provides 12 distinct banners and collision-free ass
 		'endspire.png',
 		'bastion.png',
 		'meadow.png',
+		'aurora.png',
+		'citadel.png',
+		'cavern.png',
+		'shrine.png',
 	]
 	for (const file of coverNames) {
 		const full = path.join(root, 'apps/app-frontend/src/features/home', file)
@@ -125,6 +129,10 @@ test('Instance cover catalog provides 12 distinct banners and collision-free ass
 		'Endspire',
 		'Crimson bastion',
 		'Sunlit meadow',
+		'Aurora fjord',
+		'Sky citadel',
+		'Lush cavern',
+		'Lantern shrine',
 	]) {
 		assert.match(coverPrintSrc, new RegExp(label))
 	}
