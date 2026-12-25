@@ -60,5 +60,5 @@ This document tracks the incremental replacement of inherited Modrinth/Theseus c
 - **Complete:** Forge/NeoForge installation + Modrinth/CurseForge content install in `solara-core`, retire `packages/app-lib` and unused helper crates, then update provenance notices honestly once removed.
 
 ### Phase 7 — Native Solara UI Kit & Legacy `packages/ui` Retirement
-- **Replace:** Remaining `packages/ui` components/layouts (including `user-profile` and `console`/`files-tab` shared layouts) with lightweight Solara-owned Vue components and trimmed locales.
-- **Win:** Full UI independence, faster Vite builds, and smaller renderer memory usage.
+- **Slice 7A completed locally on `solara-alpha`:** Removed **65 verified dead/unreferenced Modrinth UI files** (`~6,767` lines) plus unused `packages/ui/.storybook/` and `packages/ui/wrangler.jsonc`, pruned corresponding barrel exports across 16 `index.ts` files (including `profanity-check.ts`, `user-restrictions.ts`, `attribution-moderation.ts`, `format-money.ts`, `FileUploadDropdown.vue`, `ModpackStage.vue`, `EnvironmentMigration.vue`, `EnvironmentSelector.vue`, `ProjectEnvironmentModal.vue`, `ConfirmEnvironmentModal.vue`, `ConfirmBulkUpdateModal.vue`, `DropdownSelect.vue`, `FloatingPanel.vue`, `AutoBrandIcon.vue`, and 50+ other dead widgets), and added `tests/phase7-ui-cleanup.test.mjs`.
+- **Remaining:** Replace remaining active `packages/ui` building blocks and shared layouts (`user-profile`, `console`, `files-tab`, `content-tab`, `creation-flow-modal`) with lightweight Solara-owned Vue components and trimmed locales.
