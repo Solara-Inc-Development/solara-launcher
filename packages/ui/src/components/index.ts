@@ -1,7 +1,6 @@
 export * from './base'
 export * from './changelog'
 export * from './content'
-export * from './external_files'
 export type {
 	CreationFlowContextValue,
 	CreationFlowOptions,
