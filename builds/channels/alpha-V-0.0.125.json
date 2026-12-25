@@ -1,0 +1,11 @@
+{
+  "tag": "alpha-V-0.0.125",
+  "commit": "5fe59d5d8d0da47612538be1be4f1d21b6f67846",
+  "sha256": {
+    "solaralauncher.exe": "16abce75650e0662c796533710128079eb59ce2c38e9ac9d374de74ddb5c980d",
+    "source.zip": "d72a9c286364ada966df9b053708dcfaae6f77a4cac1e70c8f5890890e318b96"
+  },
+  "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRM2xoRlMrM3FaaDNsYm9BS2VsOWlvWnNVWWJmUEhYV1BsQVhyekFROFgvZXgxNjBTaGZZbGdFOGkxSjlyMWEyTlRtV2NDSDZ2VHE0RnJzdU5IM1JYRVByc09RaTNtVHdFPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4MjMxNDMwCWZpbGU6c29sYXJhbGF1bmNoZXIuZXhlCXZlcnNpb246MC4wLjEyNS1hbHBoYQpGdHc1K0JNYzlBUzF4RTRCeDEreUpLa0R4ZVVvT2NXTzA2ekxKMkVwL0tERytJWWpWN3o3K0x1NWJSWHo2UXo4cS9xakdBT2VKRExIRWZwc0xGZ2xCUT09Cg==",
+  "notes": "Alpha V-0.0.125: Fixed the blurry Windows taskbar icon by rebuilding all 15 PNG icons from logo.svg and putting 256x256 first inside icon.ico (fixing Tauri picking the 16x16 frame for default_window_icon). Fixed Create instance modal contrast, added matching padding around the LOADER grid so Quilt no longer clips, upgraded Step 1 card art to Aurora/Citadel/Shrine, kept the Grove header icon consistent across steps, and replaced conflicting mount/hover animations with smooth transitions.",
+  "publishedAt": "2026-12-25T20:43:51.195Z"
+}
