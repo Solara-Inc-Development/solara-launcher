@@ -27,3 +27,8 @@ pub fn build_http_client() -> anyhow::Result<reqwest::Client> {
         .build()
         .map_err(Into::into)
 }
+
+#[cfg(test)]
+pub(crate) fn install_test_crypto_provider() {
+    let _ = rustls::crypto::ring::default_provider().install_default();
+}

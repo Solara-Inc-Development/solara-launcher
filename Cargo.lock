@@ -8187,6 +8187,7 @@ dependencies = [
  "futures",
  "hex",
  "reqwest 0.13.5",
+ "rustls",
  "serde",
  "serde_json",
  "sha1 0.11.0",

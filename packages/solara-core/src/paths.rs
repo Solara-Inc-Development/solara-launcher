@@ -31,6 +31,15 @@ impl SolaraPaths {
             .join(format!("{version_id}.jar"))
     }
 
+    pub fn version_json(&self, version_id: &str) -> anyhow::Result<PathBuf> {
+        let safe = safe_version_segment(version_id)?;
+        Ok(self.version_dir(safe).join(format!("{safe}.json")))
+    }
+
+    pub fn manifest_cache_path(&self) -> PathBuf {
+        self.versions_dir().join("version_manifest_v2.json")
+    }
+
     pub fn libraries_dir(&self) -> PathBuf {
         self.meta_dir().join("libraries")
     }
@@ -65,6 +74,20 @@ impl SolaraPaths {
     pub fn instances_dir(&self) -> PathBuf {
         self.root.join("profiles")
     }
+}
+
+/// Validates a version or loader identifier so it is safe in both URL path segments and filenames.
+pub fn safe_version_segment(value: &str) -> anyhow::Result<&str> {
+    let trimmed = value.trim();
+    if trimmed.is_empty()
+        || trimmed == "."
+        || trimmed.contains("..")
+        || trimmed.contains(['/', '\\', ':', '?', '#', '%', '\0'])
+        || trimmed.chars().any(|c| c.is_whitespace())
+    {
+        bail!("unsafe version identifier '{value}'");
+    }
+    Ok(trimmed)
 }
 
 /// Converts a Maven coordinate (`group:artifact:version[:classifier][@ext]`)
@@ -151,5 +174,13 @@ mod tests {
         );
         assert!(maven_coordinate_to_rel_path("bad:..:1.0").is_err());
         assert!(safe_join_rel(Path::new("/tmp/root"), "../../etc/passwd").is_err());
+        assert_eq!(safe_version_segment("1.21.4").unwrap(), "1.21.4");
+        assert_eq!(
+            safe_version_segment("fabric-loader-0.16.9-1.21.4").unwrap(),
+            "fabric-loader-0.16.9-1.21.4"
+        );
+        assert!(safe_version_segment("../etc").is_err());
+        assert!(safe_version_segment("1.21?foo=bar").is_err());
+        assert!(safe_version_segment(" ").is_err());
     }
 }

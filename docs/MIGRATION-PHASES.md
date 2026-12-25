@@ -40,9 +40,13 @@ This document tracks the incremental replacement of inherited Modrinth/Theseus c
 - **Wired live:** Added `solara-core` dependency to `apps/app/Cargo.toml`, created Tauri plugin `apps/app/src/api/solara_core.rs` (7 live commands covering `hash`, `jre`, `paths`, plus honest `solara_core_status`), registered it in `apps/app/src/main.rs`, and added typed frontend bridge `apps/app-frontend/src/platform/solara-core.ts`.
 - **Tested:** Unit tests inside `packages/solara-core` and `apps/app/src/api/solara_core.rs` plus `tests/phase2-3-migration.test.mjs`.
 
-### Phase 4 — `solara-core` Slice B: Vanilla, Fabric & Quilt Install Pipeline
-- **Wire live:** `packages/solara-core/src/{minecraft.rs, loaders.rs}` with bounded concurrent downloads and resume/retry.
-- **Add / Optimize:** Reduced duplicate metadata parsing, unified Solara install progress events, and strict checksum validation.
+### Phase 4 — `solara-core` Slice B: Vanilla, Fabric & Quilt Install Pipeline (wired live on `solara-alpha`)
+- **Wired live:**
+  - `packages/solara-core/src/{minecraft.rs, loaders.rs, paths.rs, hash.rs}` now implement `DownloadPolicy` (bounded retries/backoff honoring `Retry-After`, HTTP `Range` `.part` resume, `416` stale partial cleanup, size + streaming SHA-1 checks), disk metadata caching for Mojang manifest/version JSON and Fabric/Quilt overlays, `rel_path` library dedup, asset SHA-1 hash dedup, `safe_version_segment` validation, atomic sequence-numbered `.tmp` writes, and unified `SolaraInstallProgress` events.
+  - Added Fabric & Quilt version listing (`fetch_loader_versions`) and `resolve_and_merge_profile` helper.
+  - Exposed `solara_core_list_mc_versions`, `solara_core_list_loader_versions`, and `solara_core_install_profile` (emitting `solara-core://install-progress`) in `apps/app/src/api/solara_core.rs` with isolated default storage under `<local_data>/in.solara.launcher/solara-core`, plus typed frontend bridge helpers in `apps/app-frontend/src/platform/solara-core.ts`.
+  - Updated `solara_core_status` honestly to `["hash", "jre", "paths", "minecraft", "loaders"]` while keeping `inherited_engine_removed: false`.
+- **Tested:** Rust unit + in-process localhost mock HTTP server tests in `packages/solara-core` (retry on `503`, fail-fast `404`, `206` resume, `416` recovery, corrupt `.part` cleanup on SHA-1 mismatch, metadata cache hits, asset/library dedup, Fabric/Quilt version list & cache, ordered progress events), `apps/app/src/api/solara_core.rs` tests, and `tests/phase4-install-pipeline.test.mjs`.
 
 ### Phase 5 — `solara-core` Slice C: Direct JVM Launch & Local SQLite Store
 - **Replace:** `packages/app-lib` launch orchestration and `packages/toasty` (`45.7k` lines) with `solara-core` `launch.rs` + lean direct SQLite migrations (preserving existing user instances and worlds).

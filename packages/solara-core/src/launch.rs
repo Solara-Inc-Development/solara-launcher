@@ -302,6 +302,7 @@ mod tests {
             url: "https://libraries.minecraft.net/com/mojang/logging/1.2.7/logging-1.2.7.jar"
                 .to_string(),
             sha1: None,
+            size: None,
             is_native: false,
         }];
         let cfg = LaunchConfig {
