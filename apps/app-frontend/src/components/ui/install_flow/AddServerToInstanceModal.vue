@@ -1,7 +1,6 @@
 <script setup>
 import { CheckIcon, PlusIcon, SearchIcon } from '@modrinth/assets'
 import {
-	Admonition,
 	Avatar,
 	Button,
 	defineMessages,
@@ -9,6 +8,7 @@ import {
 	Input,
 	useVIntl,
 } from '@modrinth/ui'
+import { Admonition } from '@/solara-ui'
 import { useQueryClient } from '@tanstack/vue-query'
 import { computed, ref } from 'vue'
 

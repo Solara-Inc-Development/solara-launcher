@@ -30,9 +30,9 @@ import {
 	injectModrinthClient,
 	injectNotificationManager,
 	SkinPreviewRenderer,
-	Toggle,
 	useVIntl,
 } from '@modrinth/ui'
+import { Toggle } from '@/solara-ui'
 import { arrayBufferToBase64 } from '@modrinth/utils'
 import { computedAsync, useDocumentVisibility, useWindowFocus } from '@vueuse/core'
 import { computed, onMounted, onUnmounted, ref, useTemplateRef, watch } from 'vue'

@@ -1,4 +1,4 @@
-import { useDebugLogger } from '@modrinth/ui'
+import { useDebugLogger } from '@/solara-ui'
 
 const debug = useDebugLogger('Startup')
 

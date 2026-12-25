@@ -5,10 +5,10 @@ import {
 	injectNotificationManager,
 	injectUserPreferences,
 	Slider,
-	Toggle,
 	useSavable,
 	useVIntl,
 } from '@modrinth/ui'
+import { Toggle } from '@/solara-ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { onBeforeUnmount, onMounted } from 'vue'
 

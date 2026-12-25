@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { SpinnerIcon } from '@modrinth/assets'
-import { Button, commonMessages, defineMessages, Input, Toggle, useVIntl } from '@modrinth/ui'
+import { Button, commonMessages, defineMessages, Input, useVIntl } from '@modrinth/ui'
+import { Toggle } from '@/solara-ui'
 
 import { useDefaultInstanceSettings } from './use-default-instance-settings'
 

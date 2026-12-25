@@ -23,7 +23,8 @@
 </template>
 
 <script setup lang="ts">
-import { Admonition, Avatar, useVIntl } from '@modrinth/ui'
+import { Avatar, useVIntl } from '@modrinth/ui'
+import { Admonition } from '@/solara-ui'
 import { useQuery } from '@tanstack/vue-query'
 import { computed } from 'vue'
 

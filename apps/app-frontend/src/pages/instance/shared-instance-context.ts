@@ -1,5 +1,6 @@
 import { MinecraftServerIcon } from '@modrinth/assets'
-import { createContext, injectAuth } from '@modrinth/ui'
+import { injectAuth } from '@modrinth/ui'
+import { createContext } from '@/solara-ui'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed, type Ref, ref, watch } from 'vue'
 

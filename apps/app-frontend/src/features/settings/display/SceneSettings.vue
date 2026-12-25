@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import WeatherChoice from '@/features/home/WeatherChoice.vue'
 import { CheckIcon } from '@modrinth/assets'
-import { Toggle } from '@modrinth/ui'
+import { Toggle } from '@/solara-ui'
 import { sceneOptions, scenes, useScenery } from '@/features/home/scenes'
 import { reducedMotion, setReducedMotion } from '@/features/home/motion'
 

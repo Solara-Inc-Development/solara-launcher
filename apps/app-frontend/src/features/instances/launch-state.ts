@@ -1,4 +1,4 @@
-import { createContext } from '@modrinth/ui'
+import { createContext } from '@/solara-ui'
 import { reactive } from 'vue'
 
 export interface InstanceLaunchState {

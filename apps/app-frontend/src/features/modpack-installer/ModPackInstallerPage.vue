@@ -13,7 +13,8 @@ import {
 	UpdatedIcon,
 	XIcon,
 } from '@modrinth/assets'
-import { Button, Checkbox, Combobox, injectNotificationManager, Pagination } from '@modrinth/ui'
+import { Button, Combobox, injectNotificationManager, Pagination } from '@modrinth/ui'
+import { Checkbox } from '@/solara-ui'
 import { useQueryClient } from '@tanstack/vue-query'
 import dayjs from 'dayjs'
 import relativeTime from 'dayjs/plugin/relativeTime'

@@ -7,7 +7,8 @@ import {
 	MessagesSquareIcon,
 	WrenchIcon,
 } from '@modrinth/assets'
-import { Admonition, Button, ButtonLink, Collapsible, IconButton, NewModal } from '@modrinth/ui'
+import { Button, ButtonLink, Collapsible, IconButton, NewModal } from '@modrinth/ui'
+import { Admonition } from '@/solara-ui'
 import { computed, ref } from 'vue'
 
 import { handleSevereError } from '@/composables/use-error.js'

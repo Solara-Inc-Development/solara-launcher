@@ -5,10 +5,9 @@ import {
 	commonMessages,
 	defineMessages,
 	InlineEditableText,
-	TagItem,
-	useDebugLogger,
 	useVIntl,
 } from '@modrinth/ui'
+import { TagItem, useDebugLogger } from '@/solara-ui'
 import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
 const props = withDefaults(

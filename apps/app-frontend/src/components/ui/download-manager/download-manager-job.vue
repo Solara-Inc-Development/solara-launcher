@@ -14,7 +14,6 @@ import {
 } from '@modrinth/assets'
 import {
 	Avatar,
-	BulletDivider,
 	Button,
 	commonMessages,
 	defineMessages,
@@ -25,6 +24,7 @@ import {
 	useServerIcon,
 	useVIntl,
 } from '@modrinth/ui'
+import { BulletDivider } from '@/solara-ui'
 import { computed, useTemplateRef } from 'vue'
 import { RouterLink } from 'vue-router'
 

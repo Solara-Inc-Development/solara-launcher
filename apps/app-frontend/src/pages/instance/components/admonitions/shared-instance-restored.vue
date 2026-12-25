@@ -10,7 +10,8 @@
 </template>
 
 <script setup lang="ts">
-import { Admonition, useVIntl } from '@modrinth/ui'
+import { useVIntl } from '@modrinth/ui'
+import { Admonition } from '@/solara-ui'
 
 import { instanceAdmonitionsMessages as messages } from './messages'
 

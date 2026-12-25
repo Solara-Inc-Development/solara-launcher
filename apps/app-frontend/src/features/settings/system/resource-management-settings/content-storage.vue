@@ -6,9 +6,9 @@ import {
 	injectNotificationManager,
 	Input,
 	ProgressBar,
-	useFormatBytes,
 	useVIntl,
 } from '@modrinth/ui'
+import { useFormatBytes } from '@/solara-ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { invoke } from '@tauri-apps/api/core'
 import { computed, ref, watch } from 'vue'

@@ -113,10 +113,10 @@ import {
 	commonMessages,
 	defineMessages,
 	type DependencyContext,
-	useFormatBytes,
 	useVIntl,
 	VersionPage,
 } from '@modrinth/ui'
+import { useFormatBytes } from '@/solara-ui'
 import { computed, ref, shallowRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 

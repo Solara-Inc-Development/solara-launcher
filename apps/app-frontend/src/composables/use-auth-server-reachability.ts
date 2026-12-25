@@ -1,4 +1,4 @@
-import { useDebugLogger } from '@modrinth/ui'
+import { useDebugLogger } from '@/solara-ui'
 import { useQuery } from '@tanstack/vue-query'
 import { computed, onMounted, onUnmounted, watch } from 'vue'
 

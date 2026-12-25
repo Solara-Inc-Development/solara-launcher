@@ -50,7 +50,6 @@
 <script setup lang="ts">
 import { SpinnerIcon, UnlinkIcon, XIcon } from '@modrinth/assets'
 import {
-	Admonition,
 	Button,
 	commonMessages,
 	defineMessages,
@@ -58,6 +57,7 @@ import {
 	NewModal,
 	useVIntl,
 } from '@modrinth/ui'
+import { Admonition } from '@/solara-ui'
 import { ref } from 'vue'
 
 const props = withDefaults(

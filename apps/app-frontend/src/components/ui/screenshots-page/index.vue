@@ -35,12 +35,12 @@ import {
 	type ImageViewerEditorSavePayload,
 	injectNotificationManager,
 	ReadyTransition,
-	useDebugLogger,
 	useFormatDateTime,
 	useReadyState,
 	useScrollViewport,
 	useVIntl,
 } from '@modrinth/ui'
+import { useDebugLogger } from '@/solara-ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { save } from '@tauri-apps/plugin-dialog'
 import { readFile } from '@tauri-apps/plugin-fs'

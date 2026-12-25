@@ -18,7 +18,6 @@ import {
 } from '@modrinth/assets'
 import {
 	AccountSwitchOverlay,
-	Admonition,
 	commonMessages,
 	commonSettingsMessages,
 	ContentInstallModal,
@@ -38,9 +37,9 @@ import {
 	providePageContext,
 	providePopupNotificationManager,
 	TooltipDirective,
-	useFormatBytes,
 	useVIntl,
 } from '@modrinth/ui'
+import { Admonition, useFormatBytes } from '@/solara-ui'
 import { renderString } from '@modrinth/utils/parse'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { getVersion } from '@tauri-apps/api/app'

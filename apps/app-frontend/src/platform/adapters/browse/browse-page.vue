@@ -40,9 +40,9 @@ import {
 	stripServerRuntimeInstallFilters,
 	stripServerRuntimeInstallOverrides,
 	useBrowseSearch,
-	useDebugLogger,
 	useVIntl,
 } from '@modrinth/ui'
+import { useDebugLogger } from '@/solara-ui'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import type { Ref } from 'vue'
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'

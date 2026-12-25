@@ -7,9 +7,9 @@ import {
 	injectNotificationManager,
 	provideFileManager,
 	ReadyTransition,
-	useDebugLogger,
 	useVIntl,
 } from '@modrinth/ui'
+import { useDebugLogger } from '@/solara-ui'
 import { useQuery } from '@tanstack/vue-query'
 import { invoke } from '@tauri-apps/api/core'
 import { computed, ref, watch } from 'vue'

@@ -7,7 +7,6 @@ import {
 	XIcon,
 } from '@modrinth/assets'
 import {
-	Admonition,
 	Button,
 	type ButtonMenuOption,
 	commonMessages,
@@ -16,6 +15,7 @@ import {
 	SplitButton,
 	useVIntl,
 } from '@modrinth/ui'
+import { Admonition } from '@/solara-ui'
 import { useQuery } from '@tanstack/vue-query'
 import { computed, ref } from 'vue'
 

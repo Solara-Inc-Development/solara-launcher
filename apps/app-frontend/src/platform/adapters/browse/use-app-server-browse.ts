@@ -9,7 +9,8 @@ import {
 	StopCircleIcon,
 } from '@modrinth/assets'
 import type { ButtonMenuOption, CardAction } from '@modrinth/ui'
-import { commonMessages, defineMessages, useDebugLogger, useVIntl } from '@modrinth/ui'
+import { commonMessages, defineMessages, useVIntl } from '@modrinth/ui'
+import { useDebugLogger } from '@/solara-ui'
 import { useQueryClient } from '@tanstack/vue-query'
 import { openUrl } from '@tauri-apps/plugin-opener'
 import type { ComputedRef, Ref } from 'vue'

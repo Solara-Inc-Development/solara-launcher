@@ -10,7 +10,6 @@ import {
 } from '@modrinth/assets'
 import {
 	Avatar,
-	BulletDivider,
 	Button,
 	type ButtonMenuOption,
 	commonMessages,
@@ -18,12 +17,12 @@ import {
 	defineMessages,
 	injectNotificationManager,
 	SmartClickable,
-	TagItem,
 	TeleportOverflowMenu,
 	useFormatDateTime,
 	useRelativeTime,
 	useVIntl,
 } from '@modrinth/ui'
+import { BulletDivider, TagItem } from '@/solara-ui'
 import { capitalizeString } from '@modrinth/utils/utils'
 import type { Dayjs } from 'dayjs'
 import { computed, onMounted, ref, useTemplateRef } from 'vue'

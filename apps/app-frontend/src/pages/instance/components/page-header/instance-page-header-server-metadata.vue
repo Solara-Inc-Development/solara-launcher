@@ -57,9 +57,9 @@ import {
 	ServerOnlinePlayers,
 	ServerPing,
 	ServerRegion,
-	TagItem,
 	useVIntl,
 } from '@modrinth/ui'
+import { TagItem } from '@/solara-ui'
 
 const { formatMessage } = useVIntl()
 const messages = defineMessages({

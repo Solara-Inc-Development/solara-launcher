@@ -2,9 +2,9 @@ import {
 	commonMessages,
 	defineMessages,
 	injectNotificationManager,
-	useFormatBytes,
 	useVIntl,
 } from '@modrinth/ui'
+import { useFormatBytes } from '@/solara-ui'
 import { convertFileSrc } from '@tauri-apps/api/core'
 import { computed, onMounted, onScopeDispose, ref, watch } from 'vue'
 

@@ -113,10 +113,10 @@ import {
 	summarizeManagedContent,
 	UnknownFileWarningModal,
 	type UpdateAllSelection,
-	useDebugLogger,
 	useVIntl,
 	versionChangesGameVersion,
 } from '@modrinth/ui'
+import { useDebugLogger } from '@/solara-ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { open } from '@tauri-apps/plugin-dialog'
 import { openUrl } from '@tauri-apps/plugin-opener'

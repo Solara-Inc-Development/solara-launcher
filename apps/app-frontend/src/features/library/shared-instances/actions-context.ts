@@ -1,4 +1,4 @@
-import { createContext } from '@modrinth/ui'
+import { createContext } from '@/solara-ui'
 import { computed, type ComputedRef } from 'vue'
 
 import { isRemoteFeatureEnabled } from '@/platform/solara-local-only'

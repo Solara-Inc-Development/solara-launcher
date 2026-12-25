@@ -6,10 +6,10 @@ import { CheckIcon, ClipboardCopyIcon, EditIcon, MoreHorizontalIcon } from '@mod
 import {
 	defineMessages,
 	IconButton,
-	useDebugLogger,
 	useFormatDateTime,
 	useVIntl,
 } from '@modrinth/ui'
+import { useDebugLogger } from '@/solara-ui'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
 import { useImageThumbnail } from '@/composables/use-image-thumbnail'
