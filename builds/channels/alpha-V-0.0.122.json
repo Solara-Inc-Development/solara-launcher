@@ -1,0 +1,11 @@
+{
+  "tag": "alpha-V-0.0.122",
+  "commit": "76cf83f8e3c11683ea2e00148e544d79b948bc82",
+  "sha256": {
+    "solaralauncher.exe": "8f678a5279246e6f05b1fe4a54810a631ae4eb6c272025e64a8314098d7920f9",
+    "source.zip": "3491b3c5709ec87a432676ed942652aba720c6bdb9dc8bb85a6ce00fa5fe47ca"
+  },
+  "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRM2xoRlMrM3FaaC96UnplWEpYcnBaWDIxa2pIMU91bFJ2dm1PODJ1bGMwMjdJWTV2Q2pqVTgzSzdkbXN6NXEzYVhXK2pkUHFNRFVUR0U2WVUyd0NOR3hGUUM1N1BkVHc4PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4MTk3OTA1CWZpbGU6c29sYXJhbGF1bmNoZXIuZXhlCXZlcnNpb246MC4wLjEyMi1hbHBoYQpaVjFjZStEV0E5dmk4d3diVHBteTUraTFmeW1sLzZKVUhyTzAwRVFLdmtNQlFDKys1dGgvZnpxMWQzZWNOSkhiaGRHRng5eUc2TitudGttYzMrcC9Ddz09Cg==",
+  "notes": "Phases 1-3 Alpha release: removed 40+ dead upstream staff, admin, and unused API modules (~8k lines trimmed), dropped 4 unused bundled packages, and added bounded weak-internet HTTP retries with explicit 12s timeouts (solara-http-policy). Decoupled dead shared-instance lock polling, invite handlers, and mounted modal trees into a local-only boundary for faster startup. Wired independent solara-core Slice A (Java discovery/probing, SHA-1/SHA-256 verification, and safe Maven path handling) live as a Tauri plugin using shared ring TLS with zero extra aws-lc-rs overhead.",
+  "publishedAt": "2026-12-25T11:25:06.343Z"
+}
