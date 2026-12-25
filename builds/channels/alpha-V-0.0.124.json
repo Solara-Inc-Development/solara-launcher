@@ -1,0 +1,11 @@
+{
+  "tag": "alpha-V-0.0.124",
+  "commit": "1f8a4bc58f302b9925de48be484278c0e97dffb5",
+  "sha256": {
+    "solaralauncher.exe": "1d2247a26fd83f066254518a04fecce670cb91043566c07c6ce3f55b1993b730",
+    "source.zip": "41dc9bc02fe9b05195d3a6c81b3c786549557e3df2422983e06938b96b8a74f3"
+  },
+  "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRM2xoRlMrM3FaaDJUTGp0NENPS1I1cTkxZE9Sem1TRitwdHprREk5M0R2SzZXMmVzenlkMFlUYzVKalczS0FVZnNPZlhaeVJHRnROa0tBOXZXRnlZK0NOazNjbGxOQ0FNPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4MjI5NjY3CWZpbGU6c29sYXJhbGF1bmNoZXIuZXhlCXZlcnNpb246MC4wLjEyNC1hbHBoYQpoN2k3VXY1VzhVQTdOc1g4MGs0WXh6VTdkdnNOMUk2QlZFUUtBME1CbTZHOFZEdnhpSzRyQnVsSGp6VXFLSExWWVJhZW5WTUNHR2NaQ3hoTmptVklDQT09Cg==",
+  "notes": "Alpha V-0.0.124: Removed the background harbour/blimp skyline layer from App.vue so it no longer peeks through mod lists, loading skeletons, or inner pages. Also includes all Alpha V-0.0.123 upgrades (16 pixel-art biome covers, auto-clearing Mojang auth-server warning banner, cleaner modpack pages without fallback banners, independent solara-ui kit, and solara-core Phases 4-6).",
+  "publishedAt": "2026-12-25T20:14:28.006Z"
+}
