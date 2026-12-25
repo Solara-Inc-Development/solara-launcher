@@ -59,7 +59,6 @@ import { RouterView, useRoute, useRouter } from 'vue-router'
 import Harbour from '@/features/home/Harbour.vue'
 import { createRunningGames, provideRunningGames } from '@/app/runtime/running-games'
 import { useRouteLoading } from '@/app/runtime/use-route-loading'
-import { useSharedInstanceLockSync } from '@/app/runtime/use-shared-instance-lock-sync'
 import AppTitleBar from '@/app/shell/title-bar/index.vue'
 import { trackExternalFileDownload } from '@/components/ui/download-manager/external-file-downloads'
 import ErrorModal from '@/components/ui/ErrorModal.vue'
@@ -75,7 +74,6 @@ import UpdateToPlayModal from '@/components/ui/modal/UpdateToPlayModal.vue'
 import PixelGlyph from '@/components/ui/PixelGlyph.vue'
 import NavButton from '@/components/ui/NavButton.vue'
 import QuickInstanceSwitcher from '@/components/ui/QuickInstanceSwitcher.vue'
-import SharedInstanceInviteHandler from '@/components/ui/shared-instances/shared-instance-invite-handler/index.vue'
 import SplashScreen from '@/components/ui/SplashScreen.vue'
 import { useCheckDisableMouseover } from '@/composables/macCssFix.js'
 import { useAppEvent } from '@/composables/use-app-event'
@@ -90,8 +88,6 @@ import {
 	createInstanceLaunchState,
 	provideInstanceLaunchState,
 } from '@/features/instances/launch-state'
-import SharedInstanceLockNotice from '@/features/library/shared-instances/shared-instance-lock-notice.vue'
-import SharedInstanceModals from '@/features/library/shared-instances/shared-instance-modals.vue'
 import { provideMinecraftAccounts } from '@/features/minecraft-accounts/context'
 import { useMinecraftAccounts } from '@/features/minecraft-accounts/use-minecraft-accounts'
 import AppSettingsModal from '@/features/settings/app-settings-modal/index.vue'
@@ -693,7 +689,7 @@ const {
 	onSuspensePending,
 	onSuspenseResolve,
 } = useRouteLoading({ stateInitialized, stateFailed })
-useSharedInstanceLockSync()
+// Shared-instance lock polling removed in Phase 2 (local-only runtime).
 provideLoadingState(loading)
 
 traceStartupStep('Initialize backend state', () => initialize_state(appEventChannel))
@@ -805,8 +801,6 @@ const contentInstallModpackAlreadyInstalledModal = ref()
 const addServerToInstanceModal = ref()
 const incompatibilityWarningModal = ref()
 const installToPlayModal = ref()
-const sharedInstanceInviteHandler = ref()
-const sharedInstanceLockNotice = ref()
 const updateToPlayModal = ref()
 
 const catalogUnavailableModal = ref()
@@ -1263,8 +1257,6 @@ function openServerInviteInviterProfile(inviterName) {
 
 async function handleLiveNotification(notification) {
 	if (!liveNotificationsEnabled || !notification?.body || notification.read) return
-	if (await sharedInstanceInviteHandler.value?.handleNotification(notification)) return
-	if (await sharedInstanceLockNotice.value?.handleNotification(notification)) return
 
 	if (notification.body.type === 'server_invite') {
 		if (displayedServerInviteNotifications.has(notification.id)) return
@@ -1303,8 +1295,6 @@ function clearLiveNotifications() {
 	}
 	displayedServerInviteNotifications.clear()
 	serverInvitePopupNotificationIds.clear()
-	sharedInstanceInviteHandler.value?.clearNotifications()
-	sharedInstanceLockNotice.value?.clearNotifications()
 }
 
 async function handleCommand(e) {
@@ -1344,7 +1334,8 @@ async function handleCommand(e) {
 	} else if (e.event === 'PlayHostingServer') {
 		await serverPlay.play({ serverId: e.server_id, worldId: e.world_id }).catch(handleError)
 	} else if (e.event === 'InstallSharedInstanceInvite') {
-		await sharedInstanceInviteHandler.value?.installFromInviteId(e.invite_id)
+		// Remote shared-instance invites are disabled in Solara local-only mode.
+		return
 	} else if (e.event === 'InstallServer') {
 		await router.push(`/project/${e.id}`)
 		await playServerProject(e.id).catch(handleError)
@@ -1821,7 +1812,6 @@ provideAppUpdateDownloadProgress(appUpdateDownload)
 		/>
 		<UnknownPackWarningModal ref="unknownPackWarningModal" />
 		<InstanceActionModals ref="instanceActionModals" />
-		<SharedInstanceModals ref="sharedInstanceModals" />
 		<aside
 			aria-label="Primary navigation"
 			class="app-grid-navbar bg-bg-raised flex flex-col items-center px-3 pt-1.5 pb-2.5 gap-1 w-[var(--left-bar-width)]"
@@ -2022,8 +2012,6 @@ provideAppUpdateDownloadProgress(appUpdateDownload)
 		@create-anyway="handleContentInstallModpackDuplicateCreateAnyway"
 		@go-to-instance="handleContentInstallModpackDuplicateGoToInstance"
 	/>
-	<SharedInstanceInviteHandler ref="sharedInstanceInviteHandler" />
-	<SharedInstanceLockNotice ref="sharedInstanceLockNotice" />
 	<InstallToPlayModal ref="installToPlayModal" :show-external-warnings="false" />
 	<UpdateToPlayModal ref="updateToPlayModal" :show-external-warnings="false" />
 </template>

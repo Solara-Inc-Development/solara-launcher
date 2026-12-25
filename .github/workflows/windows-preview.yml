@@ -1,5 +1,5 @@
 name: Build Windows testing candidate
-# Opt-in Alpha testing candidate: open Home hero, hidden-by-default skin, News bento, paginated Updates, isolated new instances, and flat Settings Save bar.
+# Opt-in Alpha testing candidate: Phases 1-3 cleanup, HTTP resilience policy, shared-instance decoupling, and live solara-core Slice A plugin.
 on:
   workflow_dispatch:
   push:

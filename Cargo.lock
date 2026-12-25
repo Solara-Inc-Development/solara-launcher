@@ -9352,6 +9352,7 @@ dependencies = [
  "serde_json",
  "serde_with",
  "sha2 0.11.1",
+ "solara-core",
  "tauri",
  "tauri-build",
  "tauri-plugin-deep-link",

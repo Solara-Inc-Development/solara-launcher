@@ -8,32 +8,37 @@ This document tracks the incremental replacement of inherited Modrinth/Theseus c
 
 - Code files in `apps/` + `packages/`: `~337k` lines (`~90.7%` originally derived; `~89.3%` excluding vendored MIT ORM `packages/toasty` at `45,693` lines).
 - Already removed before Phase 1: `packages/blog`, `packages/moderation`, `packages/ariadne`, 42 unused `packages/api-client` modules, commercial SaaS packages, and major Home/Sidebar/Skins/ModPackInstaller UI surfaces in `apps/app-frontend`.
-- Independent crate already present in workspace (not yet wired live): `packages/solara-core` (`1,711` lines: `hash.rs`, `jre.rs`, `launch.rs`, `loaders.rs`, `minecraft.rs`, `paths.rs`).
+- Independent crate already present in workspace: `packages/solara-core` (`1,711` lines: `hash.rs`, `jre.rs`, `launch.rs`, `loaders.rs`, `minecraft.rs`, `paths.rs`).
 
 ## Phases
 
-### Phase 1 — Dead Staff/Web Cleanup & HTTP Resilience (in progress on `solara-alpha`)
-- **Remove:**
-  - `packages/ui/src/components/external_files/` (14 files, Modrinth staff attribution/permissions database tool)
+### Phase 1 — Dead Staff/Web Cleanup & HTTP Resilience (completed on `solara-alpha` `fd15a67`)
+- **Removed:**
+  - `packages/ui/src/components/external_files/` (14 files, Modrinth staff attribution/permissions database tool) and dead `createAttributionGroupTitle` re-export
   - 8 unused `packages/ui/src/components/content/` widgets (keeping `NewsArticleCard.vue`)
   - 2 unused `packages/ui/src/layouts/wrapped/settings/` account panels (keeping `language-settings/`)
   - `packages/ui/src/composables/globals.ts`
-  - 5 Modrinth staff moderation modals inside `packages/ui/src/layouts/shared/user-profile/`
+  - 6 Modrinth web-only/staff moderation modals inside `packages/ui/src/layouts/shared/user-profile/`
   - `packages/assets/illustrations/server-invite-friends.png`
-  - 6 unused `packages/api-client` modules (`labrinth/attribution`, `labrinth/external-projects`, `labrinth/globals`, `labrinth/moderation`, `paper`, `purpur`)
+  - 6 unused `packages/api-client` modules (`labrinth/attribution`, `labrinth/external-projects`, `labrinth/globals`, `labrinth/moderation`, `paper`, `purpur`) plus 7 dead `archon/index.ts` exports
   - Unused `stripePublishableKey` in `apps/app-frontend/src/config.ts` and dead `NodeAuthFeature`/`PanelVersionFeature` middleware in `modrinth-client.ts`
-- **Add / Optimize:**
+- **Added / Optimized:**
   - `apps/app-frontend/src/platform/solara-http-policy.ts` (explicit 12s timeout, bounded weak-internet retry policy, fail-fast disabled-host check)
   - `tests/phase1-cleanup.test.mjs` regression coverage
-- **Win:** Lighter bundle/typecheck surface, zero upstream staff moderation modals in desktop, cleaner catalog HTTP path.
 
-### Phase 2 — Shared Instances, Archon & Kyros Decoupling
-- **Remove:** `shared-instances` UI/runtime (42 files), `archon` & `kyros` API client modules (13 files), `CreationFlowModal` server-hosting branches, `useServerIcon` hosting icon queries, and `labrinth/state` coupling to `iso3166`/`collections`.
-- **Add / Optimize:** Smaller Solara-owned local instance creation/install wizard and streamlined download manager (local installs only, zero dead remote-sync polling).
+### Phase 2 — Shared Instances Runtime Decoupling (Slice 2A completed on `solara-alpha`)
+- **Removed (Slice 2A):**
+  - Dead background poller `apps/app-frontend/src/app/runtime/use-shared-instance-lock-sync.ts`
+  - Dead mounted modal/handler trees: `shared-instance-invite-handler/` (4 files), `shared-instance-lock-notice.vue`, `shared-instance-modals.vue`, `remove-shared-instances-modal.vue`
+  - Replaced `App.vue` lock-sync polling and invite notification handlers with zero-overhead local-only guards.
+- **Added / Optimized:**
+  - `apps/app-frontend/src/platform/solara-local-only.ts` (explicit disabled-remote-feature registry)
+  - Zero-overhead no-op `setupSharedInstanceActionsProvider()` in `actions-context.ts`
+- **Remaining (Slice 2B):** Retire remaining `shared-instances` / `archon` / `kyros` types & `CreationFlowModal` server-hosting branches once local-only install flow replaces them.
 
-### Phase 3 — `solara-core` Slice A: Java Probing & File Verification
-- **Wire live:** `packages/solara-core/src/{hash.rs, jre.rs, paths.rs}` behind Tauri commands in `apps/app/src/api/`.
-- **Add / Optimize:** Faster parallel SHA-1/SHA-256 verification and automatic Java discovery with explicit caching and clear missing-Java errors.
+### Phase 3 — `solara-core` Slice A: Java Probing & File Verification (wired live on `solara-alpha`)
+- **Wired live:** Added `solara-core` dependency to `apps/app/Cargo.toml`, created Tauri plugin `apps/app/src/api/solara_core.rs` (7 live commands covering `hash`, `jre`, `paths`, plus honest `solara_core_status`), registered it in `apps/app/src/main.rs`, and added typed frontend bridge `apps/app-frontend/src/platform/solara-core.ts`.
+- **Tested:** Unit tests inside `packages/solara-core` and `apps/app/src/api/solara_core.rs` plus `tests/phase2-3-migration.test.mjs`.
 
 ### Phase 4 — `solara-core` Slice B: Vanilla, Fabric & Quilt Install Pipeline
 - **Wire live:** `packages/solara-core/src/{minecraft.rs, loaders.rs}` with bounded concurrent downloads and resume/retry.
