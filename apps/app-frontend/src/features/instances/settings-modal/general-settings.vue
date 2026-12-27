@@ -10,14 +10,13 @@ import {
 } from '@modrinth/assets'
 import {
 	Avatar,
-	Button,
 	Chips,
 	defineMessages,
 	injectNotificationManager,
-	Input,
 	TeleportOverflowMenu,
 	useVIntl,
 } from '@modrinth/ui'
+import { Button, Input } from '@/solara-ui'
 import { useQueryClient } from '@tanstack/vue-query'
 import { open } from '@tauri-apps/plugin-dialog'
 import { computed, type Ref, ref, watch } from 'vue'

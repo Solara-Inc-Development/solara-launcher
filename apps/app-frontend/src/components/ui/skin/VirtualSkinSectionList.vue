@@ -1,16 +1,14 @@
 <script setup lang="ts">
 import { DropdownIcon, EditIcon, PlusIcon, TrashIcon, UnknownIcon } from '@modrinth/assets'
 import {
-	Accordion,
-	Button,
 	commonMessages,
 	defineMessages,
-	IconButton,
 	SkinLikeTextButton,
 	Tooltip,
 	useScrollViewport,
 	useVIntl,
 } from '@modrinth/ui'
+import { Accordion, Button, IconButton } from '@/solara-ui'
 import { useElementSize, useWindowSize } from '@vueuse/core'
 import { computed, nextTick, onUnmounted, ref, useTemplateRef, watch } from 'vue'
 import Draggable from 'vuedraggable'

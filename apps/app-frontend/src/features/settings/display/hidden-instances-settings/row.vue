@@ -2,13 +2,12 @@
 import { MoreVerticalIcon, SpinnerIcon } from '@modrinth/assets'
 import {
 	Avatar,
-	type ButtonMenuOption,
 	defineMessages,
 	formatLoader,
 	TeleportOverflowMenu,
 	useVIntl,
 } from '@modrinth/ui'
-import { BulletDivider } from '@/solara-ui'
+import { BulletDivider, type ButtonMenuOption } from '@/solara-ui'
 import { computed } from 'vue'
 
 import {

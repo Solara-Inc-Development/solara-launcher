@@ -34,7 +34,13 @@
 
 <script setup lang="ts">
 import { EyeIcon } from '@modrinth/assets'
-import { Avatar, Button, defineMessages, formatLoader, useVIntl } from '@modrinth/ui'
+import {
+	Avatar,
+	defineMessages,
+	formatLoader,
+	useVIntl,
+} from '@modrinth/ui'
+import { Button } from '@/solara-ui'
 import { computed, toRefs } from 'vue'
 
 import type { SharedInstanceInstallPreview } from '@/helpers/install'

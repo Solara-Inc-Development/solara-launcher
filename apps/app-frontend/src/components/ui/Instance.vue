@@ -10,11 +10,11 @@ import {
 import {
 	Avatar,
 	defineMessages,
-	IconButton,
 	injectNotificationManager,
 	useRelativeTime,
 	useVIntl,
 } from '@modrinth/ui'
+import { IconButton } from '@/solara-ui'
 import dayjs from 'dayjs'
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'

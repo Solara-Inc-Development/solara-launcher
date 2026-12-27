@@ -11,14 +11,12 @@ import {
 	XIcon,
 } from '@modrinth/assets'
 import {
-	Button,
-	ButtonLink,
 	Collapsible,
 	defineMessages,
-	IconButton,
 	injectNotificationManager,
 	useVIntl,
 } from '@modrinth/ui'
+import { Button, ButtonLink, IconButton } from '@/solara-ui'
 import { computed, ref } from 'vue'
 
 import { product } from '@/config'

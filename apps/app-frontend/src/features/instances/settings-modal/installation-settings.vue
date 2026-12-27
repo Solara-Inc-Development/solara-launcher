@@ -3,14 +3,13 @@ import type { Labrinth } from '@modrinth/api-client'
 import {
 	commonMessages,
 	defineMessages,
-	formatLoaderLabel,
 	injectFilePicker,
 	injectNotificationManager,
 	InstallationSettingsLayout,
 	provideInstallationSettings,
 	useVIntl,
 } from '@modrinth/ui'
-import { useDebugLogger } from '@/solara-ui'
+import { useDebugLogger, formatLoaderLabel } from '@/solara-ui'
 import type { GameVersionTag, PlatformTag } from '@modrinth/utils'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed, ref } from 'vue'

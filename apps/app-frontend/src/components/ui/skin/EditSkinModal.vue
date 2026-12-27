@@ -305,16 +305,15 @@ import {
 	XIcon,
 } from '@modrinth/assets'
 import {
-	Button,
 	CapeButton,
 	commonMessages,
 	defineMessages,
 	injectNotificationManager,
 	NewModal,
 	SkinPreviewRenderer,
-	useScrollIndicator,
 	useVIntl,
 } from '@modrinth/ui'
+import { Button, useScrollIndicator } from '@/solara-ui'
 import { arrayBufferToBase64 } from '@modrinth/utils'
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 

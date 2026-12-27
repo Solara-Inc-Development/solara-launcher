@@ -163,7 +163,6 @@
 <script setup lang="ts">
 import type { Labrinth } from '@modrinth/api-client'
 import { BanIcon, DownloadIcon, EyeIcon, ReportIcon, XIcon } from '@modrinth/assets'
-import { Button } from '@modrinth/ui'
 import {
 	Avatar,
 	commonMessages,
@@ -174,10 +173,9 @@ import {
 	NewModal,
 	Table,
 	type TableColumn,
-	useScrollIndicator,
 	useVIntl,
 } from '@modrinth/ui'
-import { Admonition } from '@/solara-ui'
+import { Admonition, Button, useScrollIndicator } from '@/solara-ui'
 import { openUrl } from '@tauri-apps/plugin-opener'
 import { computed, nextTick, ref } from 'vue'
 

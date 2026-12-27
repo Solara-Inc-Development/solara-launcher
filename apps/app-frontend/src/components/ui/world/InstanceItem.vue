@@ -10,8 +10,6 @@ import {
 } from '@modrinth/assets'
 import {
 	Avatar,
-	Button,
-	type ButtonMenuOption,
 	commonMessages,
 	ContextMenu,
 	defineMessages,
@@ -22,7 +20,12 @@ import {
 	useRelativeTime,
 	useVIntl,
 } from '@modrinth/ui'
-import { BulletDivider, TagItem } from '@/solara-ui'
+import {
+	BulletDivider,
+	TagItem,
+	Button,
+	type ButtonMenuOption,
+} from '@/solara-ui'
 import { capitalizeString } from '@modrinth/utils/utils'
 import type { Dayjs } from 'dayjs'
 import { computed, onMounted, ref, useTemplateRef } from 'vue'

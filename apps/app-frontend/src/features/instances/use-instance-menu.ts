@@ -13,13 +13,12 @@ import {
 	UploadIcon,
 } from '@modrinth/assets'
 import {
-	type ButtonMenuLeafOption,
-	type ButtonMenuOption,
 	defineMessages,
 	injectFilePicker,
 	injectNotificationManager,
 	useVIntl,
 } from '@modrinth/ui'
+import type { ButtonMenuLeafOption, ButtonMenuOption } from '@/solara-ui'
 
 import { useHiddenInstances } from '@/features/library/hidden-instances/use-hidden-instances'
 import { trackEvent } from '@/helpers/analytics'

@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { LinkIcon, ShredderIcon, TrashIcon, XIcon } from '@modrinth/assets'
 import {
-	Button,
 	commonMessages,
 	ContentCardItem,
 	type ContentItem,
@@ -9,7 +8,7 @@ import {
 	NewModal,
 	useVIntl,
 } from '@modrinth/ui'
-import { Admonition } from '@/solara-ui'
+import { Admonition, Button } from '@/solara-ui'
 import { computed, onBeforeUnmount, ref } from 'vue'
 
 import type { SyncedPackAction } from '@/helpers/synced-packs'

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { RotateCounterClockwiseIcon } from '@modrinth/assets'
-import { defineMessages, IconButton, useVIntl } from '@modrinth/ui'
+import { defineMessages, useVIntl } from '@modrinth/ui'
+import { IconButton } from '@/solara-ui'
 
 defineProps<{ disabled: boolean; setting: string }>()
 const emit = defineEmits<{ reset: [] }>()

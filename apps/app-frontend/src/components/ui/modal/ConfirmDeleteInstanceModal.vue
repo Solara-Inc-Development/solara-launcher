@@ -87,15 +87,13 @@
 import { TrashIcon, XIcon } from '@modrinth/assets'
 import {
 	Avatar,
-	Button,
 	commonMessages,
 	defineMessages,
 	formatLoader,
 	NewModal,
-	useScrollIndicator,
 	useVIntl,
 } from '@modrinth/ui'
-import { Admonition } from '@/solara-ui'
+import { Admonition, Button, useScrollIndicator } from '@/solara-ui'
 import { computed, nextTick, ref } from 'vue'
 
 import { getInstanceIconUrl } from '@/helpers/instance'

@@ -21,8 +21,6 @@ import {
 } from '@modrinth/assets'
 import {
 	Avatar,
-	Button,
-	type ButtonMenuOption,
 	type ComboboxOption,
 	commonMessages,
 	ConfirmModal,
@@ -30,7 +28,6 @@ import {
 	defineMessages,
 	EmptyState,
 	FloatingActionBar,
-	IconButton,
 	ImageViewerEditor,
 	type ImageViewerEditorSavePayload,
 	injectNotificationManager,
@@ -40,7 +37,12 @@ import {
 	useScrollViewport,
 	useVIntl,
 } from '@modrinth/ui'
-import { useDebugLogger } from '@/solara-ui'
+import {
+	useDebugLogger,
+	Button,
+	IconButton,
+	type ButtonMenuOption,
+} from '@/solara-ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { save } from '@tauri-apps/plugin-dialog'
 import { readFile } from '@tauri-apps/plugin-fs'

@@ -80,7 +80,6 @@ import type { Labrinth } from '@modrinth/api-client'
 import { CheckIcon, DownloadIcon, PlusIcon, SpinnerIcon } from '@modrinth/assets'
 import {
 	type BrowseInstallContentType,
-	Button,
 	commonMessages,
 	defineMessages,
 	getTargetInstallPreferences,
@@ -91,6 +90,7 @@ import {
 	UserProfilePageLayout,
 	useVIntl,
 } from '@modrinth/ui'
+import { Button } from '@/solara-ui'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed, ref, watch } from 'vue'
 import { onBeforeRouteUpdate, useRoute, useRouter } from 'vue-router'

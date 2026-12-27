@@ -21,7 +21,6 @@ import {
 	XIcon,
 } from '@modrinth/assets'
 import {
-	Button,
 	CapeButton,
 	commonMessages,
 	ConfirmModal,
@@ -32,7 +31,7 @@ import {
 	SkinPreviewRenderer,
 	useVIntl,
 } from '@modrinth/ui'
-import { Toggle } from '@/solara-ui'
+import { Toggle, Button } from '@/solara-ui'
 import { arrayBufferToBase64 } from '@modrinth/utils'
 import { computedAsync, useDocumentVisibility, useWindowFocus } from '@vueuse/core'
 import { computed, onMounted, onUnmounted, ref, useTemplateRef, watch } from 'vue'

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { DownloadIcon, RefreshCwIcon, XIcon } from '@modrinth/assets'
-import { Button, NewModal } from '@modrinth/ui'
+import { NewModal } from '@modrinth/ui'
+import { Button } from '@/solara-ui'
 import { computed, ref } from 'vue'
 
 import { getVersionChangelog } from '@/helpers/version-history'

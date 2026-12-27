@@ -1,5 +1,6 @@
 import { DownloadIcon, LogOutIcon, UnlinkIcon } from '@modrinth/assets'
-import { type ButtonMenuOption, useVIntl } from '@modrinth/ui'
+import { useVIntl } from '@modrinth/ui'
+import type { ButtonMenuOption } from '@/solara-ui'
 
 import { useHiddenInstances } from '@/features/library/hidden-instances/use-hidden-instances'
 import { libraryInstanceMessages } from '@/features/library/messages'

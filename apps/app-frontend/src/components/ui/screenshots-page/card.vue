@@ -5,11 +5,10 @@ import { KeyboardSensor, PointerSensor, useDraggable } from '@dnd-kit/vue'
 import { CheckIcon, ClipboardCopyIcon, EditIcon, MoreHorizontalIcon } from '@modrinth/assets'
 import {
 	defineMessages,
-	IconButton,
 	useFormatDateTime,
 	useVIntl,
 } from '@modrinth/ui'
-import { useDebugLogger } from '@/solara-ui'
+import { useDebugLogger, IconButton } from '@/solara-ui'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
 import { useImageThumbnail } from '@/composables/use-image-thumbnail'

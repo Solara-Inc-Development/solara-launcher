@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { CheckIcon, PlusIcon, SpinnerIcon, XIcon } from '@modrinth/assets'
 import {
-	Button,
 	commonMessages,
 	defineMessages,
 	NewModal,
@@ -9,6 +8,7 @@ import {
 	type TableColumn,
 	useVIntl,
 } from '@modrinth/ui'
+import { Button } from '@/solara-ui'
 import { useQuery } from '@tanstack/vue-query'
 import { computed, ref } from 'vue'
 

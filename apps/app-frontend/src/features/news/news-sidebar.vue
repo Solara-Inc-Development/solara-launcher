@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { NewspaperIcon } from '@modrinth/assets'
-import { ButtonLink, defineMessages, NewsArticleCard, useVIntl } from '@modrinth/ui'
+import { defineMessages, NewsArticleCard, useVIntl } from '@modrinth/ui'
+import { ButtonLink } from '@/solara-ui'
 import { useQuery } from '@tanstack/vue-query'
 import { watch } from 'vue'
 

@@ -14,17 +14,15 @@ import {
 } from '@modrinth/assets'
 import {
 	Avatar,
-	Button,
 	commonMessages,
 	defineMessages,
-	IconButton,
 	truncatedTooltip,
 	useGeneratedIconSrc,
 	useRelativeTime,
 	useServerIcon,
 	useVIntl,
 } from '@modrinth/ui'
-import { BulletDivider } from '@/solara-ui'
+import { BulletDivider, Button, IconButton } from '@/solara-ui'
 import { computed, useTemplateRef } from 'vue'
 import { RouterLink } from 'vue-router'
 

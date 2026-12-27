@@ -42,8 +42,8 @@
 
 <script setup lang="ts">
 import { SpinnerIcon, UploadIcon } from '@modrinth/assets'
-import { Button, useVIntl } from '@modrinth/ui'
-import { Admonition } from '@/solara-ui'
+import { useVIntl } from '@modrinth/ui'
+import { Admonition, Button } from '@/solara-ui'
 import { computed, ref } from 'vue'
 
 import { findRunningSharedInstancePublish } from '@/components/ui/download-manager/shared-instance-publishes'

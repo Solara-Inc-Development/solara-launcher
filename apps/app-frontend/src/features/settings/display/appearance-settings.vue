@@ -5,9 +5,8 @@ import {
 	injectAuth,
 	injectUserPreferences,
 	provideAppearanceSettings,
-	useSavable,
 } from '@modrinth/ui'
-import { Toggle } from '@/solara-ui'
+import { Toggle, useSavable } from '@/solara-ui'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
 import { useAppSettings } from '@/composables/use-app-settings.ts'

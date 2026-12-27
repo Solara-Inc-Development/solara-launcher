@@ -20,14 +20,13 @@ import {
 } from '@modrinth/assets'
 import {
 	Avatar,
-	Button,
 	Combobox,
 	type ContentItem,
 	injectContentManager,
 	TeleportOverflowMenu,
 	type UpdateAllSelection,
 } from '@modrinth/ui'
-import { Checkbox } from '@/solara-ui'
+import { Checkbox, Button } from '@/solara-ui'
 import { computed, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 

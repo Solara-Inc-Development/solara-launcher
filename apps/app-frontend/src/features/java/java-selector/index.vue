@@ -88,14 +88,12 @@ import {
 	XCircleIcon,
 } from '@modrinth/assets'
 import {
-	Button,
-	type ButtonMenuOption,
 	defineMessages,
 	injectNotificationManager,
-	Input,
 	SplitButton,
 	useVIntl,
 } from '@modrinth/ui'
+import { Button, Input, type ButtonMenuOption } from '@/solara-ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed, nextTick, ref } from 'vue'
 

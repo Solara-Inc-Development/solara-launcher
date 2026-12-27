@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { LoaderCircleIcon } from '@modrinth/assets'
 import {
-	Accordion,
 	defineMessages,
 	GAME_MODES,
 	type GameVersion,
 	injectNotificationManager,
 	useVIntl,
 } from '@modrinth/ui'
+import { Accordion } from '@/solara-ui'
 import { autoToHTML } from '@sfirew/minecraft-motd-parser'
 import { useQueries, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { useResizeObserver } from '@vueuse/core'

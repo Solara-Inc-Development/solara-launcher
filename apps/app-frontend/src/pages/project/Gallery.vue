@@ -41,7 +41,8 @@
 
 <script setup>
 import { CalendarIcon, ExternalIcon } from '@modrinth/assets'
-import { Button, ImageViewerEditor, useFormatDateTime } from '@modrinth/ui'
+import { ImageViewerEditor, useFormatDateTime } from '@modrinth/ui'
+import { Button } from '@/solara-ui'
 import { openUrl } from '@tauri-apps/plugin-opener'
 import { computed, ref } from 'vue'
 

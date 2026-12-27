@@ -14,7 +14,8 @@ import {
 	SpinnerIcon,
 	XIcon,
 } from '@modrinth/assets'
-import { Button, Combobox, injectNotificationManager } from '@modrinth/ui'
+import { Combobox, injectNotificationManager } from '@modrinth/ui'
+import { Button } from '@/solara-ui'
 import { useQuery } from '@tanstack/vue-query'
 import dayjs from 'dayjs'
 import { computed, inject, ref, watchEffect } from 'vue'

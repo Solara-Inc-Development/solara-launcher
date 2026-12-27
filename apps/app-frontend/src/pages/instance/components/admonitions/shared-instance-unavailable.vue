@@ -34,8 +34,8 @@
 
 <script setup lang="ts">
 import { TrashIcon } from '@modrinth/assets'
-import { Button, CollapsibleAdmonition, defineMessages, useVIntl } from '@modrinth/ui'
-import { Admonition } from '@/solara-ui'
+import { CollapsibleAdmonition, defineMessages, useVIntl } from '@modrinth/ui'
+import { Admonition, Button } from '@/solara-ui'
 import { renderString } from '@modrinth/utils/parse'
 import { computed, ref } from 'vue'
 

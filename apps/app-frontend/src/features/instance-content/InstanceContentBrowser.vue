@@ -18,13 +18,11 @@ import {
 } from '@modrinth/assets'
 import {
 	Avatar,
-	Button,
 	Combobox,
-	formatLoaderLabel,
 	injectNotificationManager,
 	Pagination,
 } from '@modrinth/ui'
-import { Checkbox } from '@/solara-ui'
+import { Checkbox, Button, formatLoaderLabel } from '@/solara-ui'
 import { useQueryClient } from '@tanstack/vue-query'
 import { openUrl } from '@tauri-apps/plugin-opener'
 import dayjs from 'dayjs'

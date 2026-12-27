@@ -1,11 +1,11 @@
 import { LinkIcon, XIcon } from '@modrinth/assets'
 import {
-	type ButtonMenuOption,
 	type ContentItem,
 	defineMessages,
 	injectNotificationManager,
 	useVIntl,
 } from '@modrinth/ui'
+import type { ButtonMenuOption } from '@/solara-ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { type Ref, watch } from 'vue'
 

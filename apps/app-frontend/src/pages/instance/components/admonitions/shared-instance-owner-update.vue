@@ -16,8 +16,8 @@
 
 <script setup lang="ts">
 import { DownloadIcon } from '@modrinth/assets'
-import { Button, useVIntl } from '@modrinth/ui'
-import { Admonition } from '@/solara-ui'
+import { useVIntl } from '@modrinth/ui'
+import { Admonition, Button } from '@/solara-ui'
 
 import { instanceAdmonitionsMessages as messages } from './messages'
 

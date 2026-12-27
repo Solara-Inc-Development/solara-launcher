@@ -255,7 +255,6 @@
 <script setup lang="ts">
 import type { Labrinth } from '@modrinth/api-client'
 import { BanIcon, DownloadIcon, ReportIcon, SendIcon, SpinnerIcon, XIcon } from '@modrinth/assets'
-import { Button } from '@modrinth/ui'
 import {
 	AutoLink,
 	Avatar,
@@ -274,10 +273,14 @@ import {
 	NewModal,
 	Table,
 	type TableColumn,
-	useScrollIndicator,
 	useVIntl,
 } from '@modrinth/ui'
-import { Admonition, Checkbox } from '@/solara-ui'
+import {
+	Admonition,
+	Checkbox,
+	Button,
+	useScrollIndicator,
+} from '@/solara-ui'
 import { useQueryClient } from '@tanstack/vue-query'
 import { openUrl } from '@tauri-apps/plugin-opener'
 import { computed, nextTick, ref } from 'vue'

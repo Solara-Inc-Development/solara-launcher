@@ -1,13 +1,12 @@
 <script setup lang="ts">
 import { ShredderIcon, TrashIcon, XIcon } from '@modrinth/assets'
 import {
-	Button,
 	commonMessages,
 	defineMessages,
 	NewModal,
 	useVIntl,
 } from '@modrinth/ui'
-import { Admonition } from '@/solara-ui'
+import { Admonition, Button } from '@/solara-ui'
 import { computed, ref } from 'vue'
 
 import { getWorldDisplayName, type World } from '@/helpers/worlds.ts'
