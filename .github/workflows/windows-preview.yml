@@ -1,5 +1,5 @@
 name: Build Windows testing candidate
-# Opt-in Alpha testing candidate: V-0.0.125 (Create instance modal fixes 5da2c75 + crisp 256px-first taskbar icon fix).
+# Opt-in Alpha testing candidate: V-0.0.126 (Phase 7 Slice 7C: core UI primitives & helpers moved to solara-ui).
 on:
   workflow_dispatch:
   push:
