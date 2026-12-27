@@ -1,0 +1,11 @@
+{
+  "tag": "alpha-V-0.0.126",
+  "commit": "0c6912bee83129c2e18f7253e7f55d35a45f099a",
+  "sha256": {
+    "solaralauncher.exe": "7eeea1fa7f95f432ae3700439d61115ae14e9505953da957530e117f7b502c5b",
+    "source.zip": "99e657365fba1a30fe22bd9f40fd78dc784704f5025a4c58dc3f1d375c57416f"
+  },
+  "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRM2xoRlMrM3FaaDJOcDFVbHhCQjhsTjhQTWhJRlgyVEVxZTQ4WFJFWjU2bldDYTlKdDJ0WWV2cE5kSjhnS0dQMHdnRnVIMkgzQzlLbnpxaFBBMkd1TzViUnJiOGdkUHdJPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4Mzk4OTEwCWZpbGU6c29sYXJhbGF1bmNoZXIuZXhlCXZlcnNpb246MC4wLjEyNi1hbHBoYQoweWRJbFA3TEc3N2FSeFpzMC9aM0JGQXZacllxUy9mNUU3YU9BMkRiWW85MytUNkd2TG9GUEM5OHp1dUx2M1FsQmUza1U1QVRzUE05VzRWa2ZZMU5CQT09Cg==",
+  "notes": "Alpha V-0.0.126: Moved Solara core UI controls and helpers (buttons, icon buttons, button links, text inputs, accordions, scroll fades, loader labels, and settings change tracking) into Solara's own lightweight UI kit with zero Modrinth UI dependencies. Migrated 136 imports across 93 launcher files while preserving the existing look, themes, crisp taskbar icon, and Create instance modal fixes.",
+  "publishedAt": "2026-12-27T19:15:11.317Z"
+}
