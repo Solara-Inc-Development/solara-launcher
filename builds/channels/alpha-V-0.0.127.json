@@ -1,0 +1,11 @@
+{
+  "tag": "alpha-V-0.0.127",
+  "commit": "5dc9b75d703a64cc03e045aa8f16ad331e9c56db",
+  "sha256": {
+    "solaralauncher.exe": "cc38b0c416df4bfa948110ccfccc514892a84577ae940ffe5b2749b46692f936",
+    "source.zip": "0a96952a42828916bca15a3132e207d9eb5f9c7628cb78a80edaef1d447889eb"
+  },
+  "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRM2xoRlMrM3FaaHlneHJsd3hQdjIrUHQ4aWF0a29WNFRNckcyS3Y3WXJCNG1rdDF0UUU5Q0wvK2NMT0szaFdSb3dwTE9KSG9BL01sYk5NNS91SEppN2JWN20xdmc2SHdZPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4NDM1OTAwCWZpbGU6c29sYXJhbGF1bmNoZXIuZXhlCXZlcnNpb246MC4wLjEyNy1hbHBoYQpIT2xJQWM0b25yYklTYlRvM3d0TGZsYVpPT2xDMmp3OUNZTmtKR0dFdEZleUF4cEpsS2s3WWVYUlRCOWlhcE5yTTA1enpRcWkwWldBTHNwMnNHbHFDZz09Cg==",
+  "notes": "Alpha V-0.0.127: Moved notifications, icon caching, Avatar, FullImage, LoadingBar, and ReadyTransition into Solara's own independent UI kit (95 imports migrated across 79 files plus App.vue provider bridges). Total Modrinth UI imports in the launcher frontend are now down from 856 to 623 while keeping the existing look, themes, sharp taskbar icon, and Create instance modal fixes.",
+  "publishedAt": "2026-12-28T05:31:41.034Z"
+}
