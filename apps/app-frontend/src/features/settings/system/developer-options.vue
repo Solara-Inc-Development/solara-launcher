@@ -3,12 +3,6 @@ import { invoke } from '@tauri-apps/api/core'
 import { listen } from '@tauri-apps/api/event'
 import { computed, onMounted, ref } from 'vue'
 
-import {
-	getSolaraClientStatus,
-	previewSolaraClientLaunch,
-	type SolaraClientLaunchPreview,
-	type SolaraClientStatus,
-} from '@/platform/solara-core'
 import { appUpdateState } from '@/providers/app-update'
 
 type BuildStatus = {
@@ -25,33 +19,8 @@ const channel = computed(() => build.value?.alpha ? 'Alpha' : 'Standard')
 const busy = ref(false)
 const message = ref('')
 const error = ref('')
-const nativeClient = ref<SolaraClientStatus>()
-const nativeClientPreview = ref<SolaraClientLaunchPreview>()
-const nativeClientError = ref('')
 const { isCheckingUpdates, manualCheckTrigger, downloading, restarting } = appUpdateState
 const locked = computed(() => busy.value || isCheckingUpdates.value || downloading.value || restarting.value)
-
-async function readNativeClient() {
-	nativeClientError.value = ''
-	try {
-		nativeClient.value = await getSolaraClientStatus()
-	} catch {
-		nativeClientError.value = 'Could not read native Solara-Client status.'
-	}
-}
-
-async function loadNativeClientPreview() {
-	nativeClientError.value = ''
-	try {
-		nativeClientPreview.value = await previewSolaraClientLaunch({
-			username: 'SolaraPlayer',
-			uuid: '00000000-0000-4000-8000-000000000001',
-			menu: true,
-		})
-	} catch {
-		nativeClientError.value = 'Could not build Solara-Client launch preview.'
-	}
-}
 
 async function readBuild() {
 	try {
@@ -61,10 +30,7 @@ async function readBuild() {
 	}
 }
 
-onMounted(() => {
-	readBuild()
-	readNativeClient()
-})
+onMounted(readBuild)
 
 async function switchChannel() {
 	if (!build.value?.canSwitch || locked.value) return
@@ -155,25 +121,6 @@ async function copyBuild() {
 		<p>Build info includes only the version, release channel and update state.</p>
 		<p v-if="error" role="alert">{{ error }}</p>
 		<p v-else role="status">{{ message }}</p>
-		<div class="native-client">
-			<div class="build-line">
-				<span>Solara-Client (Native Rust)</span>
-				<strong v-if="nativeClient">
-					{{ nativeClient.target_tag }} · {{ nativeClient.installed ? 'Installed' : 'Not installed' }}
-				</strong>
-			</div>
-			<p v-if="nativeClient">
-				Online-mode only · Archive: <code>{{ nativeClient.archive_name ?? 'unsupported platform' }}</code>
-			</p>
-			<div class="controls">
-				<button type="button" @click="readNativeClient">Refresh status</button>
-				<button type="button" @click="loadNativeClientPreview">Preview launch args</button>
-			</div>
-			<p v-if="nativeClientError" role="alert">{{ nativeClientError }}</p>
-			<p v-else-if="nativeClientPreview" class="preview-args">
-				<code>{{ nativeClientPreview.program }} {{ nativeClientPreview.redacted_args.join(' ') }}</code>
-			</p>
-		</div>
 	</section>
 </template>
 
@@ -203,6 +150,4 @@ button:disabled { opacity: .55; cursor: default; }
 }
 [role=status] { color: var(--color-brand); }
 [role=alert] { color: var(--color-red); }
-.native-client { display: grid; gap: .7rem; padding-top: 1rem; border-top: 1px solid var(--color-button-bg); }
-.preview-args { padding: .6rem .8rem; border-radius: .5rem; background: var(--color-bg-raised); overflow-x: auto; word-break: break-all; }
 </style>

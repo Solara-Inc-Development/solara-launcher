@@ -12,7 +12,6 @@ pub mod loaders;
 pub mod migrate;
 pub mod minecraft;
 pub mod paths;
-pub mod solara_client;
 pub mod store;
 
 /// Default User-Agent sent to official Mojang, Adoptium, Fabric, and Quilt endpoints.
