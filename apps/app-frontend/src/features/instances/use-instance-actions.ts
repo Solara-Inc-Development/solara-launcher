@@ -1,4 +1,4 @@
-import { injectNotificationManager } from '@modrinth/ui'
+import { injectNotificationManager } from '@/solara-ui'
 import { computed, type MaybeRefOrGetter, onMounted, ref, toValue } from 'vue'
 import { useRouter } from 'vue-router'
 

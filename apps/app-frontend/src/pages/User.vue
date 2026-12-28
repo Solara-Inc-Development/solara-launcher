@@ -83,14 +83,13 @@ import {
 	commonMessages,
 	defineMessages,
 	getTargetInstallPreferences,
-	injectNotificationManager,
 	provideUserProfile,
 	requestInstall,
 	SelectedProjectsFloatingBar,
 	UserProfilePageLayout,
 	useVIntl,
 } from '@modrinth/ui'
-import { Button } from '@/solara-ui'
+import { Button, injectNotificationManager } from '@/solara-ui'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed, ref, watch } from 'vue'
 import { onBeforeRouteUpdate, useRoute, useRouter } from 'vue-router'

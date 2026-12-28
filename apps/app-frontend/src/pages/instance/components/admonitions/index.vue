@@ -35,7 +35,8 @@
 </template>
 
 <script setup lang="ts">
-import { injectNotificationManager, StackedAdmonitions } from '@modrinth/ui'
+import { StackedAdmonitions } from '@modrinth/ui'
+import { injectNotificationManager } from '@/solara-ui'
 import { computed, ref, watch } from 'vue'
 
 import { toError } from '@/helpers/errors'

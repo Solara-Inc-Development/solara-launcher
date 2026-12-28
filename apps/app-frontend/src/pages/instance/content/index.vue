@@ -101,21 +101,24 @@ import {
 	ContentUpdaterModal,
 	dedupeManagedContentItems,
 	defineMessages,
-	injectNotificationManager,
 	type ManagedContentData,
 	ManagedContentModal,
 	type ManagedContentModalState,
 	type ManagedContentProject,
 	type ManagedContentVersion,
 	provideContentManager,
-	ReadyTransition,
 	summarizeManagedContent,
 	UnknownFileWarningModal,
 	type UpdateAllSelection,
 	useVIntl,
 	versionChangesGameVersion,
 } from '@modrinth/ui'
-import { useDebugLogger, type ButtonMenuOption } from '@/solara-ui'
+import {
+	useDebugLogger,
+	type ButtonMenuOption,
+	injectNotificationManager,
+	ReadyTransition,
+} from '@/solara-ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { open } from '@tauri-apps/plugin-dialog'
 import { openUrl } from '@tauri-apps/plugin-opener'

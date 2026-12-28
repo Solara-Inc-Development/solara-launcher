@@ -13,10 +13,14 @@ import {
 import {
 	Collapsible,
 	defineMessages,
-	injectNotificationManager,
 	useVIntl,
 } from '@modrinth/ui'
-import { Button, ButtonLink, IconButton } from '@/solara-ui'
+import {
+	Button,
+	ButtonLink,
+	IconButton,
+	injectNotificationManager,
+} from '@/solara-ui'
 import { computed, ref } from 'vue'
 
 import { product } from '@/config'

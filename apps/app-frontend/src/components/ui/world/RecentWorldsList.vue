@@ -4,10 +4,9 @@ import {
 	defineMessages,
 	GAME_MODES,
 	type GameVersion,
-	injectNotificationManager,
 	useVIntl,
 } from '@modrinth/ui'
-import { Accordion } from '@/solara-ui'
+import { Accordion, injectNotificationManager } from '@/solara-ui'
 import { autoToHTML } from '@sfirew/minecraft-motd-parser'
 import { useQueries, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { useResizeObserver } from '@vueuse/core'

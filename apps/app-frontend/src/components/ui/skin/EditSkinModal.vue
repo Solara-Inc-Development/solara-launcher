@@ -308,12 +308,11 @@ import {
 	CapeButton,
 	commonMessages,
 	defineMessages,
-	injectNotificationManager,
 	NewModal,
 	SkinPreviewRenderer,
 	useVIntl,
 } from '@modrinth/ui'
-import { Button, useScrollIndicator } from '@/solara-ui'
+import { Button, useScrollIndicator, injectNotificationManager } from '@/solara-ui'
 import { arrayBufferToBase64 } from '@modrinth/utils'
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 

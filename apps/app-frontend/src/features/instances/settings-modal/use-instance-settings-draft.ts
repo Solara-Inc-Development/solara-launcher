@@ -1,4 +1,4 @@
-import { injectNotificationManager } from '@modrinth/ui'
+import { injectNotificationManager } from '@/solara-ui'
 import { onBeforeUnmount, onMounted, type Ref, ref, watch } from 'vue'
 
 import { injectInstanceSettings } from './instance-settings-context'

@@ -14,11 +14,10 @@ import {
 	XIcon,
 } from '@modrinth/assets'
 import {
-	Avatar,
 	NewModal,
 	UnsavedChangesPopup,
 } from '@modrinth/ui'
-import { formatLoaderLabel } from '@/solara-ui'
+import { formatLoaderLabel, Avatar } from '@/solara-ui'
 import type { PlatformTag } from '@modrinth/utils'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { type Component, computed, ref, watch } from 'vue'

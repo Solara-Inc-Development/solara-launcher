@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { defineMessages, injectNotificationManager, useVIntl } from '@modrinth/ui'
-import { Toggle } from '@/solara-ui'
+import { defineMessages, useVIntl } from '@modrinth/ui'
+import { Toggle, injectNotificationManager } from '@/solara-ui'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed, ref } from 'vue'
 

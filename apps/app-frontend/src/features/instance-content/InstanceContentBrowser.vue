@@ -17,12 +17,16 @@ import {
 	XIcon,
 } from '@modrinth/assets'
 import {
-	Avatar,
 	Combobox,
-	injectNotificationManager,
 	Pagination,
 } from '@modrinth/ui'
-import { Checkbox, Button, formatLoaderLabel } from '@/solara-ui'
+import {
+	Checkbox,
+	Button,
+	formatLoaderLabel,
+	Avatar,
+	injectNotificationManager,
+} from '@/solara-ui'
 import { useQueryClient } from '@tanstack/vue-query'
 import { openUrl } from '@tauri-apps/plugin-opener'
 import dayjs from 'dayjs'

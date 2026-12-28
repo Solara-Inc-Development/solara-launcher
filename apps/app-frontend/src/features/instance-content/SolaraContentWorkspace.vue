@@ -19,14 +19,13 @@ import {
 	XIcon,
 } from '@modrinth/assets'
 import {
-	Avatar,
 	Combobox,
 	type ContentItem,
 	injectContentManager,
 	TeleportOverflowMenu,
 	type UpdateAllSelection,
 } from '@modrinth/ui'
-import { Checkbox, Button } from '@/solara-ui'
+import { Checkbox, Button, Avatar } from '@/solara-ui'
 import { computed, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 

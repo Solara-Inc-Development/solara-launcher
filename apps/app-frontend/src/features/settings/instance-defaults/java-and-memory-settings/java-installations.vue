@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { defineMessages, injectNotificationManager, useVIntl } from '@modrinth/ui'
+import { defineMessages, useVIntl } from '@modrinth/ui'
+import { injectNotificationManager } from '@/solara-ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 
 import JavaSelector from '@/features/java/java-selector/index.vue'

@@ -13,7 +13,6 @@ import {
 	XIcon,
 } from '@modrinth/assets'
 import {
-	Avatar,
 	commonMessages,
 	defineMessages,
 	truncatedTooltip,
@@ -22,7 +21,12 @@ import {
 	useServerIcon,
 	useVIntl,
 } from '@modrinth/ui'
-import { BulletDivider, Button, IconButton } from '@/solara-ui'
+import {
+	BulletDivider,
+	Button,
+	IconButton,
+	Avatar,
+} from '@/solara-ui'
 import { computed, useTemplateRef } from 'vue'
 import { RouterLink } from 'vue-router'
 

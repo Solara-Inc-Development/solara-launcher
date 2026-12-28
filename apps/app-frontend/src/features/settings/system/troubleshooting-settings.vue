@@ -6,10 +6,9 @@ import {
 	TrashIcon } from '@modrinth/assets'
 import {
 	defineMessages,
-	injectNotificationManager,
 	useVIntl,
 } from '@modrinth/ui'
-import { Toggle, Button } from '@/solara-ui'
+import { Toggle, Button, injectNotificationManager } from '@/solara-ui'
 import { useMutation, useQueryClient } from '@tanstack/vue-query'
 import { ref } from 'vue'
 

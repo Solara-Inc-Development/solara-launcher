@@ -89,11 +89,15 @@ import {
 } from '@modrinth/assets'
 import {
 	defineMessages,
-	injectNotificationManager,
 	SplitButton,
 	useVIntl,
 } from '@modrinth/ui'
-import { Button, Input, type ButtonMenuOption } from '@/solara-ui'
+import {
+	Button,
+	Input,
+	type ButtonMenuOption,
+	injectNotificationManager,
+} from '@/solara-ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed, nextTick, ref } from 'vue'
 

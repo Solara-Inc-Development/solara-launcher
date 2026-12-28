@@ -1,6 +1,6 @@
 <script setup>
-import { injectNotificationManager, ProjectCard } from '@modrinth/ui'
-import { Button } from '@/solara-ui'
+import { ProjectCard } from '@modrinth/ui'
+import { Button, injectNotificationManager } from '@/solara-ui'
 import { ref } from 'vue'
 
 import ModalWrapper from '@/components/ui/modal/ModalWrapper.vue'

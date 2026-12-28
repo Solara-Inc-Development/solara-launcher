@@ -2,11 +2,15 @@
 import { LoaderCircleIcon, TrashIcon } from '@modrinth/assets'
 import {
 	defineMessages,
-	injectNotificationManager,
 	ProgressBar,
 	useVIntl,
 } from '@modrinth/ui'
-import { useFormatBytes, Button, Input } from '@/solara-ui'
+import {
+	useFormatBytes,
+	Button,
+	Input,
+	injectNotificationManager,
+} from '@/solara-ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { invoke } from '@tauri-apps/api/core'
 import { computed, ref, watch } from 'vue'

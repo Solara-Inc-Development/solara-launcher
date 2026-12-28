@@ -86,14 +86,18 @@
 <script setup lang="ts">
 import { TrashIcon, XIcon } from '@modrinth/assets'
 import {
-	Avatar,
 	commonMessages,
 	defineMessages,
 	formatLoader,
 	NewModal,
 	useVIntl,
 } from '@modrinth/ui'
-import { Admonition, Button, useScrollIndicator } from '@/solara-ui'
+import {
+	Admonition,
+	Button,
+	useScrollIndicator,
+	Avatar,
+} from '@/solara-ui'
 import { computed, nextTick, ref } from 'vue'
 
 import { getInstanceIconUrl } from '@/helpers/instance'

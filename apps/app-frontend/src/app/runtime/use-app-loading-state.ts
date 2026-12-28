@@ -1,4 +1,5 @@
-import { createLoadingStateCore, type LoadingStateProvider } from '@modrinth/ui'
+import { createLoadingStateCore } from '@modrinth/ui'
+import type { LoadingStateProvider } from '@/solara-ui'
 import { useQueryClient } from '@tanstack/vue-query'
 import { getCurrentInstance, onScopeDispose } from 'vue'
 

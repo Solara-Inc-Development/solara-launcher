@@ -9,14 +9,17 @@ import {
 	UploadIcon,
 } from '@modrinth/assets'
 import {
-	Avatar,
 	Chips,
 	defineMessages,
-	injectNotificationManager,
 	TeleportOverflowMenu,
 	useVIntl,
 } from '@modrinth/ui'
-import { Button, Input } from '@/solara-ui'
+import {
+	Button,
+	Input,
+	Avatar,
+	injectNotificationManager,
+} from '@/solara-ui'
 import { useQueryClient } from '@tanstack/vue-query'
 import { open } from '@tauri-apps/plugin-dialog'
 import { computed, type Ref, ref, watch } from 'vue'

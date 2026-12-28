@@ -26,12 +26,10 @@ import {
 	XIcon,
 } from '@modrinth/assets'
 import {
-	Avatar,
-	injectNotificationManager,
 	NewModal,
 	SkinPreviewRenderer,
 } from '@modrinth/ui'
-import { Button } from '@/solara-ui'
+import { Button, Avatar, injectNotificationManager } from '@/solara-ui'
 import { useQuery } from '@tanstack/vue-query'
 import { useDocumentVisibility, usePreferredReducedMotion, useWindowFocus } from '@vueuse/core'
 import dayjs from 'dayjs'

@@ -3,11 +3,10 @@ import { SaveIcon, XIcon } from '@modrinth/assets'
 import {
 	commonMessages,
 	defineMessage,
-	injectNotificationManager,
 	NewModal,
 	useVIntl,
 } from '@modrinth/ui'
-import { Button } from '@/solara-ui'
+import { Button, injectNotificationManager } from '@/solara-ui'
 import { computed, ref } from 'vue'
 
 import HideFromHomeOption from '@/components/ui/world/modal/HideFromHomeOption.vue'

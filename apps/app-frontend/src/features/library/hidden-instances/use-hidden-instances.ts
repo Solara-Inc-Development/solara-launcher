@@ -2,9 +2,9 @@ import { EyeIcon, EyeOffIcon } from '@modrinth/assets'
 import {
 	defineMessages,
 	injectAuth,
-	injectNotificationManager,
 	useVIntl,
 } from '@modrinth/ui'
+import { injectNotificationManager } from '@/solara-ui'
 import type { ButtonMenuLeafOption } from '@/solara-ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed } from 'vue'

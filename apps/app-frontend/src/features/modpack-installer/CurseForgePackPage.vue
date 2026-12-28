@@ -11,8 +11,7 @@ import {
 	UpdatedIcon,
 	XIcon,
 } from '@modrinth/assets'
-import { injectNotificationManager } from '@modrinth/ui'
-import { Button } from '@/solara-ui'
+import { Button, injectNotificationManager } from '@/solara-ui'
 import { configuredXss } from '@modrinth/utils'
 import { openUrl } from '@tauri-apps/plugin-opener'
 import dayjs from 'dayjs'

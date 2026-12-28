@@ -4,13 +4,12 @@ import {
 	commonMessages,
 	defineMessages,
 	FileTreeSelect,
-	injectNotificationManager,
 	injectPopupNotificationManager,
 	NewModal,
 	Textarea,
 	useVIntl,
 } from '@modrinth/ui'
-import { Button, Input } from '@/solara-ui'
+import { Button, Input, injectNotificationManager } from '@/solara-ui'
 import { save } from '@tauri-apps/plugin-dialog'
 import { ref, shallowRef } from 'vue'
 

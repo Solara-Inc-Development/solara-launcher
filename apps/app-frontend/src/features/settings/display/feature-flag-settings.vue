@@ -1,7 +1,11 @@
 <script setup lang="ts">
 import { SearchIcon } from '@modrinth/assets'
-import { injectNotificationManager } from '@modrinth/ui'
-import { Toggle, Button, Input } from '@/solara-ui'
+import {
+	Toggle,
+	Button,
+	Input,
+	injectNotificationManager,
+} from '@/solara-ui'
 import { useMutation, useQueryClient } from '@tanstack/vue-query'
 import Fuse from 'fuse.js'
 import { computed, ref } from 'vue'

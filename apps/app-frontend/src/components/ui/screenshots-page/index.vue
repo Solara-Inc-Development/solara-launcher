@@ -20,7 +20,6 @@ import {
 	XIcon,
 } from '@modrinth/assets'
 import {
-	Avatar,
 	type ComboboxOption,
 	commonMessages,
 	ConfirmModal,
@@ -30,8 +29,6 @@ import {
 	FloatingActionBar,
 	ImageViewerEditor,
 	type ImageViewerEditorSavePayload,
-	injectNotificationManager,
-	ReadyTransition,
 	useFormatDateTime,
 	useReadyState,
 	useScrollViewport,
@@ -42,6 +39,9 @@ import {
 	Button,
 	IconButton,
 	type ButtonMenuOption,
+	Avatar,
+	injectNotificationManager,
+	ReadyTransition,
 } from '@/solara-ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { save } from '@tauri-apps/plugin-dialog'

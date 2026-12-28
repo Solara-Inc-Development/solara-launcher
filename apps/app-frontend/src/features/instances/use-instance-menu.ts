@@ -15,9 +15,9 @@ import {
 import {
 	defineMessages,
 	injectFilePicker,
-	injectNotificationManager,
 	useVIntl,
 } from '@modrinth/ui'
+import { injectNotificationManager } from '@/solara-ui'
 import type { ButtonMenuLeafOption, ButtonMenuOption } from '@/solara-ui'
 
 import { useHiddenInstances } from '@/features/library/hidden-instances/use-hidden-instances'

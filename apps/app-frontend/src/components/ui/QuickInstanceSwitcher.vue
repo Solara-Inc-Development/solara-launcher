@@ -1,15 +1,14 @@
 <script setup>
 import { EyeIcon, FolderOpenIcon, PlayIcon, SpinnerIcon, StopCircleIcon } from '@modrinth/assets'
 import {
-	Avatar,
 	commonMessages,
 	ContextMenu,
 	defineMessages,
 	injectAuth,
-	injectNotificationManager,
 	injectUserPreferences,
 	useVIntl,
 } from '@modrinth/ui'
+import { Avatar, injectNotificationManager } from '@/solara-ui'
 import { useQuery } from '@tanstack/vue-query'
 import dayjs from 'dayjs'
 import { computed, onMounted, onUnmounted, ref, watchEffect } from 'vue'

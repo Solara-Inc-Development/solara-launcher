@@ -1,12 +1,11 @@
 <script setup lang="ts">
 import { GameIcon, LeftArrowIcon } from '@modrinth/assets'
 import {
-	Avatar,
 	defineMessages,
 	FormattedTag,
 	useVIntl,
 } from '@modrinth/ui'
-import { ButtonLink } from '@/solara-ui'
+import { ButtonLink, Avatar } from '@/solara-ui'
 import { computed } from 'vue'
 
 import { getInstanceIconUrl } from '@/helpers/instance'

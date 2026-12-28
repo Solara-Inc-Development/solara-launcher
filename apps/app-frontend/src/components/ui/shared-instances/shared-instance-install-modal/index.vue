@@ -257,7 +257,6 @@ import type { Labrinth } from '@modrinth/api-client'
 import { BanIcon, DownloadIcon, ReportIcon, SendIcon, SpinnerIcon, XIcon } from '@modrinth/assets'
 import {
 	AutoLink,
-	Avatar,
 	blockedUsersQueryKey,
 	Combobox,
 	type ComboboxOption,
@@ -266,7 +265,6 @@ import {
 	formatReportType,
 	injectAuth,
 	injectModrinthClient,
-	injectNotificationManager,
 	IntlFormatted,
 	ManagedContentModal,
 	MarkdownEditor,
@@ -280,6 +278,8 @@ import {
 	Checkbox,
 	Button,
 	useScrollIndicator,
+	Avatar,
+	injectNotificationManager,
 } from '@/solara-ui'
 import { useQueryClient } from '@tanstack/vue-query'
 import { openUrl } from '@tauri-apps/plugin-opener'

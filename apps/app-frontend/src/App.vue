@@ -25,21 +25,27 @@ import {
 	CreationFlowModal,
 	defineMessages,
 	I18nDebugPanel,
-	LoadingBar,
 	NotificationPanel,
 	PopupNotificationPanel,
 	provideFileDownload,
-	provideIconCache,
-	provideLoadingState,
+	provideIconCache as provideLegacyIconCache,
+	provideLoadingState as provideLegacyLoadingState,
 	provideModalBehavior,
 	provideModrinthClient,
-	provideNotificationManager,
+	provideNotificationManager as provideLegacyNotificationManager,
 	providePageContext,
 	providePopupNotificationManager,
 	TooltipDirective,
 	useVIntl,
 } from '@modrinth/ui'
-import { Admonition, useFormatBytes } from '@/solara-ui'
+import {
+	Admonition,
+	LoadingBar,
+	provideIconCache,
+	provideLoadingState,
+	provideNotificationManager,
+	useFormatBytes,
+} from '@/solara-ui'
 import { renderString } from '@modrinth/utils/parse'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { getVersion } from '@tauri-apps/api/app'
@@ -208,6 +214,7 @@ const storedModrinthAccounts = ref([])
 let credentialsRefreshId = 0
 const notificationManager = new AppNotificationManager()
 provideNotificationManager(notificationManager)
+provideLegacyNotificationManager(notificationManager) // temporary bridge for remaining packages/ui components
 const { handleError, addNotification } = notificationManager
 
 useAppEvent(
@@ -231,6 +238,7 @@ provideModrinthClient(tauriApiClient)
 provideFileDownload(createFileDownload(tauriApiClient, trackExternalFileDownload))
 const iconCache = createIconCache()
 provideIconCache(iconCache)
+provideLegacyIconCache(iconCache) // temporary bridge for remaining packages/ui components
 provideInstanceLaunchState(createInstanceLaunchState())
 const hasPlus = computed(() => true)
 const showAd = computed(() => false)
@@ -674,6 +682,7 @@ const {
 } = useRouteLoading({ stateInitialized, stateFailed })
 // Shared-instance lock polling removed in Phase 2 (local-only runtime).
 provideLoadingState(loading)
+provideLegacyLoadingState(loading) // temporary bridge for remaining packages/ui components
 
 traceStartupStep('Initialize backend state', () => initialize_state(appEventChannel))
 	.then(() => {

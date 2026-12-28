@@ -9,11 +9,9 @@ import {
 	StopCircleIcon,
 } from '@modrinth/assets'
 import {
-	Avatar,
 	commonMessages,
 	ContextMenu,
 	defineMessages,
-	injectNotificationManager,
 	SmartClickable,
 	TeleportOverflowMenu,
 	useFormatDateTime,
@@ -25,6 +23,8 @@ import {
 	TagItem,
 	Button,
 	type ButtonMenuOption,
+	Avatar,
+	injectNotificationManager,
 } from '@/solara-ui'
 import { capitalizeString } from '@modrinth/utils/utils'
 import type { Dayjs } from 'dayjs'

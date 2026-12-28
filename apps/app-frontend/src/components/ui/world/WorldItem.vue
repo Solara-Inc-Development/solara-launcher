@@ -20,11 +20,9 @@ import {
 	XIcon,
 } from '@modrinth/assets'
 import {
-	Avatar,
 	commonMessages,
 	ContextMenu,
 	defineMessages,
-	injectNotificationManager,
 	type MessageDescriptor,
 	SmartClickable,
 	TeleportOverflowMenu,
@@ -39,6 +37,8 @@ import {
 	TagItem,
 	Button,
 	type ButtonMenuOption,
+	Avatar,
+	injectNotificationManager,
 } from '@/solara-ui'
 import { getPingLevel } from '@modrinth/utils/utils'
 import { autoToHTML } from '@sfirew/minecraft-motd-parser'
