@@ -1,0 +1,11 @@
+{
+  "tag": "alpha-V-0.0.128",
+  "commit": "4939b81e02ab0902bfe1c2363c2a7b3406edc9d3",
+  "sha256": {
+    "solaralauncher.exe": "ff2d82e1160c54dcc46c41187baf6677ef0aaabd54892c740425ae4c17ffe688",
+    "source.zip": "460529573ef966774bb20297c3fbe467afd207f309f202eb0674af0626c1cd01"
+  },
+  "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRM2xoRlMrM3FaaCt1ZE12T3R0RFNPVWhmeGNsSy96NElKNCtIWUV0MEh0RzEvL3dYUUV5MFZUSjZsdEZSY280NkZPcGMybXgxUXdJZ0tYaDVQT0cvc3cwY0wweFRQcmdZPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4NDM4OTYyCWZpbGU6c29sYXJhbGF1bmNoZXIuZXhlCXZlcnNpb246MC4wLjEyOC1hbHBoYQprbUh1eDJ0bkNwMHREb0NYZ1NrRWZ0R0ZzSmZXc2k1THlBTks4bXNrZHAvcWo0a3paRWtZZUlUeWRjUjhGQk5oNDlCVGF4ZFNuSjBQV01leTZuREdEdz09Cg==",
+  "notes": "Alpha V-0.0.128: Added native Solara-Rust (solara-client v0.1.0) online-mode launch core, SHA256SUMS verification, Tauri IPC status & redacted launch-args preview commands, and a new Solara-Client (Native Rust) card in Developer Options.",
+  "publishedAt": "2026-12-28T06:22:43.504Z"
+}
