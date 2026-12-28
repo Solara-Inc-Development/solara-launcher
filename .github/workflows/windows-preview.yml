@@ -1,5 +1,5 @@
 name: Build Windows testing candidate
-# Opt-in Alpha testing candidate: V-0.0.127 (Phase 7 Slice 7D: notifications, icon cache, Avatar, LoadingBar & ReadyTransition moved to solara-ui).
+# Opt-in Alpha testing candidate: V-0.0.128 (Solara-Rust v0.1.0 solara_client core, IPC & Developer Options status/preview panel).
 on:
   workflow_dispatch:
   push:

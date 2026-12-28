@@ -378,3 +378,60 @@ export async function migrateLegacyInstancesToSolaraStore(options: {
 		},
 	)
 }
+
+export interface SolaraClientStatus {
+	release_repo: string
+	default_tag: string
+	target_tag: string
+	binary_name: string
+	archive_name: string | null
+	install_dir: string
+	binary_path: string | null
+	installed: boolean
+}
+
+export interface SolaraClientLaunchPreview {
+	program: string
+	redacted_args: string[]
+	working_dir: string
+}
+
+export async function getSolaraClientStatus(options?: {
+	tag?: string
+	rootDir?: string
+}): Promise<SolaraClientStatus> {
+	return await invoke<SolaraClientStatus>(
+		'plugin:solara-core|solara_core_solara_client_status',
+		{
+			tag: options?.tag ?? null,
+			rootDir: options?.rootDir ?? null,
+		},
+	)
+}
+
+export async function previewSolaraClientLaunch(options: {
+	tag?: string
+	username: string
+	uuid: string
+	assetsDir?: string
+	gameDir?: string
+	connect?: string
+	serverBin?: string
+	menu?: boolean
+	rootDir?: string
+}): Promise<SolaraClientLaunchPreview> {
+	return await invoke<SolaraClientLaunchPreview>(
+		'plugin:solara-core|solara_core_preview_solara_client_launch',
+		{
+			tag: options.tag ?? null,
+			username: options.username,
+			uuid: options.uuid,
+			assetsDir: options.assetsDir ?? null,
+			gameDir: options.gameDir ?? null,
+			connect: options.connect ?? null,
+			serverBin: options.serverBin ?? null,
+			menu: options.menu ?? true,
+			rootDir: options.rootDir ?? null,
+		},
+	)
+}

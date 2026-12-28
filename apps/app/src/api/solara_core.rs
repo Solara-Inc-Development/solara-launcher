@@ -17,6 +17,11 @@ use solara_core::minecraft::{
     resolve_libraries, sync_minecraft_files_with_progress,
 };
 use solara_core::paths::{SolaraPaths, safe_version_segment};
+use solara_core::solara_client::{
+    SOLARA_CLIENT_DEFAULT_TAG, SOLARA_CLIENT_RELEASE_REPO, SolaraClientLaunchConfig,
+    build_solara_client_command, resolve_solara_client_binary, solara_client_archive_name,
+    solara_client_binary_name, solara_client_install_dir,
+};
 use solara_core::store::{
     NewSolaraInstance, SolaraInstanceRecord, SolaraLaunchHistoryEntry, SolaraStore,
     SolaraStoreStats, UpdateSolaraInstance,
@@ -73,6 +78,27 @@ pub struct SolaraCoreStatus {
     pub user_agent: &'static str,
 }
 
+/// Honest status for native `Solara-Rust` (`solara-client`) discovery on disk.
+#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
+pub struct SolaraClientStatus {
+    pub release_repo: &'static str,
+    pub default_tag: &'static str,
+    pub target_tag: String,
+    pub binary_name: &'static str,
+    pub archive_name: Option<String>,
+    pub install_dir: String,
+    pub binary_path: Option<String>,
+    pub installed: bool,
+}
+
+/// Redacted preview of a native `solara-client` online-mode launch command.
+#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
+pub struct SolaraClientLaunchPreview {
+    pub program: String,
+    pub redacted_args: Vec<String>,
+    pub working_dir: String,
+}
+
 pub fn init<R: Runtime>() -> TauriPlugin<R> {
     tauri::plugin::Builder::new("solara-core")
         .invoke_handler(tauri::generate_handler![
@@ -96,6 +122,8 @@ pub fn init<R: Runtime>() -> TauriPlugin<R> {
             solara_core_list_modloader_metadata,
             solara_core_install_content,
             solara_core_migrate_legacy_instances,
+            solara_core_solara_client_status,
+            solara_core_preview_solara_client_launch,
         ])
         .build()
 }
@@ -114,6 +142,7 @@ pub fn solara_core_status() -> SolaraCoreStatus {
             "store",
             "content",
             "migrate",
+            "solara_client",
         ],
         inherited_engine_removed: false,
         user_agent: solara_core::SOLARA_CORE_USER_AGENT,
@@ -150,7 +179,9 @@ pub async fn solara_core_verify_file_sha256(
 
 #[tauri::command]
 pub fn solara_core_maven_rel_path(coordinate: String) -> Result<String> {
-    Ok(solara_core::paths::maven_coordinate_to_rel_path(&coordinate)?)
+    Ok(solara_core::paths::maven_coordinate_to_rel_path(
+        &coordinate,
+    )?)
 }
 
 #[tauri::command]
@@ -226,7 +257,9 @@ pub async fn solara_core_install_profile<R: Runtime>(
         .versions
         .iter()
         .find(|v| v.id == safe_game)
-        .ok_or_else(|| anyhow::anyhow!("Minecraft version '{safe_game}' not found in Mojang manifest"))?;
+        .ok_or_else(|| {
+            anyhow::anyhow!("Minecraft version '{safe_game}' not found in Mojang manifest")
+        })?;
 
     emit(
         SolaraInstallStage::VersionJson,
@@ -234,20 +267,19 @@ pub async fn solara_core_install_profile<R: Runtime>(
         1,
         format!("Loading version metadata for {safe_game}"),
     );
-    let (vanilla_details, version_cached) = load_or_fetch_version_details(
-        &client,
-        &paths,
-        summary,
-        policy.force_refresh_metadata,
-    )
-    .await?;
+    let (vanilla_details, version_cached) =
+        load_or_fetch_version_details(&client, &paths, summary, policy.force_refresh_metadata)
+            .await?;
 
     if loader != SolaraLoader::Vanilla {
         emit(
             SolaraInstallStage::LoaderProfile,
             0,
             1,
-            format!("Resolving {} loader overlay for {safe_game}", loader.as_str()),
+            format!(
+                "Resolving {} loader overlay for {safe_game}",
+                loader.as_str()
+            ),
         );
     }
     let (merged_details, loader_cached) = resolve_and_merge_profile(
@@ -376,7 +408,10 @@ pub async fn solara_core_preview_launch(
         SolaraLoader::Vanilla => vanilla,
         SolaraLoader::Fabric | SolaraLoader::Quilt => {
             let lv = instance.loader_version.as_deref().ok_or_else(|| {
-                anyhow::anyhow!("{} instance is missing loader_version", instance.loader.as_str())
+                anyhow::anyhow!(
+                    "{} instance is missing loader_version",
+                    instance.loader.as_str()
+                )
             })?;
             let cache_id = format!(
                 "{}-loader-{}-{}",
@@ -465,6 +500,75 @@ pub async fn solara_core_migrate_legacy_instances(
     .await?)
 }
 
+#[tauri::command]
+pub fn solara_core_solara_client_status(
+    tag: Option<String>,
+    root_dir: Option<PathBuf>,
+) -> Result<SolaraClientStatus> {
+    let paths = resolve_root_dir(root_dir);
+    let target_tag = tag
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .unwrap_or(SOLARA_CLIENT_DEFAULT_TAG)
+        .to_owned();
+    let install_dir = solara_client_install_dir(&paths, &target_tag)?;
+    let binary_path = resolve_solara_client_binary(&paths, &target_tag)?;
+    let archive_name =
+        solara_client_archive_name(&target_tag, std::env::consts::OS, std::env::consts::ARCH).ok();
+    Ok(SolaraClientStatus {
+        release_repo: SOLARA_CLIENT_RELEASE_REPO,
+        default_tag: SOLARA_CLIENT_DEFAULT_TAG,
+        target_tag,
+        binary_name: solara_client_binary_name(),
+        archive_name,
+        install_dir: install_dir.to_string_lossy().into_owned(),
+        installed: binary_path.is_some(),
+        binary_path: binary_path.map(|p| p.to_string_lossy().into_owned()),
+    })
+}
+
+#[tauri::command]
+pub fn solara_core_preview_solara_client_launch(
+    tag: Option<String>,
+    username: String,
+    uuid: String,
+    assets_dir: Option<PathBuf>,
+    game_dir: Option<PathBuf>,
+    connect: Option<String>,
+    server_bin: Option<PathBuf>,
+    menu: Option<bool>,
+    root_dir: Option<PathBuf>,
+) -> Result<SolaraClientLaunchPreview> {
+    let paths = resolve_root_dir(root_dir);
+    let target_tag = tag
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .unwrap_or(SOLARA_CLIENT_DEFAULT_TAG);
+    let install_dir = solara_client_install_dir(&paths, target_tag)?;
+    let executable = resolve_solara_client_binary(&paths, target_tag)?
+        .unwrap_or_else(|| install_dir.join(solara_client_binary_name()));
+    let cfg = SolaraClientLaunchConfig {
+        executable,
+        username,
+        uuid,
+        access_token: "preview-placeholder-redacted".to_string(),
+        assets_dir: assets_dir.unwrap_or_else(|| paths.assets_dir()),
+        game_dir: game_dir.unwrap_or_else(|| paths.instances_dir().join("solara-client")),
+        connect,
+        server_bin,
+        menu: menu.unwrap_or(true),
+        custom_env: HashMap::new(),
+    };
+    let cmd = build_solara_client_command(&cfg)?;
+    Ok(SolaraClientLaunchPreview {
+        program: cmd.program.to_string_lossy().into_owned(),
+        redacted_args: cmd.redacted_args(),
+        working_dir: cmd.working_dir.to_string_lossy().into_owned(),
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -483,11 +587,42 @@ mod tests {
                 "launch",
                 "store",
                 "content",
-                "migrate"
+                "migrate",
+                "solara_client",
             ]
         );
         assert!(!status.inherited_engine_removed);
         assert!(status.user_agent.contains("solara-core"));
+    }
+
+    #[test]
+    fn reports_solara_client_status_and_redacted_preview() {
+        let dir = tempfile::tempdir().unwrap();
+        let status =
+            solara_core_solara_client_status(Some("v0.1.0".into()), Some(dir.path().to_path_buf()))
+                .unwrap();
+        assert_eq!(status.target_tag, "v0.1.0");
+        assert!(!status.installed);
+
+        let preview = solara_core_preview_solara_client_launch(
+            Some("v0.1.0".into()),
+            "SolaraPlayer".into(),
+            "00000000-0000-4000-8000-000000000001".into(),
+            None,
+            None,
+            Some("play.solara-inc.in:25565".into()),
+            None,
+            Some(false),
+            Some(dir.path().to_path_buf()),
+        )
+        .unwrap();
+        assert!(
+            !preview
+                .redacted_args
+                .join(" ")
+                .contains("preview-placeholder-redacted")
+        );
+        assert!(preview.redacted_args.contains(&"[REDACTED]".to_string()));
     }
 
     #[test]
@@ -578,8 +713,17 @@ mod tests {
         )
         .await
         .unwrap();
-        assert!(!preview.redacted_args.join(" ").contains("preview-placeholder-redacted"));
+        assert!(
+            !preview
+                .redacted_args
+                .join(" ")
+                .contains("preview-placeholder-redacted")
+        );
         assert!(preview.redacted_args.contains(&"[REDACTED]".to_string()));
-        assert!(solara_core_delete_instance("dry-run".into(), Some(db)).await.unwrap());
+        assert!(
+            solara_core_delete_instance("dry-run".into(), Some(db))
+                .await
+                .unwrap()
+        );
     }
 }
