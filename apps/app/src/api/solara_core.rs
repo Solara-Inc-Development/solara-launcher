@@ -75,38 +75,13 @@ pub struct SolaraCoreStatus {
 
 static NATIVE_LOCK: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
-pub(crate) fn native_is_busy() -> bool {
-    NATIVE_LOCK.try_lock().is_err()
-}
-
-fn require_native_preview() -> Result<()> {
-    if !(cfg!(all(windows, target_arch = "x86_64")) && crate::app_updates::is_alpha()) {
-        return Err(anyhow::anyhow!(
-            "Minecraft Rust is available on Windows x64 in the Alpha launcher."
-        )
-        .into());
-    }
-    Ok(())
-}
-
 #[tauri::command]
 pub async fn native_ready() -> Result<bool> {
-    require_native_preview()?;
-    let paths = resolve_root_dir(None);
-    solara_core::native::ready(&paths).await.map_err(|_| {
-        anyhow::anyhow!(
-            "Could not read the Minecraft Rust files. Check access to your launcher data folder."
-        )
-        .into()
-    })
+    Ok(solara_core::native::ready(&resolve_root_dir(None)).await?)
 }
 
 #[tauri::command]
 pub async fn native_install() -> Result<()> {
-    require_native_preview()?;
-    let _updates = crate::app_updates::OPERATIONS
-        .try_read()
-        .map_err(|_| anyhow::anyhow!("Wait for the launcher update to finish."))?;
     let _guard = NATIVE_LOCK
         .try_lock()
         .map_err(|_| anyhow::anyhow!("Solara is already busy."))?;
@@ -121,10 +96,6 @@ pub async fn native_install() -> Result<()> {
 
 #[tauri::command]
 pub async fn native_play() -> Result<()> {
-    require_native_preview()?;
-    let _updates = crate::app_updates::OPERATIONS
-        .try_read()
-        .map_err(|_| anyhow::anyhow!("Wait for the launcher update to finish."))?;
     let _guard = NATIVE_LOCK
         .try_lock()
         .map_err(|_| anyhow::anyhow!("Solara is already busy."))?;

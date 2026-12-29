@@ -259,6 +259,6 @@ The private backend lives outside this repository; this repo holds the public de
 
 ### Solara Rust playtest on Windows x64
 
-In the Windows x64 **Alpha** build, open **Create Instance → Minecraft Rust** and choose **Download**. The launcher verifies the client and local server from the pinned v0.1.4 release. Sign in to Minecraft Java and choose **Play** from the same card. Existing Rust installs and saves are picked up automatically.
+In the **Alpha** build, open **Settings → Developer Options** and select **Download Solara Rust**. The launcher verifies the client and local server from the pinned v0.1.4 release. When both files are ready, sign in to Minecraft Java and choose **Play Solara Rust**.
 
 The native client keeps its worlds under `%LOCALAPPDATA%\in.solara.launcher\solara-core\native-worlds\worlds`. Your Java installations remain separate. A damaged binary makes the download action available again. Close the game before switching channels.

@@ -1,5 +1,5 @@
 name: Build Windows testing candidate
-# Opt-in Alpha candidate for Minecraft Rust in Create Instance.
+# Opt-in Alpha candidate restoring the V-0.0.130 interface and behavior.
 on:
   workflow_dispatch:
   push:
