@@ -1010,3 +1010,7 @@ This is a Windows testing preview. Updater signature verification is required. P
 - Added independent secure account flows, private API adapters and versioned release tooling.
 
 This is development work, not a public V-0.0.01 release. Windows installation, live SSO, panel mappings and DNS remain subject to the integration and verification checklist. No distributable executable is claimed by this entry.
+
+## Alpha · Native playtest
+
+Developer Options now installs and verifies both Solara Rust v0.1.4 executables on Windows x64. The desktop process checks the active Java profile and sends a session through a private pipe. It keeps native saves separate and no longer deletes old native directories at startup.

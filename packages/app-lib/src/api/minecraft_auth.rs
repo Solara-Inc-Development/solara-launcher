@@ -137,3 +137,28 @@ pub async fn users() -> crate::Result<Vec<Credentials>> {
     let users = Credentials::get_all(&state.pool).await?;
     Ok(users.into_iter().map(|x| x.1).collect())
 }
+
+/// Used only within the desktop process. Never expose a session as an IPC result.
+pub async fn native_session() -> anyhow::Result<(
+    String,
+    String,
+    String,
+    std::path::PathBuf,
+    std::path::PathBuf,
+)> {
+    let state = State::get().await?;
+    let account = Credentials::get_default_credential(&state.pool)
+        .await?
+        .context("No active account")?;
+    let profile = account
+        .verify_native_profile()
+        .await
+        .context("Online profile required")?;
+    Ok((
+        profile.name,
+        profile.id.to_string(),
+        account.access_token,
+        state.directories.assets_dir(),
+        state.directories.version_dir("26.3").join("26.3.jar"),
+    ))
+}

@@ -73,35 +73,61 @@ pub struct SolaraCoreStatus {
     pub user_agent: &'static str,
 }
 
-/// Safely removes leftover native `solara-client` directories (never following symlinks).
-fn cleanup_removed_solara_client_dirs(paths: &SolaraPaths) -> usize {
-    let targets = [
-        paths.meta_dir().join("solara-client"),
-        paths.instances_dir().join("solara-client"),
-    ];
-    let mut removed = 0usize;
-    for dir in targets {
-        let Ok(meta) = std::fs::symlink_metadata(&dir) else {
-            continue;
-        };
-        if meta.file_type().is_symlink() || !meta.is_dir() {
-            continue;
-        }
-        if std::fs::remove_dir_all(&dir).is_ok() {
-            removed += 1;
-        }
-    }
-    removed
+static NATIVE_LOCK: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
+#[tauri::command]
+pub async fn native_ready() -> Result<bool> {
+    Ok(solara_core::native::ready(&resolve_root_dir(None)).await?)
+}
+
+#[tauri::command]
+pub async fn native_install() -> Result<()> {
+    let _guard = NATIVE_LOCK
+        .try_lock()
+        .map_err(|_| anyhow::anyhow!("Solara is already busy."))?;
+    let http = http_client()?;
+    solara_core::native::install(&resolve_root_dir(None), &http)
+        .await
+        .map_err(|_| {
+            anyhow::anyhow!("Download verification failed. Check your connection and disk space.")
+        })?;
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn native_play() -> Result<()> {
+    let _guard = NATIVE_LOCK
+        .try_lock()
+        .map_err(|_| anyhow::anyhow!("Solara is already busy."))?;
+    let (name, id, token, assets, jar) =
+        theseus::minecraft_auth::native_session()
+            .await
+            .map_err(|_| {
+                anyhow::anyhow!(
+                    "Sign in with a licensed Minecraft Java account and check your connection."
+                )
+            })?;
+    let paths = resolve_root_dir(None);
+    let assets = if assets.join("indexes").is_dir() {
+        assets
+    } else {
+        paths.assets_dir()
+    };
+    let jar = if jar.is_file() {
+        jar
+    } else {
+        paths.version_jar("26.3")
+    };
+    solara_core::native::launch(paths, name, id, token, assets, jar).await?;
+    Ok(())
 }
 
 pub fn init<R: Runtime>() -> TauriPlugin<R> {
     tauri::plugin::Builder::new("solara-core")
-        .setup(|_app, _api| {
-            let paths = resolve_root_dir(None);
-            let _ = cleanup_removed_solara_client_dirs(&paths);
-            Ok(())
-        })
         .invoke_handler(tauri::generate_handler![
+            native_ready,
+            native_install,
+            native_play,
             solara_core_status,
             solara_core_recommended_java,
             solara_core_discover_java_paths,
@@ -139,6 +165,7 @@ pub fn solara_core_status() -> SolaraCoreStatus {
             "launch",
             "store",
             "content",
+            "native",
             "migrate",
         ],
         inherited_engine_removed: false,
@@ -515,6 +542,7 @@ mod tests {
                 "launch",
                 "store",
                 "content",
+                "native",
                 "migrate"
             ]
         );
@@ -622,27 +650,5 @@ mod tests {
                 .await
                 .unwrap()
         );
-    }
-
-    #[test]
-    fn cleans_up_leftover_solara_client_dirs_without_touching_java_instances() {
-        let dir = tempfile::tempdir().unwrap();
-        let paths = SolaraPaths::new(dir.path());
-        let client_meta = paths.meta_dir().join("solara-client").join("v0.1.0");
-        let client_profile = paths.instances_dir().join("solara-client");
-        let java_profile = paths.instances_dir().join("my-vanilla-world");
-
-        std::fs::create_dir_all(&client_meta).unwrap();
-        std::fs::write(client_meta.join("solara-client.exe"), b"old").unwrap();
-        std::fs::create_dir_all(&client_profile).unwrap();
-        std::fs::write(client_profile.join("options.txt"), b"fov:70").unwrap();
-        std::fs::create_dir_all(&java_profile).unwrap();
-        std::fs::write(java_profile.join("level.dat"), b"keep").unwrap();
-
-        let removed = cleanup_removed_solara_client_dirs(&paths);
-        assert_eq!(removed, 2);
-        assert!(!paths.meta_dir().join("solara-client").exists());
-        assert!(!client_profile.exists());
-        assert!(java_profile.join("level.dat").exists());
     }
 }

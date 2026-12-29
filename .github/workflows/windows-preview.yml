@@ -1,5 +1,5 @@
 name: Build Windows testing candidate
-# Opt-in Alpha testing candidate: V-0.0.129 (Remove native solara-client integration & auto-clean leftover solara-client directories).
+# Opt-in Alpha candidate for the verified Solara Rust v0.1.4 download and play flow.
 on:
   workflow_dispatch:
   push:
