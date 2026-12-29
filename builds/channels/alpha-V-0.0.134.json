@@ -1,0 +1,11 @@
+{
+  "tag": "alpha-V-0.0.134",
+  "commit": "8ad6b79623ea8b214f8210c5794ad280e856918c",
+  "sha256": {
+    "solaralauncher.exe": "ff3100c2eda58f2929edd5caf4a44a9b147bd15b1ad13aba5ecc83e7558b2c6d",
+    "source.zip": "343d3bb634c3baaa4aed6c411ade49c7ae2768c45e963c435cbcab72e879bd82"
+  },
+  "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRM2xoRlMrM3FaaHdYL1Zqd05BV1ZadkNBa0xOMUFOMlErVW9pdkZFTkFJc28vL05rUWQ5ZjNDTjFxV1FZSGRjRWZ5NFIwdy9QaHl5VWoxQ2VBSE9WZWNRUm9qcTE4L1F3PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4NTU4NDk3CWZpbGU6c29sYXJhbGF1bmNoZXIuZXhlCXZlcnNpb246MC4wLjEzNC1hbHBoYQp6dzYreUtKZHdja1lmaTdhckVjRDM2c3dSaWZDL2x6b3IzM0FFaTZ4eUhYT0VZWDhGMkdCcm1XeEZNV2RacXIxd3o5ZVdKZjN5UU5uZWNvNkVzU1ZBZz09Cg==",
+  "notes": "Connects Alpha Create Instance flow to Solara-Rust v0.2.0 (MC 26.4.1, Launch API v0.1.3 via horizon-prepare and --session-stdin, routed through rust.solara-inc.in/v1/) with live progress bar and Java 25 auto-setup. Removes Solara Rust card from Settings.",
+  "publishedAt": "2026-12-29T15:34:58.209Z"
+}
