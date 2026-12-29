@@ -1,0 +1,34 @@
+{
+  "buildId": "6d114e50-9e04-4320-a133-55bc67770e70",
+  "publicVersion": "V-0.0.135",
+  "internalVersion": "0.0.135",
+  "filename": "solaralauncher.exe",
+  "artifactPath": "V-0.0.135/solaralauncher.exe",
+  "commit": "9d0fed5fb4b59e240d7e04a5ccf186096636dba4",
+  "allocatedAt": "2026-12-29T16:08:22.900Z",
+  "state": "unsigned-testing-candidate",
+  "applicationSha256": "31830346f0b8e83be230aee5e58cf0ca7e46a0aa05222c55c15e62947302672c",
+  "applicationSize": 77952000,
+  "sourceTree": "8c9208964a4d2421c6382c576fa2155e7052478e",
+  "acceptance": false,
+  "distributionMode": "standalone-x64",
+  "artifacts": {
+    "solaralauncher.exe": {
+      "size": 77952000,
+      "sha256": "31830346f0b8e83be230aee5e58cf0ca7e46a0aa05222c55c15e62947302672c"
+    },
+    "application/solaralauncher.exe": {
+      "size": 77952000,
+      "sha256": "31830346f0b8e83be230aee5e58cf0ca7e46a0aa05222c55c15e62947302672c"
+    },
+    "source.zip": {
+      "size": 36410682,
+      "sha256": "3f16d9b5c3934e1af36d293d0e6488285d9210802c7c96e8dcba690d59e58416"
+    }
+  },
+  "bundledNotices": {
+    "packages": 709,
+    "files": 1266,
+    "verified": true
+  }
+}
