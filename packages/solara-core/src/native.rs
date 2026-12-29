@@ -332,7 +332,7 @@ pub async fn install(
         emit_progress(progress.as_ref(), "ready", Some(1.0), "Solara-Rust is ready.");
         return Ok(());
     }
-    emit_progress(progress.as_ref(), "download", Some(0.05), format!("Downloading Solara-Rust {RELEASE}…"));
+    emit_progress(progress.as_ref(), "download", Some(0.0), format!("Downloading Solara-Rust {RELEASE}…"));
     let url = format!(
         "https://rust.solara-inc.in/v1/projects/solara-client/versions/{GAME_VERSION}/builds/{RELEASE}/downloads/{ARCHIVE_NAME}"
     );
@@ -350,12 +350,12 @@ pub async fn install(
             emit_progress(
                 progress.as_ref(),
                 "download",
-                Some(0.05 + pct * 0.75),
-                format!("Downloading Solara-Rust {RELEASE} ({:.0}%)", pct * 100.0),
+                Some(pct),
+                format!("Downloading Solara-Rust {RELEASE}…"),
             );
         }
     }
-    emit_progress(progress.as_ref(), "extract", Some(0.85), "Verifying and unpacking Solara-Rust…");
+    emit_progress(progress.as_ref(), "extract", Some(1.0), "Verifying and unpacking Solara-Rust…");
     let dest = dir.clone();
     tokio::task::spawn_blocking(move || {
         unpack_bundle_to(bytes, ARCHIVE_SHA256, CLIENT_EXE_SHA256, PREPARE_EXE_SHA256, &dest)
@@ -537,12 +537,16 @@ fn run_prepare_sync(
 }
 
 /// Ensures prepared resources exist for `GAME_VERSION` (called only after owner verification).
+/// `mc_paths` points at the launcher's shared Minecraft `meta/` root when available so existing
+/// assets and libraries are reused instead of re-downloaded.
 pub async fn ensure_prepared(
     paths: &SolaraPaths,
+    mc_paths: Option<&SolaraPaths>,
     http: &reqwest::Client,
     java_home: &Path,
     progress: Option<NativeProgressCallback>,
 ) -> Result<PathBuf> {
+    let mc = mc_paths.unwrap_or(paths);
     let bundle = bundle_dir(paths);
     let prepared = prepared_dir(paths);
     let b_check = bundle.clone();
@@ -554,17 +558,21 @@ pub async fn ensure_prepared(
     emit_progress(
         progress.as_ref(),
         "minecraft",
-        Some(0.05),
-        format!("Fetching Minecraft {GAME_VERSION} files for your account…"),
+        Some(0.0),
+        format!("Checking Minecraft {GAME_VERSION} files…"),
     );
-    let policy = DownloadPolicy::default().clamped();
-    let (manifest, _) = fetch_or_cache_version_manifest(http, paths, false).await?;
+    let policy = DownloadPolicy {
+        max_concurrency: 32,
+        ..DownloadPolicy::default()
+    }
+    .clamped();
+    let (manifest, _) = fetch_or_cache_version_manifest(http, mc, false).await?;
     let summary = manifest
         .versions
         .iter()
         .find(|v| v.id == GAME_VERSION)
         .context("Target Minecraft version not found in Mojang manifest")?;
-    let (details, _) = load_or_fetch_version_details(http, paths, summary, false).await?;
+    let (details, _) = load_or_fetch_version_details(http, mc, summary, false).await?;
     let mc_cb = progress.clone().map(|cb| {
         Arc::new(move |ev: crate::minecraft::SolaraInstallProgress| {
             let frac = if ev.total > 0 {
@@ -581,7 +589,7 @@ pub async fn ensure_prepared(
     });
     sync_minecraft_files_with_progress(
         http,
-        paths,
+        mc,
         &details,
         &RuleContext::current_host(),
         &policy,
@@ -596,11 +604,11 @@ pub async fn ensure_prepared(
         Some(0.0),
         format!("Fetching {GAME_VERSION} server jar for preparation…"),
     );
-    let server_jar = ensure_server_jar(paths, http, &details).await?;
-    let version_json = paths.version_json(GAME_VERSION)?;
-    let client_jar = paths.version_jar(GAME_VERSION);
-    let libraries_dir = paths.libraries_dir();
-    let assets_dir = paths.assets_dir();
+    let server_jar = ensure_server_jar(mc, http, &details).await?;
+    let version_json = mc.version_json(GAME_VERSION)?;
+    let client_jar = mc.version_jar(GAME_VERSION);
+    let libraries_dir = mc.libraries_dir();
+    let assets_dir = mc.assets_dir();
     let java_home = java_home.to_path_buf();
     let prepared_out = prepared.clone();
     tokio::task::spawn_blocking(move || {
@@ -644,6 +652,7 @@ pub fn java_home_from_executable(java_exe: &Path) -> Result<PathBuf> {
 #[allow(clippy::too_many_arguments)]
 pub async fn launch_instance(
     paths: SolaraPaths,
+    mc_paths: Option<SolaraPaths>,
     http: &reqwest::Client,
     instance_id: String,
     username: String,
@@ -660,12 +669,13 @@ pub async fn launch_instance(
     entry.last_played_at = Some(now_unix_secs());
     save_instances_manifest(&paths, &items).await?;
     let game_dir = instances_root(&paths).join(&instance_id);
-    launch_with_game_dir(paths, http, game_dir, username, uuid, token, java_home, progress).await
+    launch_with_game_dir(paths, mc_paths, http, game_dir, username, uuid, token, java_home, progress).await
 }
 
 #[allow(clippy::too_many_arguments)]
 pub async fn launch(
     paths: SolaraPaths,
+    mc_paths: Option<SolaraPaths>,
     http: &reqwest::Client,
     username: String,
     uuid: String,
@@ -674,12 +684,13 @@ pub async fn launch(
     progress: Option<NativeProgressCallback>,
 ) -> Result<()> {
     let game = paths.root.join("native-worlds");
-    launch_with_game_dir(paths, http, game, username, uuid, token, java_home, progress).await
+    launch_with_game_dir(paths, mc_paths, http, game, username, uuid, token, java_home, progress).await
 }
 
 #[allow(clippy::too_many_arguments)]
 async fn launch_with_game_dir(
     paths: SolaraPaths,
+    mc_paths: Option<SolaraPaths>,
     http: &reqwest::Client,
     game: PathBuf,
     username: String,
@@ -693,7 +704,7 @@ async fn launch_with_game_dir(
         "Sign in again"
     );
     ensure!(ready(&paths).await?, "Repair the installation first");
-    let prepared = ensure_prepared(&paths, http, &java_home, progress.clone()).await?;
+    let prepared = ensure_prepared(&paths, mc_paths.as_ref(), http, &java_home, progress.clone()).await?;
     let bundle = bundle_dir(&paths);
     fs::create_dir_all(&game).await?;
     emit_progress(progress.as_ref(), "launch", Some(1.0), "Starting Solara-Rust…");

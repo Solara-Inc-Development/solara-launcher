@@ -125,7 +125,7 @@ pub async fn native_play<R: Runtime>(app: tauri::AppHandle<R>) -> Result<()> {
     let _guard = NATIVE_LOCK
         .try_lock()
         .map_err(|_| anyhow::anyhow!("Solara-Rust is already busy."))?;
-    let (name, id, token, _assets, _jar) =
+    let (name, id, token, assets, _jar) =
         theseus::minecraft_auth::native_session()
             .await
             .map_err(|_| {
@@ -133,11 +133,16 @@ pub async fn native_play<R: Runtime>(app: tauri::AppHandle<R>) -> Result<()> {
                     "Sign in with a licensed Minecraft Java account and check your connection."
                 )
             })?;
+    let mc_paths = assets
+        .parent()
+        .and_then(|meta| meta.parent())
+        .map(|root| SolaraPaths::new(root.to_path_buf()));
     let http = http_client()?;
     let cb = native_progress_cb(&app);
     let java_home = resolve_native_java_home().await?;
     solara_core::native::launch(
         resolve_root_dir(None),
+        mc_paths,
         &http,
         name,
         id,
@@ -172,7 +177,7 @@ pub async fn native_play_instance<R: Runtime>(
     let _guard = NATIVE_LOCK
         .try_lock()
         .map_err(|_| anyhow::anyhow!("Solara-Rust is already busy."))?;
-    let (name, id, token, _assets, _jar) =
+    let (name, id, token, assets, _jar) =
         theseus::minecraft_auth::native_session()
             .await
             .map_err(|_| {
@@ -180,11 +185,16 @@ pub async fn native_play_instance<R: Runtime>(
                     "Sign in with a licensed Minecraft Java account and check your connection."
                 )
             })?;
+    let mc_paths = assets
+        .parent()
+        .and_then(|meta| meta.parent())
+        .map(|root| SolaraPaths::new(root.to_path_buf()));
     let http = http_client()?;
     let cb = native_progress_cb(&app);
     let java_home = resolve_native_java_home().await?;
     solara_core::native::launch_instance(
         resolve_root_dir(None),
+        mc_paths,
         &http,
         instance_id,
         name,

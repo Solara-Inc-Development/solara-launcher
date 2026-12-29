@@ -1038,7 +1038,7 @@ pub async fn sync_minecraft_files_with_progress(
                         assets_downloaded.fetch_add(1, Ordering::Relaxed);
                     }
                     let done = assets_done.fetch_add(1, Ordering::Relaxed) + 1;
-                    if done == assets_total || done.is_multiple_of(64) {
+                    if done == assets_total || done.is_multiple_of(16) {
                         emit_progress(
                             on_progress.as_ref(),
                             SolaraInstallStage::Assets,

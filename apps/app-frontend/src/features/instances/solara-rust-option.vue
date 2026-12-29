@@ -30,6 +30,8 @@ type NativeProgress = {
 const status = ref<Status>('unknown')
 const instances = ref<SolaraRustInstance[]>([])
 const newInstanceName = ref('')
+const activeInstanceId = ref<string | null>(null)
+const creating = ref(false)
 const progressText = ref('')
 const progressPct = ref<number | null>(null)
 const error = ref('')
@@ -71,50 +73,58 @@ async function refresh() {
 	}
 }
 
-async function primaryAction() {
-	const previous = status.value
-	if (previous !== 'check-failed' && previous !== 'ready' && previous !== 'download') return
+async function installForInstance(instanceId: string): Promise<boolean> {
+	activeInstanceId.value = instanceId
+	status.value = 'installing'
+	progressText.value = 'Downloading Solara-Rust v0.2.0…'
+	progressPct.value = 0
 	error.value = ''
-	if (previous === 'check-failed') {
-		await refresh()
-		return
-	}
-	const playing = previous === 'ready'
-	status.value = playing ? 'playing' : 'installing'
-	progressText.value = ''
-	progressPct.value = null
+	let ok = false
 	try {
 		await ensureProgressListener()
-		await invoke(playing ? 'plugin:solara-core|native_play' : 'plugin:solara-core|native_install')
+		await invoke('plugin:solara-core|native_install')
+		ok = true
 	} catch (cause) {
-		reportError(
-			cause,
-			playing ? 'Could not open Solara-Rust.' : 'Could not finish installing Solara-Rust.',
-		)
+		reportError(cause, 'Could not finish installing Solara-Rust.')
 	}
 	progressText.value = ''
 	progressPct.value = null
+	activeInstanceId.value = null
 	await refresh()
+	return ok
 }
 
 async function createInstance() {
 	const name = newInstanceName.value.trim()
-	if (!name) return
+	if (!name || creating.value) return
+	creating.value = true
 	error.value = ''
+	let created: SolaraRustInstance | null = null
 	try {
-		await invoke<SolaraRustInstance>('plugin:solara-core|native_create_instance', { name })
+		created = await invoke<SolaraRustInstance>('plugin:solara-core|native_create_instance', { name })
 		newInstanceName.value = ''
 		await refresh()
 	} catch (cause) {
 		reportError(cause, 'Could not create Solara-Rust instance.')
+	} finally {
+		creating.value = false
+	}
+	if (created && status.value === 'download') {
+		await installForInstance(created.id)
 	}
 }
 
-async function playInstance(instanceId: string) {
+async function playOrInstallInstance(instanceId: string) {
+	if (status.value === 'installing' || status.value === 'playing') return
+	if (status.value === 'download' || status.value === 'check-failed') {
+		const installed = await installForInstance(instanceId)
+		if (!installed || status.value !== 'ready') return
+	}
 	if (status.value !== 'ready') return
 	error.value = ''
+	activeInstanceId.value = instanceId
 	status.value = 'playing'
-	progressText.value = ''
+	progressText.value = 'Checking Minecraft 26.4.1 files…'
 	progressPct.value = null
 	try {
 		await ensureProgressListener()
@@ -124,6 +134,7 @@ async function playInstance(instanceId: string) {
 	}
 	progressText.value = ''
 	progressPct.value = null
+	activeInstanceId.value = null
 	await refresh()
 }
 
@@ -143,18 +154,20 @@ import { BoxesIcon, DownloadIcon, PlayIcon, SpinnerIcon, TrashIcon } from '@modr
 import { Button, IconButton } from '@/solara-ui'
 import { computed, onMounted } from 'vue'
 
-const labels: Record<Status, string> = {
-	unknown: 'Checking…',
-	checking: 'Checking…',
-	'check-failed': 'Retry',
-	download: 'Install Solara-Rust',
-	installing: 'Installing…',
-	ready: 'Quick Play',
-	playing: 'Running…',
+const busy = computed(() => status.value === 'installing' || status.value === 'playing')
+
+function rowLabel(instanceId: string): string {
+	if (activeInstanceId.value === instanceId) {
+		if (status.value === 'installing') return 'Installing…'
+		if (status.value === 'playing') {
+			return progressText.value && progressText.value !== 'Starting Solara-Rust…'
+				? 'Preparing…'
+				: 'Running…'
+		}
+	}
+	if (status.value === 'download') return 'Install & Play'
+	return 'Play'
 }
-const busy = computed(() =>
-	['unknown', 'checking', 'installing', 'playing'].includes(status.value),
-)
 
 onMounted(() => {
 	if (status.value === 'unknown' || status.value === 'download' || status.value === 'ready') {
@@ -169,26 +182,18 @@ onMounted(() => {
 		class="mt-3.5 rounded-2xl border border-solid border-surface-5 bg-surface-2 p-5"
 		aria-label="Solara-Rust"
 	>
-		<div class="flex flex-wrap items-center justify-between gap-4">
-			<div class="flex items-center gap-3.5">
-				<div
-					class="flex size-11 shrink-0 items-center justify-center rounded-xl border border-solid border-surface-5 bg-surface-3 text-brand"
-				>
-					<BoxesIcon class="size-5" aria-hidden="true" />
-				</div>
-				<div class="flex flex-col gap-1">
-					<strong class="text-base text-contrast">Solara-Rust</strong>
-					<p class="m-0 text-xs text-secondary">
-						Native Rust engine for Java 26.4.1 · Uses your licensed Minecraft account
-					</p>
-				</div>
+		<div class="flex items-center gap-3.5">
+			<div
+				class="flex size-11 shrink-0 items-center justify-center rounded-xl border border-solid border-surface-5 bg-surface-3 text-brand"
+			>
+				<BoxesIcon class="size-5" aria-hidden="true" />
 			</div>
-			<Button type="colored" color="brand" :disabled="busy" @click="primaryAction">
-				<SpinnerIcon v-if="busy" class="size-4 animate-spin" aria-hidden="true" />
-				<DownloadIcon v-else-if="status === 'download'" class="size-4" aria-hidden="true" />
-				<PlayIcon v-else-if="status === 'ready'" class="size-4" aria-hidden="true" />
-				{{ labels[status] }}
-			</Button>
+			<div class="flex flex-col gap-1">
+				<strong class="text-base text-contrast">Solara-Rust</strong>
+				<p class="m-0 text-xs text-secondary">
+					Create an instance first — files download inside your instance when you create or play it.
+				</p>
+			</div>
 		</div>
 
 		<form class="mt-4 flex flex-wrap items-center gap-2.5" @submit.prevent="createInstance">
@@ -199,9 +204,9 @@ onMounted(() => {
 				placeholder="New Solara-Rust instance name"
 				aria-label="New Solara-Rust instance name"
 				class="min-w-48 flex-1 rounded-xl border border-solid border-surface-5 bg-surface-1 px-3 py-2 text-sm text-contrast placeholder:text-secondary focus:border-brand focus:outline-none"
-				:disabled="busy"
+				:disabled="creating"
 			/>
-			<Button type="outlined" native-type="submit" :disabled="busy || !newInstanceName.trim()">
+			<Button type="colored" color="brand" native-type="submit" :disabled="creating || !newInstanceName.trim()">
 				Create Instance
 			</Button>
 		</form>
@@ -210,51 +215,68 @@ onMounted(() => {
 			<li
 				v-for="inst in instances"
 				:key="inst.id"
-				class="flex items-center justify-between gap-3 rounded-xl border border-solid border-surface-5 bg-surface-1 px-3.5 py-2.5"
+				class="flex flex-col gap-2.5 rounded-xl border border-solid border-surface-5 bg-surface-1 px-3.5 py-2.5"
 			>
-				<div class="flex items-center gap-2">
-					<strong class="text-sm text-contrast">{{ inst.name }}</strong>
-					<span class="text-xs text-secondary">{{ inst.game_version }}</span>
+				<div class="flex items-center justify-between gap-3">
+					<div class="flex items-center gap-2">
+						<strong class="text-sm text-contrast">{{ inst.name }}</strong>
+						<span class="text-xs text-secondary">{{ inst.game_version }}</span>
+					</div>
+					<div class="flex items-center gap-2">
+						<Button
+							type="colored"
+							color="brand"
+							size="sm"
+							:disabled="busy || status === 'unknown' || status === 'checking'"
+							@click="playOrInstallInstance(inst.id)"
+						>
+							<SpinnerIcon
+								v-if="activeInstanceId === inst.id && busy"
+								class="size-3.5 animate-spin"
+								aria-hidden="true"
+							/>
+							<DownloadIcon
+								v-else-if="status === 'download'"
+								class="size-3.5"
+								aria-hidden="true"
+							/>
+							<PlayIcon v-else class="size-3.5" aria-hidden="true" />
+							{{ rowLabel(inst.id) }}
+						</Button>
+						<IconButton
+							type="quiet"
+							size="sm"
+							:circular="false"
+							:disabled="activeInstanceId === inst.id && busy"
+							label="Delete instance"
+							@click="deleteInstance(inst.id)"
+						>
+							<TrashIcon class="size-3.5" aria-hidden="true" />
+						</IconButton>
+					</div>
 				</div>
-				<div class="flex items-center gap-2">
-					<Button
-						type="colored"
-						color="brand"
-						size="sm"
-						:disabled="busy || status !== 'ready'"
-						@click="playInstance(inst.id)"
-					>
-						<PlayIcon class="size-3.5" aria-hidden="true" />
-						Play
-					</Button>
-					<IconButton
-						type="quiet"
-						size="sm"
-						:circular="false"
-						:disabled="busy"
-						label="Delete instance"
-						@click="deleteInstance(inst.id)"
-					>
-						<TrashIcon class="size-3.5" aria-hidden="true" />
-					</IconButton>
+
+				<div
+					v-if="activeInstanceId === inst.id && progressText"
+					class="flex flex-col gap-1"
+					role="status"
+				>
+					<div class="flex items-center justify-between gap-2 text-xs text-contrast">
+						<span class="truncate">{{ progressText }}</span>
+						<span v-if="progressPct !== null" class="shrink-0 font-semibold text-brand">
+							{{ progressPct }}%
+						</span>
+					</div>
+					<div class="h-2 overflow-hidden rounded-full bg-surface-4">
+						<div
+							class="h-full rounded-full bg-brand transition-[width] duration-200"
+							:style="{ width: `${progressPct ?? 100}%` }"
+						/>
+					</div>
 				</div>
 			</li>
 		</ul>
 
-		<div v-if="progressText" class="mt-3 flex flex-col gap-1.5" role="status">
-			<div class="flex items-center justify-between gap-2 text-xs text-secondary">
-				<span class="truncate">{{ progressText }}</span>
-				<span v-if="progressPct !== null">{{ progressPct }}%</span>
-			</div>
-			<div class="h-1.5 overflow-hidden rounded-full bg-surface-4">
-				<div
-					class="h-full rounded-full bg-brand transition-[width] duration-200"
-					:style="{ width: `${progressPct ?? 100}%` }"
-				/>
-			</div>
-		</div>
-
 		<p v-if="error" class="mb-0 mt-3 text-sm text-red" role="alert">{{ error }}</p>
-		<span v-else class="sr-only" role="status">{{ labels[status] }}</span>
 	</section>
 </template>

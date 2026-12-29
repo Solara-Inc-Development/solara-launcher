@@ -27,7 +27,8 @@ pub fn build_http_client() -> anyhow::Result<reqwest::Client> {
     reqwest::Client::builder()
         .user_agent(SOLARA_CORE_USER_AGENT)
         .connect_timeout(std::time::Duration::from_secs(15))
-        .timeout(std::time::Duration::from_secs(180))
+        .read_timeout(std::time::Duration::from_secs(30))
+        .timeout(std::time::Duration::from_secs(300))
         .build()
         .map_err(Into::into)
 }
