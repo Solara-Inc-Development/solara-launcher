@@ -1,0 +1,11 @@
+{
+  "tag": "alpha-V-0.0.132",
+  "commit": "78241553eba66f3472750c652e10b3095ac07ba3",
+  "sha256": {
+    "solaralauncher.exe": "ac0820b7186f0ef9b26be047e5c55fb51e61ed3209490b075f14773402808993",
+    "source.zip": "8fc87add84b7196c77e0fcedd9d9aae11bbf30169edd2191c9c36c05e47fbb45"
+  },
+  "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRM2xoRlMrM3FaaDhiUERmc21Pck9Ub0hqdVhqcXFJU1BIYUVrL0JVbGNsaVBzK0daZWNZY0VRN1RNNC9WSlgwVVZRNW9sVUdReFB6YnZ3QTQrUGQ1dEN0VlN0OS9LWUFFPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4NTQxNzgyCWZpbGU6c29sYXJhbGF1bmNoZXIuZXhlCXZlcnNpb246MC4wLjEzMi1hbHBoYQpvOHIzZjRWSlZtb0MrZlhYUDdtRmdEaW1zU3A0YVV4VFkzRTNzMU9KVFRuQjRMSzEyOUdPZjVEUUg5b3FRM3JtdzdpRWw4UzhMM2FHNEpXTkhNMnpCZz09Cg==",
+  "notes": "Restores the launcher interface and behavior from Alpha V-0.0.130.",
+  "publishedAt": "2026-12-29T10:56:22.681Z"
+}
