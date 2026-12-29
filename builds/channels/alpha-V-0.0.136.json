@@ -1,0 +1,11 @@
+{
+  "tag": "alpha-V-0.0.136",
+  "commit": "8a04db177146c3e6f6749b71a8bf160ad2a4dcda",
+  "sha256": {
+    "solaralauncher.exe": "9955f8a93ea81588c443ed58454d7c2f4d6863c817d35ed7e0609b5d1b802fbe",
+    "source.zip": "6515870c1c2f8d0ae43b9b688ed4a6adaddda86831e31180e22b081b63cebf19"
+  },
+  "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRM2xoRlMrM3FaaDNIUHZ6c0Z5WVNnd2dUU1JDWHpGTS81b2l2alVhOFBsZHJ3aEVBNncxYUZraUQxVlNRbVRTQm9OVHZJb0FYN3VQTmRKRWZmK3dNM3dONTk2dmNVaHdnPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4NTYzMzg1CWZpbGU6c29sYXJhbGF1bmNoZXIuZXhlCXZlcnNpb246MC4wLjEzNi1hbHBoYQpsSytuUnM2YXFNYlZBM1JhTDgwWFY0Rzg0R042ZC9RQlBjb3FsS3ozR0owZjQySVZLQzZKUnp5UmdHSm8wazFId2JKNzUveDdEQXJUN0VKaEswNkNEQT09Cg==",
+  "notes": "Adds Solara-Rust instances directly into Library and sidebar Quick Access (shared reactive state, live inline progress, one-click Install & Play / Play / Delete) and enables parallel release codegen.",
+  "publishedAt": "2026-12-29T16:56:25.766Z"
+}
