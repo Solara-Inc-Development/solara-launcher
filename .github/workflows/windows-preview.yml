@@ -1,5 +1,5 @@
 name: Build Windows testing candidate
-# Opt-in Alpha candidate for the verified Solara Rust v0.1.4 download and play flow.
+# Opt-in Alpha candidate for Minecraft Rust in Create Instance.
 on:
   workflow_dispatch:
   push:

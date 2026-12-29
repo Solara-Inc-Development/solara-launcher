@@ -10,7 +10,11 @@
 		@hide="handleHide"
 		@after-hide="emit('after-hide')"
 		@after-show="emit('after-show')"
-	/>
+	>
+		<template v-if="$slots['instance-option']" #after-stage="{ id }">
+			<slot v-if="type === 'instance' && id === 'setup-type'" name="instance-option" />
+		</template>
+	</MultiStageModal>
 </template>
 
 <script setup lang="ts">

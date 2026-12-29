@@ -1014,3 +1014,7 @@ This is development work, not a public V-0.0.01 release. Windows installation, l
 ## Alpha · Native playtest
 
 Developer Options now installs and verifies both Solara Rust v0.1.4 executables on Windows x64. The desktop process checks the active Java profile and sends a session through a private pipe. It keeps native saves separate and no longer deletes old native directories at startup.
+
+## Alpha · Minecraft Rust in Create Instance
+
+Moved the download and play controls to Create Instance and granted the main launcher window access to check, install, and launch the Rust build. Existing native worlds and downloads are preserved.

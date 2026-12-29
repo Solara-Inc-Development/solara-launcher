@@ -30,48 +30,7 @@ async function readBuild() {
 	}
 }
 
-const installed = ref(false)
-const phase = ref<'checking' | 'ready' | 'installing' | 'playing'>('checking')
-const nativeError = ref('')
-const nativeBusy = computed(() => phase.value !== 'ready')
-const nativeLabel = computed(() => {
-	switch (phase.value) {
-		case 'checking': return 'Checking files…'
-		case 'installing': return 'Downloading and verifying…'
-		case 'playing': return 'Opening or running…'
-		default: return installed.value ? 'Play Solara Rust' : 'Download Solara Rust'
-	}
-})
-async function checkNative() {
-	try {
-		installed.value = await invoke<boolean>('plugin:solara-core|native_ready')
-	} catch {
-		nativeError.value = 'Could not check local files. Try installing again.'
-	} finally {
-		phase.value = 'ready'
-	}
-}
-
-async function nativeAction() {
-	if (nativeBusy.value || locked.value) return
-	nativeError.value = ''
-	const play = installed.value
-	phase.value = play ? 'playing' : 'installing'
-	busy.value = true
-	try {
-		await invoke(play ? 'plugin:solara-core|native_play' : 'plugin:solara-core|native_install')
-	} catch (cause) {
-		nativeError.value = (cause as { message?: string })?.message || 'Could not open Solara. Please retry.'
-	} finally {
-		await checkNative()
-		busy.value = false
-	}
-}
-
-onMounted(async () => {
-	await readBuild()
-	if (build.value?.alpha) await checkNative()
-})
+onMounted(readBuild)
 
 async function switchChannel() {
 	if (!build.value?.canSwitch || locked.value) return
@@ -134,17 +93,6 @@ async function copyBuild() {
 			<span>Installed build</span>
 			<strong v-if="build">{{ channel }} <span class="version">{{ build.currentVersion }}</span></strong>
 		</div>
-		<div v-if="build?.alpha" class="native-panel">
-			<h3>Solara Rust <span class="version">v0.1.4</span></h3>
-			<p>Try the native client and local server for Java 26.3. Play requires a signed-in Minecraft Java account. Worlds are saved separately from your Java instances.</p>
-			<div class="controls">
-				<button type="button" :disabled="locked || nativeBusy" @click="nativeAction">
-					{{ nativeLabel }}
-				</button>
-				<span v-if="installed && !nativeBusy" role="status">Client and server verified</span>
-			</div>
-			<p v-if="nativeError" role="alert">{{ nativeError }}</p>
-		</div>
 		<div class="release-option">
 			<div>
 				<h3>Alpha releases</h3>
@@ -187,8 +135,6 @@ h3 { margin: 0 0 .3rem; font-size: 1rem; }
 p { margin: 0; line-height: 1.55; font-size: .82rem; }
 .hint { padding: .8rem 1rem; border-inline-start: 3px solid var(--color-brand); background: var(--color-bg-raised); }
 .controls { flex-wrap: wrap; }
-.native-panel { display: grid; gap: .75rem; background: var(--color-bg-raised); padding: 1rem; border-radius: .75rem; }
-.native-panel button { background: var(--color-brand); color: var(--color-brand-inverted); }
 button { background: var(--color-button-bg); color: var(--color-contrast); border: 0; font: inherit; font-weight: 700; cursor: pointer; }
 .controls button { border-radius: .65rem; padding: .65rem .9rem; }
 button:hover:enabled { filter: brightness(1.15); }

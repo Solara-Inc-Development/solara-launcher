@@ -196,7 +196,7 @@ pub fn snapshot() -> Value {
 }
 
 async fn idle() -> bool {
-    if !READY.load(Ordering::SeqCst) {
+    if !READY.load(Ordering::SeqCst) || crate::api::solara_core::native_is_busy() {
         return false;
     }
     matches!(theseus::process::get_all().await, Ok(items) if items.is_empty())
