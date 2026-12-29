@@ -159,6 +159,6 @@ pub async fn native_session() -> anyhow::Result<(
         profile.id.to_string(),
         account.access_token,
         state.directories.assets_dir(),
-        state.directories.version_dir("26.3").join("26.3.jar"),
+        state.directories.version_dir("26.4.1").join("26.4.1.jar"),
     ))
 }

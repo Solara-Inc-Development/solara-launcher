@@ -1,5 +1,5 @@
 name: Build Windows testing candidate
-# Opt-in Alpha candidate pinning Solara-Rust v0.1.5 with native instance management.
+# Opt-in Alpha candidate pinning Solara-Rust v0.2.0 (MC 26.4.1, Launch API v0.1.3) in Create Instance.
 on:
   workflow_dispatch:
   push:

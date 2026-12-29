@@ -29,6 +29,7 @@ use tauri::{Emitter, Runtime};
 use tokio::sync::OnceCell;
 
 pub const SOLARA_INSTALL_PROGRESS_EVENT: &str = "solara-core://install-progress";
+pub const SOLARA_NATIVE_PROGRESS_EVENT: &str = "solara-core://native-progress";
 
 static HTTP_CLIENT: OnceLock<reqwest::Client> = OnceLock::new();
 static DEFAULT_STORE: OnceCell<SolaraStore> = OnceCell::const_new();
@@ -75,18 +76,43 @@ pub struct SolaraCoreStatus {
 
 static NATIVE_LOCK: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
+fn native_progress_cb<R: Runtime>(
+    app: &tauri::AppHandle<R>,
+) -> solara_core::native::NativeProgressCallback {
+    let app = app.clone();
+    Arc::new(move |ev| {
+        let _ = app.emit(SOLARA_NATIVE_PROGRESS_EVENT, ev);
+    })
+}
+
+async fn resolve_native_java_home() -> Result<PathBuf> {
+    let major = solara_core::native::JAVA_MAJOR;
+    if let Ok(list) = theseus::jre::find_filtered_jres(Some(major)).await
+        && let Some(found) = list.first()
+    {
+        return Ok(solara_core::native::java_home_from_executable(
+            std::path::Path::new(&found.path),
+        )?);
+    }
+    let installed = theseus::jre::auto_install_java(major)
+        .await
+        .map_err(|_| anyhow::anyhow!("Could not install Java {major} needed to prepare Solara-Rust."))?;
+    Ok(solara_core::native::java_home_from_executable(&installed)?)
+}
+
 #[tauri::command]
 pub async fn native_ready() -> Result<bool> {
     Ok(solara_core::native::ready(&resolve_root_dir(None)).await?)
 }
 
 #[tauri::command]
-pub async fn native_install() -> Result<()> {
+pub async fn native_install<R: Runtime>(app: tauri::AppHandle<R>) -> Result<()> {
     let _guard = NATIVE_LOCK
         .try_lock()
-        .map_err(|_| anyhow::anyhow!("Solara is already busy."))?;
+        .map_err(|_| anyhow::anyhow!("Solara-Rust is already busy."))?;
     let http = http_client()?;
-    solara_core::native::install(&resolve_root_dir(None), &http)
+    let cb = native_progress_cb(&app);
+    solara_core::native::install(&resolve_root_dir(None), &http, Some(cb))
         .await
         .map_err(|_| {
             anyhow::anyhow!("Download verification failed. Check your connection and disk space.")
@@ -95,11 +121,11 @@ pub async fn native_install() -> Result<()> {
 }
 
 #[tauri::command]
-pub async fn native_play() -> Result<()> {
+pub async fn native_play<R: Runtime>(app: tauri::AppHandle<R>) -> Result<()> {
     let _guard = NATIVE_LOCK
         .try_lock()
-        .map_err(|_| anyhow::anyhow!("Solara is already busy."))?;
-    let (name, id, token, assets, jar) =
+        .map_err(|_| anyhow::anyhow!("Solara-Rust is already busy."))?;
+    let (name, id, token, _assets, _jar) =
         theseus::minecraft_auth::native_session()
             .await
             .map_err(|_| {
@@ -107,18 +133,19 @@ pub async fn native_play() -> Result<()> {
                     "Sign in with a licensed Minecraft Java account and check your connection."
                 )
             })?;
-    let paths = resolve_root_dir(None);
-    let assets = if assets.join("indexes").is_dir() {
-        assets
-    } else {
-        paths.assets_dir()
-    };
-    let jar = if jar.is_file() {
-        jar
-    } else {
-        paths.version_jar("26.3")
-    };
-    solara_core::native::launch(paths, name, id, token, assets, jar).await?;
+    let http = http_client()?;
+    let cb = native_progress_cb(&app);
+    let java_home = resolve_native_java_home().await?;
+    solara_core::native::launch(
+        resolve_root_dir(None),
+        &http,
+        name,
+        id,
+        token,
+        java_home,
+        Some(cb),
+    )
+    .await?;
     Ok(())
 }
 
@@ -138,11 +165,14 @@ pub async fn native_delete_instance(instance_id: String) -> Result<bool> {
 }
 
 #[tauri::command]
-pub async fn native_play_instance(instance_id: String) -> Result<()> {
+pub async fn native_play_instance<R: Runtime>(
+    app: tauri::AppHandle<R>,
+    instance_id: String,
+) -> Result<()> {
     let _guard = NATIVE_LOCK
         .try_lock()
-        .map_err(|_| anyhow::anyhow!("Solara is already busy."))?;
-    let (name, id, token, assets, jar) =
+        .map_err(|_| anyhow::anyhow!("Solara-Rust is already busy."))?;
+    let (name, id, token, _assets, _jar) =
         theseus::minecraft_auth::native_session()
             .await
             .map_err(|_| {
@@ -150,18 +180,20 @@ pub async fn native_play_instance(instance_id: String) -> Result<()> {
                     "Sign in with a licensed Minecraft Java account and check your connection."
                 )
             })?;
-    let paths = resolve_root_dir(None);
-    let assets = if assets.join("indexes").is_dir() {
-        assets
-    } else {
-        paths.assets_dir()
-    };
-    let jar = if jar.is_file() {
-        jar
-    } else {
-        paths.version_jar("26.3")
-    };
-    solara_core::native::launch_instance(paths, instance_id, name, id, token, assets, jar).await?;
+    let http = http_client()?;
+    let cb = native_progress_cb(&app);
+    let java_home = resolve_native_java_home().await?;
+    solara_core::native::launch_instance(
+        resolve_root_dir(None),
+        &http,
+        instance_id,
+        name,
+        id,
+        token,
+        java_home,
+        Some(cb),
+    )
+    .await?;
     Ok(())
 }
 

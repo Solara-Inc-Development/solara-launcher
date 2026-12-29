@@ -72,6 +72,7 @@
 		></progress>
 
 		<component :is="currentStage?.stageContent" :key="currentStage?.id" />
+		<slot name="after-stage" :id="resolveCtxFn(currentStage.id, context)" />
 
 		<template #actions>
 			<div
