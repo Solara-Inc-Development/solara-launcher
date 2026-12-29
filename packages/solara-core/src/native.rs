@@ -3,15 +3,18 @@ use crate::{
     hash::{sha256_hex, verify_sha256_file},
     paths::SolaraPaths,
 };
-use anyhow::{Context, Result, ensure};
+use anyhow::{Context, Result, bail, ensure};
+use serde::{Deserialize, Serialize};
 use std::{
     io::{Cursor, Read, Write},
     path::{Path, PathBuf},
     process::{Command, Stdio},
+    time::{SystemTime, UNIX_EPOCH},
 };
 use tokio::fs;
 
-const RELEASE: &str = "v0.1.4";
+const RELEASE: &str = "v0.1.5";
+const GAME_VERSION: &str = "26.3";
 const MAX_BYTES: usize = 64 * 1024 * 1024;
 struct Product {
     name: &'static str,
@@ -19,17 +22,163 @@ struct Product {
     exe: &'static str,
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct NativeInstance {
+    pub id: String,
+    pub name: String,
+    pub game_version: String,
+    pub created_at: i64,
+    pub last_played_at: Option<i64>,
+}
+
+fn now_unix_secs() -> i64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_secs() as i64)
+        .unwrap_or(0)
+}
+
+fn instances_root(paths: &SolaraPaths) -> PathBuf {
+    paths.root.join("native-instances")
+}
+
+fn instances_manifest(paths: &SolaraPaths) -> PathBuf {
+    instances_root(paths).join("instances.json")
+}
+
+fn sanitize_instance_id(raw: &str) -> String {
+    let mut slug = String::new();
+    let mut prev_sep = false;
+    for ch in raw.trim().chars() {
+        let lower = ch.to_ascii_lowercase();
+        if lower.is_ascii_alphanumeric() {
+            slug.push(lower);
+            prev_sep = false;
+        } else if !prev_sep && !slug.is_empty() {
+            slug.push('-');
+            prev_sep = true;
+        }
+    }
+    let slug = slug.trim_matches('-').to_string();
+    if slug.is_empty() {
+        "solara-world".into()
+    } else {
+        slug
+    }
+}
+
+fn validate_instance_id(id: &str) -> Result<()> {
+    ensure!(
+        !id.is_empty()
+            && !id.contains('/')
+            && !id.contains('\\')
+            && !id.contains("..")
+            && id
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_'),
+        "Invalid instance identifier"
+    );
+    Ok(())
+}
+
+async fn save_instances_manifest(paths: &SolaraPaths, items: &[NativeInstance]) -> Result<()> {
+    let root = instances_root(paths);
+    fs::create_dir_all(&root).await?;
+    let bytes = serde_json::to_vec_pretty(items)?;
+    let dest = instances_manifest(paths);
+    let temp = root.join(format!("instances-{}.tmp", uuid::Uuid::new_v4()));
+    fs::write(&temp, &bytes).await?;
+    fs::rename(&temp, &dest).await?;
+    Ok(())
+}
+
+pub async fn list_instances(paths: &SolaraPaths) -> Result<Vec<NativeInstance>> {
+    let manifest = instances_manifest(paths);
+    if !manifest.is_file() {
+        return Ok(Vec::new());
+    }
+    let raw = fs::read(&manifest).await?;
+    let mut items: Vec<NativeInstance> = serde_json::from_slice(&raw).unwrap_or_default();
+    items.sort_by(|a, b| b.created_at.cmp(&a.created_at));
+    Ok(items)
+}
+
+pub async fn create_instance(paths: &SolaraPaths, name: &str) -> Result<NativeInstance> {
+    let clean_name = name.trim();
+    ensure!(!clean_name.is_empty(), "Enter an instance name");
+    ensure!(
+        clean_name.chars().count() <= 48,
+        "Instance name is too long"
+    );
+    let mut items = list_instances(paths).await?;
+    let base = sanitize_instance_id(clean_name);
+    let mut id = base.clone();
+    let mut n = 2u32;
+    while items.iter().any(|it| it.id == id) {
+        id = format!("{base}-{n}");
+        n += 1;
+    }
+    let dir = instances_root(paths).join(&id);
+    fs::create_dir_all(&dir).await?;
+    let record = NativeInstance {
+        id,
+        name: clean_name.to_string(),
+        game_version: GAME_VERSION.to_string(),
+        created_at: now_unix_secs(),
+        last_played_at: None,
+    };
+    items.push(record.clone());
+    save_instances_manifest(paths, &items).await?;
+    Ok(record)
+}
+
+pub async fn delete_instance(paths: &SolaraPaths, instance_id: &str) -> Result<bool> {
+    validate_instance_id(instance_id)?;
+    let mut items = list_instances(paths).await?;
+    let before = items.len();
+    items.retain(|it| it.id != instance_id);
+    if items.len() == before {
+        return Ok(false);
+    }
+    save_instances_manifest(paths, &items).await?;
+    let dir = instances_root(paths).join(instance_id);
+    if dir.is_dir() {
+        let _ = fs::remove_dir_all(&dir).await;
+    }
+    Ok(true)
+}
+
+pub async fn launch_instance(
+    paths: SolaraPaths,
+    instance_id: String,
+    username: String,
+    id: String,
+    token: String,
+    assets: PathBuf,
+    jar: PathBuf,
+) -> Result<()> {
+    validate_instance_id(&instance_id)?;
+    let mut items = list_instances(&paths).await?;
+    let Some(entry) = items.iter_mut().find(|it| it.id == instance_id) else {
+        bail!("Instance not found");
+    };
+    entry.last_played_at = Some(now_unix_secs());
+    save_instances_manifest(&paths, &items).await?;
+    let game_dir = instances_root(&paths).join(&instance_id);
+    launch_with_game_dir(paths, game_dir, username, id, token, assets, jar).await
+}
+
 // Pinned by the signed launcher. Re-check both installed executables on every launch.
 const PRODUCTS: [Product; 2] = [
     Product {
         name: "solara-client",
-        archive: "bf44e641bcc2859d0523350ef1285ca3fba8819968df9c7964b614a829597b13",
-        exe: "6c022c772fa1039b609115a23462feef353306637c1d40c0f07865deb55a5d83",
+        archive: "e263a7b6c08993f86085e829aae984384fbf22a03415f70f491933082abf393e",
+        exe: "1a402c3ea33b8280561e17931bd26b3f8d1609efaa3f09fa115affb66109c60d",
     },
     Product {
         name: "solara-server",
-        archive: "4736933c98912014f175ccedfb20ec94ac745747bb9f037545a5ed3ef70a7b9a",
-        exe: "a241f4bc0718d23b07097d069d0f470f0b95d3713d8894398228471aa83375a0",
+        archive: "8eb8a7eeb51ea0ec50d0719631019cf85ae3ee406cb78d0097c3ca0b12f918e4",
+        exe: "b1e1986e4515a7cd91b3f812bfd4e94dfc264e4cdf3bb9f9f40622fc20157717",
     },
 ];
 
@@ -114,13 +263,25 @@ pub async fn launch(
     assets: PathBuf,
     jar: PathBuf,
 ) -> Result<()> {
+    let game = paths.root.join("native-worlds");
+    launch_with_game_dir(paths, game, username, id, token, assets, jar).await
+}
+
+async fn launch_with_game_dir(
+    paths: SolaraPaths,
+    game: PathBuf,
+    username: String,
+    id: String,
+    token: String,
+    assets: PathBuf,
+    jar: PathBuf,
+) -> Result<()> {
     ensure!(
         !token.trim().is_empty() && !token.contains(['\n', '\r']),
         "Sign in again"
     );
-    ensure!(ready(&paths).await?, "Repair the native installation first");
+    ensure!(ready(&paths).await?, "Repair the installation first");
     let dir = directory(&paths);
-    let game = paths.root.join("native-worlds");
     fs::create_dir_all(&game).await?;
     tokio::task::spawn_blocking(move || {
         let mut cmd = launch_command(&dir, &game, &username, &id);
@@ -208,6 +369,24 @@ mod tests {
             before,
             std::fs::metadata(&server).unwrap().modified().unwrap()
         );
+    }
+
+    #[tokio::test]
+    async fn native_instance_lifecycle_and_path_traversal_guard() {
+        let temp = tempfile::tempdir().unwrap();
+        let paths = SolaraPaths::new(temp.path());
+        assert!(list_instances(&paths).await.unwrap().is_empty());
+
+        let first = create_instance(&paths, "Survival 26.3!").await.unwrap();
+        assert_eq!(first.id, "survival-26-3");
+        assert_eq!(first.game_version, "26.3");
+        let second = create_instance(&paths, "Survival 26.3!").await.unwrap();
+        assert_eq!(second.id, "survival-26-3-2");
+        assert_eq!(list_instances(&paths).await.unwrap().len(), 2);
+
+        assert!(delete_instance(&paths, "../escape").await.is_err());
+        assert!(delete_instance(&paths, &first.id).await.unwrap());
+        assert_eq!(list_instances(&paths).await.unwrap().len(), 1);
     }
 
     #[tokio::test]

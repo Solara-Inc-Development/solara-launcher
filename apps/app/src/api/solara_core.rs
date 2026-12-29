@@ -122,12 +122,59 @@ pub async fn native_play() -> Result<()> {
     Ok(())
 }
 
+#[tauri::command]
+pub async fn native_list_instances() -> Result<Vec<solara_core::native::NativeInstance>> {
+    Ok(solara_core::native::list_instances(&resolve_root_dir(None)).await?)
+}
+
+#[tauri::command]
+pub async fn native_create_instance(name: String) -> Result<solara_core::native::NativeInstance> {
+    Ok(solara_core::native::create_instance(&resolve_root_dir(None), &name).await?)
+}
+
+#[tauri::command]
+pub async fn native_delete_instance(instance_id: String) -> Result<bool> {
+    Ok(solara_core::native::delete_instance(&resolve_root_dir(None), &instance_id).await?)
+}
+
+#[tauri::command]
+pub async fn native_play_instance(instance_id: String) -> Result<()> {
+    let _guard = NATIVE_LOCK
+        .try_lock()
+        .map_err(|_| anyhow::anyhow!("Solara is already busy."))?;
+    let (name, id, token, assets, jar) =
+        theseus::minecraft_auth::native_session()
+            .await
+            .map_err(|_| {
+                anyhow::anyhow!(
+                    "Sign in with a licensed Minecraft Java account and check your connection."
+                )
+            })?;
+    let paths = resolve_root_dir(None);
+    let assets = if assets.join("indexes").is_dir() {
+        assets
+    } else {
+        paths.assets_dir()
+    };
+    let jar = if jar.is_file() {
+        jar
+    } else {
+        paths.version_jar("26.3")
+    };
+    solara_core::native::launch_instance(paths, instance_id, name, id, token, assets, jar).await?;
+    Ok(())
+}
+
 pub fn init<R: Runtime>() -> TauriPlugin<R> {
     tauri::plugin::Builder::new("solara-core")
         .invoke_handler(tauri::generate_handler![
             native_ready,
             native_install,
             native_play,
+            native_list_instances,
+            native_create_instance,
+            native_delete_instance,
+            native_play_instance,
             solara_core_status,
             solara_core_recommended_java,
             solara_core_discover_java_paths,

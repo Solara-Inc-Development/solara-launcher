@@ -1,5 +1,5 @@
 name: Build Windows testing candidate
-# Opt-in Alpha candidate restoring the V-0.0.130 interface and behavior.
+# Opt-in Alpha candidate pinning Solara-Rust v0.1.5 with native instance management.
 on:
   workflow_dispatch:
   push:
