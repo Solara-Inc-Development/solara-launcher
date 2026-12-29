@@ -1,5 +1,5 @@
 <script setup>
-import { EyeIcon, FolderOpenIcon, PlayIcon, SpinnerIcon, StopCircleIcon } from '@modrinth/assets'
+import { BoxesIcon, EyeIcon, FolderOpenIcon, PlayIcon, SpinnerIcon, StopCircleIcon } from '@modrinth/assets'
 import {
 	commonMessages,
 	ContextMenu,
@@ -25,6 +25,14 @@ import {
 	useQuickInstanceLimit,
 } from '@/composables/use-quick-instance-limit.ts'
 import { useHiddenInstances } from '@/features/library/hidden-instances/use-hidden-instances'
+import {
+	ensureSolaraRustLoaded,
+	playOrInstallSolaraRustInstance,
+	showSolaraRust,
+	solaraRustActiveId,
+	solaraRustBusy,
+	solaraRustInstances,
+} from '@/features/instances/use-solara-rust'
 import { trackEvent } from '@/helpers/analytics'
 import { getInstanceIconUrl, kill, run } from '@/helpers/instance'
 import { showInstanceInFolder } from '@/helpers/utils'
@@ -43,6 +51,7 @@ const instanceOptions = ref()
 const { ids: runningInstances } = useRunningGames()
 
 const { formatMessage } = useVIntl()
+ensureSolaraRustLoaded()
 
 const container = ref()
 let resizeObserver
@@ -356,7 +365,12 @@ function openContextMenu(event, instance) {
 
 <template>
 	<div class="flex min-h-0 flex-1 flex-col items-center w-full">
-		<span v-if="allInstances.length" class="nav-heading">{{ favoriteInstances.length ? 'Quick access' : 'Recent' }}</span>
+		<span
+			v-if="allInstances.length || (showSolaraRust && solaraRustInstances.length)"
+			class="nav-heading"
+		>
+			{{ favoriteInstances.length ? 'Quick access' : 'Recent' }}
+		</span>
 		<div ref="container" class="flex min-h-0 flex-1 flex-col items-center gap-1 w-full">
 			<div :aria-label="formatMessage(messages.title)" class="w-full flex flex-col items-center">
 				<TransitionGroup
@@ -397,6 +411,31 @@ function openContextMenu(event, instance) {
 						</div>
 					</NavButton>
 				</TransitionGroup>
+				<div
+					v-if="showSolaraRust && solaraRustInstances.length"
+					class="flex w-full shrink-0 flex-col items-center mt-0.5"
+				>
+					<NavButton
+						v-for="inst in solaraRustInstances"
+						:key="`solara-rust-${inst.id}`"
+						v-tooltip.right="`${inst.name} (Solara-Rust ${inst.game_version})`"
+						:label="inst.name"
+						class="quick-instance-item group relative"
+						:to="() => playOrInstallSolaraRustInstance(inst.id)"
+						:is-primary="() => route.path === '/library' && solaraRustActiveId === inst.id"
+					>
+						<div
+							class="flex size-7 items-center justify-center rounded-[9px] border border-solid border-surface-5 bg-surface-3 text-brand"
+						>
+							<SpinnerIcon
+								v-if="solaraRustActiveId === inst.id && solaraRustBusy"
+								class="size-4 animate-spin"
+								aria-hidden="true"
+							/>
+							<BoxesIcon v-else class="size-4" aria-hidden="true" />
+						</div>
+					</NavButton>
+				</div>
 			</div>
 			<ContextMenu ref="instanceOptions" :label="formatMessage(messages.instanceActions)" />
 			<div

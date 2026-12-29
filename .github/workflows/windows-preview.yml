@@ -1,5 +1,5 @@
 name: Build Windows testing candidate
-# Opt-in Alpha candidate: instance-first Solara-Rust v0.2.0 flow, shared MC cache, 32-way downloads, inline progress.
+# Opt-in Alpha candidate: Solara-Rust instances in Library & Quick Access, faster release codegen.
 on:
   workflow_dispatch:
   push:
