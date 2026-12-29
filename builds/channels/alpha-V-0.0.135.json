@@ -1,0 +1,11 @@
+{
+  "tag": "alpha-V-0.0.135",
+  "commit": "9d0fed5fb4b59e240d7e04a5ccf186096636dba4",
+  "sha256": {
+    "solaralauncher.exe": "31830346f0b8e83be230aee5e58cf0ca7e46a0aa05222c55c15e62947302672c",
+    "source.zip": "3f16d9b5c3934e1af36d293d0e6488285d9210802c7c96e8dcba690d59e58416"
+  },
+  "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRM2xoRlMrM3FaaCtlWGlLQ1J3VWdEM01yZ05FSS9vYTJESmpsbTdIK0o5R3R1ZHVyQ3QxQnNhU0NvTFdMRGRiYUUydDc3WDg2Wm1PMDJXT0xtc1FuTFdQOWdxZmVGRXdnPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4NTYxNTM0CWZpbGU6c29sYXJhbGF1bmNoZXIuZXhlCXZlcnNpb246MC4wLjEzNS1hbHBoYQowOEg5UTljUVorQy9vL0QxMmt4OUZwRmZOZ0xPdWp4ZEN1OWFLWVM2Kzh3UjRkajNkKyswbEVpQlpkZjBwSTl6dStSbk45ay8rcm9NU3B4LzJZWHZDdz09Cg==",
+  "notes": "Instance-first Solara-Rust flow (create instance first, download/prepare inline inside the instance row with matching percentage), shared launcher meta/ cache reuse, 32-way asset downloads with 30s read timeout, and progress updates every 16 assets.",
+  "publishedAt": "2026-12-29T16:25:35.155Z"
+}
