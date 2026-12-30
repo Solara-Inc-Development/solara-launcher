@@ -30,6 +30,7 @@ use tokio::sync::OnceCell;
 
 pub const SOLARA_INSTALL_PROGRESS_EVENT: &str = "solara-core://install-progress";
 pub const SOLARA_NATIVE_PROGRESS_EVENT: &str = "solara-core://native-progress";
+pub const SOLARA_NATIVE_LOG_EVENT: &str = "solara-core://native-log";
 
 static HTTP_CLIENT: OnceLock<reqwest::Client> = OnceLock::new();
 static DEFAULT_STORE: OnceCell<SolaraStore> = OnceCell::const_new();
@@ -82,6 +83,15 @@ fn native_progress_cb<R: Runtime>(
     let app = app.clone();
     Arc::new(move |ev| {
         let _ = app.emit(SOLARA_NATIVE_PROGRESS_EVENT, ev);
+    })
+}
+
+fn native_log_cb<R: Runtime>(
+    app: &tauri::AppHandle<R>,
+) -> solara_core::native::NativeLogCallback {
+    let app = app.clone();
+    Arc::new(move |ev| {
+        let _ = app.emit(SOLARA_NATIVE_LOG_EVENT, ev);
     })
 }
 
@@ -155,18 +165,76 @@ pub async fn native_play<R: Runtime>(app: tauri::AppHandle<R>) -> Result<()> {
 }
 
 #[tauri::command]
+pub async fn native_list_versions() -> Result<Vec<solara_core::native::NativeVersionInfo>> {
+    let http = http_client()?;
+    Ok(solara_core::native::list_versions(&http).await?)
+}
+
+#[tauri::command]
 pub async fn native_list_instances() -> Result<Vec<solara_core::native::NativeInstance>> {
     Ok(solara_core::native::list_instances(&resolve_root_dir(None)).await?)
 }
 
 #[tauri::command]
-pub async fn native_create_instance(name: String) -> Result<solara_core::native::NativeInstance> {
-    Ok(solara_core::native::create_instance(&resolve_root_dir(None), &name).await?)
+pub async fn native_get_instance(
+    instance_id: String,
+) -> Result<solara_core::native::NativeInstanceDetails> {
+    Ok(solara_core::native::get_instance_details(&resolve_root_dir(None), &instance_id).await?)
+}
+
+#[tauri::command]
+pub async fn native_create_instance(
+    name: String,
+    game_version: Option<String>,
+) -> Result<solara_core::native::NativeInstance> {
+    Ok(solara_core::native::create_instance(
+        &resolve_root_dir(None),
+        &name,
+        game_version.as_deref(),
+    )
+    .await?)
+}
+
+#[tauri::command]
+pub async fn native_update_instance(
+    instance_id: String,
+    name: Option<String>,
+    game_version: Option<String>,
+) -> Result<solara_core::native::NativeInstance> {
+    Ok(solara_core::native::update_instance(
+        &resolve_root_dir(None),
+        &instance_id,
+        name.as_deref(),
+        game_version.as_deref(),
+    )
+    .await?)
 }
 
 #[tauri::command]
 pub async fn native_delete_instance(instance_id: String) -> Result<bool> {
     Ok(solara_core::native::delete_instance(&resolve_root_dir(None), &instance_id).await?)
+}
+
+#[tauri::command]
+pub async fn native_install_instance<R: Runtime>(
+    app: tauri::AppHandle<R>,
+    instance_id: String,
+    force_fresh: Option<bool>,
+) -> Result<solara_core::native::InstalledRuntimeMeta> {
+    let _guard = NATIVE_LOCK
+        .try_lock()
+        .map_err(|_| anyhow::anyhow!("Solara-Rust is already busy."))?;
+    let http = http_client()?;
+    let cb = native_progress_cb(&app);
+    let meta = solara_core::native::sync_instance_runtime(
+        &resolve_root_dir(None),
+        &http,
+        &instance_id,
+        force_fresh.unwrap_or(false),
+        Some(cb),
+    )
+    .await?;
+    Ok(meta)
 }
 
 #[tauri::command]
@@ -191,6 +259,7 @@ pub async fn native_play_instance<R: Runtime>(
         .map(|root| SolaraPaths::new(root.to_path_buf()));
     let http = http_client()?;
     let cb = native_progress_cb(&app);
+    let logs = native_log_cb(&app);
     let java_home = resolve_native_java_home().await?;
     solara_core::native::launch_instance(
         resolve_root_dir(None),
@@ -202,6 +271,7 @@ pub async fn native_play_instance<R: Runtime>(
         token,
         java_home,
         Some(cb),
+        Some(logs),
     )
     .await?;
     Ok(())
@@ -213,9 +283,13 @@ pub fn init<R: Runtime>() -> TauriPlugin<R> {
             native_ready,
             native_install,
             native_play,
+            native_list_versions,
             native_list_instances,
+            native_get_instance,
             native_create_instance,
+            native_update_instance,
             native_delete_instance,
+            native_install_instance,
             native_play_instance,
             solara_core_status,
             solara_core_recommended_java,

@@ -2,7 +2,6 @@
 import DeskArt from '@/components/ui/DeskArt.vue'
 import {
 	BoxesIcon,
-	DownloadIcon,
 	LibraryIcon,
 	ListIcon,
 	ImageIcon,
@@ -42,6 +41,7 @@ import { useHiddenInstances } from '@/features/library/hidden-instances/use-hidd
 import {
 	deleteSolaraRustInstance,
 	ensureSolaraRustLoaded,
+	openSolaraRustFolder,
 	playOrInstallSolaraRustInstance,
 	showSolaraRust,
 	solaraRustActiveId,
@@ -314,10 +314,15 @@ function openBrowseModpacks() {
 				<div
 					v-for="inst in solaraRustInstances"
 					:key="`solara-rust-${inst.id}`"
-					class="flex flex-col gap-3 rounded-2xl border border-solid border-surface-5 bg-surface-2 p-4"
+					class="solara-library-card flex flex-col gap-3 rounded-2xl border border-solid border-surface-4 bg-surface-2 p-4"
 				>
 					<div class="flex items-center justify-between gap-3">
-						<div class="flex min-w-0 items-center gap-3">
+						<button
+							type="button"
+							class="flex min-w-0 flex-1 cursor-pointer items-center gap-3 border-0 bg-transparent p-0 text-left"
+							:aria-label="`Manage ${inst.name}`"
+							@click="router.push(`/solara-rust/${encodeURIComponent(inst.id)}`)"
+						>
 							<div
 								class="flex size-10 shrink-0 items-center justify-center rounded-xl border border-solid border-surface-5 bg-surface-3 text-brand"
 							>
@@ -325,9 +330,12 @@ function openBrowseModpacks() {
 							</div>
 							<div class="min-w-0">
 								<strong class="block truncate text-sm text-contrast">{{ inst.name }}</strong>
-								<span class="text-xs text-secondary">Solara-Rust · {{ inst.game_version }}</span>
+								<span class="block truncate text-xs text-secondary">
+									Solara-Rust · {{ inst.game_version }}
+									<template v-if="inst.installed_build"> · {{ inst.installed_build }}</template>
+								</span>
 							</div>
-						</div>
+						</button>
 						<div class="flex shrink-0 items-center gap-1.5">
 							<Button
 								type="colored"
@@ -345,14 +353,18 @@ function openBrowseModpacks() {
 									class="size-3.5 animate-spin"
 									aria-hidden="true"
 								/>
-								<DownloadIcon
-									v-else-if="solaraRustStatus === 'download'"
-									class="size-3.5"
-									aria-hidden="true"
-								/>
 								<PlayIcon v-else class="size-3.5" aria-hidden="true" />
 								{{ solaraRustRowLabel(inst.id) }}
 							</Button>
+							<IconButton
+								type="quiet"
+								size="sm"
+								:circular="false"
+								label="Open folder"
+								@click="openSolaraRustFolder(inst.id)"
+							>
+								<FolderOpenIcon class="size-3.5" aria-hidden="true" />
+							</IconButton>
 							<IconButton
 								type="quiet"
 								size="sm"

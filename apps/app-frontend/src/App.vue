@@ -1803,7 +1803,15 @@ provideAppUpdateDownloadProgress(appUpdateDownload)
 			@browse-modpacks="handleBrowseModpacks"
 		>
 			<template #instance-option>
-				<SolaraRustOption v-if="showSolaraRust" />
+				<SolaraRustOption
+					v-if="showSolaraRust"
+					@created="
+						(inst) => {
+							installationModal?.hide()
+							void router.push(`/solara-rust/${encodeURIComponent(inst.id)}`)
+						}
+					"
+				/>
 			</template>
 		</CreationFlowModal>
 		<IconEditorModal

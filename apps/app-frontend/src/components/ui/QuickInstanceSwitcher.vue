@@ -27,7 +27,6 @@ import {
 import { useHiddenInstances } from '@/features/library/hidden-instances/use-hidden-instances'
 import {
 	ensureSolaraRustLoaded,
-	playOrInstallSolaraRustInstance,
 	showSolaraRust,
 	solaraRustActiveId,
 	solaraRustBusy,
@@ -421,8 +420,8 @@ function openContextMenu(event, instance) {
 						v-tooltip.right="`${inst.name} (Solara-Rust ${inst.game_version})`"
 						:label="inst.name"
 						class="quick-instance-item group relative"
-						:to="() => playOrInstallSolaraRustInstance(inst.id)"
-						:is-primary="() => route.path === '/library' && solaraRustActiveId === inst.id"
+						:to="`/solara-rust/${encodeURIComponent(inst.id)}`"
+						:is-primary="() => route.path.startsWith(`/solara-rust/${encodeURIComponent(inst.id)}`)"
 					>
 						<div
 							class="flex size-7 items-center justify-center rounded-[9px] border border-solid border-surface-5 bg-surface-3 text-brand"
