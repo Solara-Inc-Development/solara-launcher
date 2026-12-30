@@ -5,11 +5,10 @@ import {
 	LoaderCircleIcon,
 	TrashIcon } from '@modrinth/assets'
 import {
-	Button,
 	defineMessages,
-	injectNotificationManager,
-	Toggle,
-	useVIntl } from '@modrinth/ui'
+	useVIntl,
+} from '@modrinth/ui'
+import { Toggle, Button, injectNotificationManager } from '@/solara-ui'
 import { useMutation, useQueryClient } from '@tanstack/vue-query'
 import { ref } from 'vue'
 

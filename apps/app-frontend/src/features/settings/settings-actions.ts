@@ -1,4 +1,4 @@
-import { createContext } from '@modrinth/ui'
+import { createContext } from '@/solara-ui'
 
 export type InstanceDefaultsTab = 'java' | 'window' | 'hooks'
 

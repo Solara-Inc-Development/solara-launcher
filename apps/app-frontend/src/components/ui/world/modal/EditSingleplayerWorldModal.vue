@@ -1,14 +1,16 @@
 <script setup lang="ts">
 import { ChevronRightIcon, SaveIcon, UndoIcon, XIcon } from '@modrinth/assets'
 import {
-	Avatar,
-	Button,
 	commonMessages,
 	defineMessages,
-	injectNotificationManager,
-	Input,
 	useVIntl,
 } from '@modrinth/ui'
+import {
+	Button,
+	Input,
+	Avatar,
+	injectNotificationManager,
+} from '@/solara-ui'
 import { computed, ref } from 'vue'
 
 import ModalWrapper from '@/components/ui/modal/ModalWrapper.vue'

@@ -1,20 +1,24 @@
 <script setup lang="ts">
 import DeskArt from '@/components/ui/DeskArt.vue'
 import {
+	BoxesIcon,
 	LibraryIcon,
 	ListIcon,
 	ImageIcon,
 	GridIcon,
 	FolderOpenIcon,
 	HomeIcon,
+	PlayIcon,
 	StarIcon,
 	PackageIcon,
 	PlusIcon,
 	SearchIcon,
 	SpinnerIcon,
+	TrashIcon,
 	XIcon,
 } from '@modrinth/assets'
-import { Button, Combobox, injectNotificationManager } from '@modrinth/ui'
+import { Combobox } from '@modrinth/ui'
+import { Button, IconButton, injectNotificationManager } from '@/solara-ui'
 import { useQuery } from '@tanstack/vue-query'
 import dayjs from 'dayjs'
 import { computed, inject, ref, watchEffect } from 'vue'
@@ -34,12 +38,29 @@ import {
 import { showInstanceInFolder } from '@/helpers/utils.js'
 import Instance from '@/components/ui/Instance.vue'
 import { useHiddenInstances } from '@/features/library/hidden-instances/use-hidden-instances'
+import {
+	deleteSolaraRustInstance,
+	ensureSolaraRustLoaded,
+	openSolaraRustFolder,
+	playOrInstallSolaraRustInstance,
+	showSolaraRust,
+	solaraRustActiveId,
+	solaraRustBusy,
+	solaraRustError,
+	solaraRustInstances,
+	solaraRustProgressPct,
+	solaraRustProgressText,
+	solaraRustRowLabel,
+	solaraRustStatus,
+} from '@/features/instances/use-solara-rust'
 import { instanceListQueryOptions } from '@/pages/instance/query-options'
 import { useRootBreadcrumb } from '@/shared/breadcrumbs'
 
 defineOptions({
 	name: 'LibraryPage',
 })
+
+ensureSolaraRustLoaded()
 
 useRootBreadcrumb({
 	slot: 'root',
@@ -279,6 +300,106 @@ function openBrowseModpacks() {
 			</div>
 		</section>
 
+		<!-- Solara-Rust native instances -->
+		<section
+			v-if="showSolaraRust && solaraRustInstances.length"
+			class="mb-4 flex flex-col gap-2.5"
+			aria-label="Solara-Rust Instances"
+		>
+			<div class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-secondary">
+				<BoxesIcon class="size-3.5 text-brand" aria-hidden="true" />
+				<span>Solara-Rust</span>
+			</div>
+			<div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+				<div
+					v-for="inst in solaraRustInstances"
+					:key="`solara-rust-${inst.id}`"
+					class="solara-library-card flex flex-col gap-3 rounded-2xl border border-solid border-surface-4 bg-surface-2 p-4"
+				>
+					<div class="flex items-center justify-between gap-3">
+						<button
+							type="button"
+							class="flex min-w-0 flex-1 cursor-pointer items-center gap-3 border-0 bg-transparent p-0 text-left"
+							:aria-label="`Manage ${inst.name}`"
+							@click="router.push(`/solara-rust/${encodeURIComponent(inst.id)}`)"
+						>
+							<div
+								class="flex size-10 shrink-0 items-center justify-center rounded-xl border border-solid border-surface-5 bg-surface-3 text-brand"
+							>
+								<BoxesIcon class="size-5" aria-hidden="true" />
+							</div>
+							<div class="min-w-0">
+								<strong class="block truncate text-sm text-contrast">{{ inst.name }}</strong>
+								<span class="block truncate text-xs text-secondary">
+									Solara-Rust · {{ inst.game_version }}
+									<template v-if="inst.installed_build"> · {{ inst.installed_build }}</template>
+								</span>
+							</div>
+						</button>
+						<div class="flex shrink-0 items-center gap-1.5">
+							<Button
+								type="colored"
+								color="brand"
+								size="sm"
+								:disabled="
+									solaraRustBusy ||
+									solaraRustStatus === 'unknown' ||
+									solaraRustStatus === 'checking'
+								"
+								@click="playOrInstallSolaraRustInstance(inst.id)"
+							>
+								<SpinnerIcon
+									v-if="solaraRustActiveId === inst.id && solaraRustBusy"
+									class="size-3.5 animate-spin"
+									aria-hidden="true"
+								/>
+								<PlayIcon v-else class="size-3.5" aria-hidden="true" />
+								{{ solaraRustRowLabel(inst.id) }}
+							</Button>
+							<IconButton
+								type="quiet"
+								size="sm"
+								:circular="false"
+								label="Open folder"
+								@click="openSolaraRustFolder(inst.id)"
+							>
+								<FolderOpenIcon class="size-3.5" aria-hidden="true" />
+							</IconButton>
+							<IconButton
+								type="quiet"
+								size="sm"
+								:circular="false"
+								:disabled="solaraRustActiveId === inst.id && solaraRustBusy"
+								label="Delete instance"
+								@click="deleteSolaraRustInstance(inst.id)"
+							>
+								<TrashIcon class="size-3.5" aria-hidden="true" />
+							</IconButton>
+						</div>
+					</div>
+					<div
+						v-if="solaraRustActiveId === inst.id && solaraRustProgressText"
+						class="flex flex-col gap-1"
+						role="status"
+					>
+						<div class="flex items-center justify-between gap-2 text-xs text-contrast">
+							<span class="truncate">{{ solaraRustProgressText }}</span>
+							<span v-if="solaraRustProgressPct !== null" class="shrink-0 font-semibold text-brand">
+								{{ solaraRustProgressPct }}%
+							</span>
+						</div>
+						<div class="h-2 overflow-hidden rounded-full bg-surface-4">
+							<div
+								class="h-full rounded-full bg-brand transition-[width] duration-200"
+								:style="{ width: `${solaraRustProgressPct ?? 100}%` }"
+							/>
+						</div>
+					</div>
+				</div>
+			</div>
+			<p v-if="solaraRustError" class="m-0 text-sm text-red" role="alert">{{ solaraRustError }}</p>
+		</section>
+
 		<!-- Loading state -->
 		<div
 			v-if="instancesQuery.isPending.value && visibleInstances.length === 0"
@@ -298,7 +419,7 @@ function openBrowseModpacks() {
 			<Button @click="instancesQuery.refetch()">Retry</Button>
 		</div>
 		<div
-			v-else-if="visibleInstances.length === 0"
+			v-else-if="visibleInstances.length === 0 && !(showSolaraRust && solaraRustInstances.length)"
 			class="rounded-3xl bg-bg-raised px-6 py-16 flex flex-col items-center justify-center text-center gap-4"
 		>
 			<div class="size-16 rounded-2xl bg-brand/12 text-brand flex items-center justify-center">

@@ -18,6 +18,7 @@ pub mod process;
 pub mod reports;
 pub mod settings;
 pub mod shortcuts;
+pub mod solara_core;
 pub mod tags;
 mod thumbnails;
 pub mod users;

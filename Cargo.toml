@@ -215,6 +215,7 @@ opt-level = 3
 opt-level = "s"
 strip = false
 lto = "thin"
+codegen-units = 16
 
 [profile.test]
 inherits = "dev"

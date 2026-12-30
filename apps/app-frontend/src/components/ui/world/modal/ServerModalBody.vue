@@ -1,5 +1,11 @@
 <script setup lang="ts">
-import { Combobox, defineMessages, Input, type MessageDescriptor, useVIntl } from '@modrinth/ui'
+import {
+	Combobox,
+	defineMessages,
+	type MessageDescriptor,
+	useVIntl,
+} from '@modrinth/ui'
+import { Input } from '@/solara-ui'
 
 import type { ServerPackStatus } from '@/helpers/worlds.ts'
 

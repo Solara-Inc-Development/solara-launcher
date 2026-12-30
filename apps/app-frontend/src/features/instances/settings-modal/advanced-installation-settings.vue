@@ -21,7 +21,8 @@
 
 <script setup lang="ts">
 import { LinkIcon } from '@modrinth/assets'
-import { Accordion, Button, defineMessages, injectAuth, useVIntl } from '@modrinth/ui'
+import { defineMessages, injectAuth, useVIntl } from '@modrinth/ui'
+import { Accordion, Button } from '@/solara-ui'
 import { computed, ref } from 'vue'
 
 import { injectSharedInstance } from '@/pages/instance/shared-instance-context'

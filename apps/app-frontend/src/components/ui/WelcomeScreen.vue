@@ -1,6 +1,12 @@
 <script setup lang="ts">
 import { CircleSlashIcon, ImportIcon, PlusIcon } from '@modrinth/assets'
-import { Button, defineMessages, IntlFormatted, SplitButton, useVIntl } from '@modrinth/ui'
+import {
+	defineMessages,
+	IntlFormatted,
+	SplitButton,
+	useVIntl,
+} from '@modrinth/ui'
+import { Button } from '@/solara-ui'
 import { computed, inject, onMounted, onUnmounted, ref } from 'vue'
 
 import solaraMark from '@modrinth/assets/solara/logo.svg?url'

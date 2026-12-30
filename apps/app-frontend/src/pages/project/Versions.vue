@@ -75,13 +75,12 @@
 <script setup>
 import { CheckIcon, DownloadIcon, ExternalIcon } from '@modrinth/assets'
 import {
-	ButtonLink,
 	commonMessages,
 	defineMessages,
-	IconButton,
 	ProjectPageVersions,
 	useVIntl,
 } from '@modrinth/ui'
+import { ButtonLink, IconButton } from '@/solara-ui'
 import { useRoute } from 'vue-router'
 
 import { SwapIcon } from '@/assets/icons/index.js'

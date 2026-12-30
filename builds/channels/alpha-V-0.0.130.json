@@ -1,0 +1,11 @@
+{
+  "tag": "alpha-V-0.0.130",
+  "commit": "9c7e72fb2ee6a63cdec98610e7900ea066bda964",
+  "sha256": {
+    "solaralauncher.exe": "2c3599028b5209cc16a35ef42d7fa6dbd3df3d55cb92541f1080c2d990330a9b",
+    "source.zip": "330c6a13e35b10807032cba2c38a8042514aca4745219d06f472c12b6df9fd27"
+  },
+  "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRM2xoRlMrM3FaaDE0R014NU5iMHZoVW1wVzFxeDZsaTE5YXg2SDMyeTZFVmFnU3dkWDNJRjJvVm5mYk1hNmtnTjUxMzZCUCt3MTdiekluMURJMk5YeHR2UkNUTGR5Y2cwPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4NTI4MzU3CWZpbGU6c29sYXJhbGF1bmNoZXIuZXhlCXZlcnNpb246MC4wLjEzMC1hbHBoYQpuRHIxQzVtNFIrWmZkMmxUUFlYWWF6VXFpV0NFckp1ZU1HRW42MlZQWmcyNmtuZVBsaHZZUnlMeldIMUNGOWszeW1rclBoSmZTWGliOFZESTd4MmtDZz09Cg==",
+  "notes": "Solara Rust v0.1.4 is available under Settings > Developer Options. Download the verified client and local server, then play with a licensed Minecraft Java account. Your Java instances stay separate.",
+  "publishedAt": "2026-12-29T07:12:38.333Z"
+}

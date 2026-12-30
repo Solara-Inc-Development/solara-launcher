@@ -1,0 +1,11 @@
+{
+  "tag": "alpha-V-0.0.133",
+  "commit": "07f464476a676ae5c8c8fef7ecf71754253da3c0",
+  "sha256": {
+    "solaralauncher.exe": "af0f87e11f9843cad3a1417f58f477f015b08fbcd68128244a390ae3d06bd943",
+    "source.zip": "28b45d703f36cb04be52e944c81552998894c7868c77f15bf0f719936d785fa1"
+  },
+  "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRM2xoRlMrM3FaaHplcHdzNUNlYXd1ckd5dGxiSDRwTXQwZnZmb2JtYmdFSW1PV0JuWWNvaExyRkRnelVzYUM4NDVjK0JaUE02dVkvZUI5YkRFQkxTbUpPMEpmZVpJTUFrPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4NTQ1ODgyCWZpbGU6c29sYXJhbGF1bmNoZXIuZXhlCXZlcnNpb246MC4wLjEzMy1hbHBoYQo2V2xtZEdJS2t2VXRrWkh5bHU5ZnM0Y3d2V0FpaUd6UDJmMVJWM05sbitvcHZEbFJ1NnZMNk41aWpuSGVQL3oraFdPQVBRV3ZsS3RzUllURWhiU1ZBQT09Cg==",
+  "notes": "Pins Solara-Rust v0.1.5 (fixed singleplayer loading, runtime-textured Minecraft UI, panorama & item icons) and adds Create / Install / Play / Delete native instance management on Alpha.",
+  "publishedAt": "2026-12-29T12:04:42.870Z"
+}

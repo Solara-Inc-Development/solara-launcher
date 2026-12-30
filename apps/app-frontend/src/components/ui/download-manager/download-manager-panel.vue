@@ -1,7 +1,13 @@
 <script setup lang="ts">
 import DeskArt from '@/components/ui/DeskArt.vue'
 import { CheckIcon, DownloadIcon, TrashIcon } from '@modrinth/assets'
-import { defineMessages, injectPageContext, useFormatNumber, useScrollIndicator, useVIntl } from '@modrinth/ui'
+import {
+	defineMessages,
+	injectPageContext,
+	useFormatNumber,
+	useVIntl,
+} from '@modrinth/ui'
+import { useScrollIndicator } from '@/solara-ui'
 import { useResizeObserver } from '@vueuse/core'
 import { computed, ref, useTemplateRef, watch } from 'vue'
 

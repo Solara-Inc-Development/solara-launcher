@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { Button, defineMessages, NewModal, useVIntl } from '@modrinth/ui'
+import { defineMessages, NewModal, useVIntl } from '@modrinth/ui'
+import { Button } from '@/solara-ui'
 import { ref } from 'vue'
 
 const modal = ref<InstanceType<typeof NewModal>>()

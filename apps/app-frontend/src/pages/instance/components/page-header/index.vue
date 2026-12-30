@@ -257,11 +257,7 @@ import {
 	UnknownIcon,
 } from '@modrinth/assets'
 import {
-	Avatar,
-	Button,
-	type ButtonMenuOption,
 	commonMessages,
-	formatLoaderLabel,
 	PageHeaderBadgeItem,
 	type ServerLoader,
 	SplitButton,
@@ -269,6 +265,12 @@ import {
 	TeleportOverflowMenu,
 	useVIntl,
 } from '@modrinth/ui'
+import {
+	Button,
+	formatLoaderLabel,
+	type ButtonMenuOption,
+	Avatar,
+} from '@/solara-ui'
 import dayjs from 'dayjs'
 import relativeTime from 'dayjs/plugin/relativeTime'
 import { computed } from 'vue'

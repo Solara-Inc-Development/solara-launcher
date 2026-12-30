@@ -1,0 +1,11 @@
+{
+  "tag": "alpha-V-0.0.123",
+  "commit": "77caea594df9dfc8c6c4c50935479d54ae95b757",
+  "sha256": {
+    "solaralauncher.exe": "ae676598fc1ae60a5b66eb18c2b2a82b99eef4b49aaf977d59a3e82bb3a9bda3",
+    "source.zip": "34bb199d1e92a65cc0b2725a880cd2d0c1663fa2cd750784f0c8fb2eaa2542cb"
+  },
+  "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRM2xoRlMrM3FaaC9MZ2hJQTR4R08wajJLd3ZnLzF4Z2FIMlB3MWtQRkNpZVozYUdhMEphOWFvaFE0dUdMcnAwa1U2Y280Y1BiaE1HNFVoQm9qWHJ6cWFhMUllS1VkNUE0PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4MjI1Nzk5CWZpbGU6c29sYXJhbGF1bmNoZXIuZXhlCXZlcnNpb246MC4wLjEyMy1hbHBoYQp3NVFocFhXR0RVNHVMM0xiaG9UbjdSd1VkRnJYL09JZExoV0p1UGxoQTBmS3VmamhqOFBjYWJkSnVhc1c3ak50WE56VytzYU1mM3kzV2VISnUvUFREUT09Cg==",
+  "notes": "Alpha V-0.0.123: Upgraded 9 instance covers to detailed 320x144 2D pixel art and added 4 new biomes (Aurora fjord, Sky citadel, Lush cavern, Lantern shrine — 16 covers total). Auto-clears the Mojang auth-server warning banner as soon as connectivity returns (10s polling when offline, online/focus recheck, and inline Retry button). Removed fallback Solara banners from modpacks without their own banner. Pruned 65 dead Modrinth UI files plus Storybook/Wrangler configs (-7,050 lines), launched the independent solara-ui kit (74 imports migrated across 69 files), and completed solara-core Phases 4-6 (Vanilla/Fabric/Quilt install pipeline with retry/resume, lean SQLite store + hardened JVM launch builder, content verifier, Forge/NeoForge metadata, and read-only legacy migrator).",
+  "publishedAt": "2026-12-25T19:10:00.004Z"
+}

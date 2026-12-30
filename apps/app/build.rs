@@ -13,6 +13,22 @@ fn main() {
         tauri_build::Attributes::new()
             .codegen(tauri_build::CodegenContext::new())
             .plugin(
+                "solara-core",
+                InlinedPlugin::new().commands(&[
+                    "native_ready",
+                    "native_install",
+                    "native_play",
+                    "native_list_versions",
+                    "native_list_instances",
+                    "native_get_instance",
+                    "native_create_instance",
+                    "native_update_instance",
+                    "native_delete_instance",
+                    "native_install_instance",
+                    "native_play_instance",
+                ]),
+            )
+            .plugin(
                 "auth",
                 InlinedPlugin::new()
                     .commands(&[

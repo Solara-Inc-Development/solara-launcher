@@ -1,5 +1,6 @@
 <script setup>
-import { defineMessages, injectNotificationManager, Slider, useVIntl } from '@modrinth/ui'
+import { defineMessages, Slider, useVIntl } from '@modrinth/ui'
+import { injectNotificationManager } from '@/solara-ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { ref, watch } from 'vue'
 

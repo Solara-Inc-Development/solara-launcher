@@ -30,13 +30,13 @@
 <script setup lang="ts">
 import { PlusIcon, RightArrowIcon, XIcon } from '@modrinth/assets'
 import {
-	Button,
 	commonMessages,
 	defineMessages,
 	IntlFormatted,
 	NewModal,
 	useVIntl,
 } from '@modrinth/ui'
+import { Button } from '@/solara-ui'
 import { ref } from 'vue'
 
 const { formatMessage } = useVIntl()

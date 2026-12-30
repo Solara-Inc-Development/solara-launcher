@@ -142,10 +142,9 @@ import {
 import {
 	defineMessages,
 	FloatingMenu,
-	IconButton,
-	injectNotificationManager,
 	useVIntl,
 } from '@modrinth/ui'
+import { IconButton, injectNotificationManager } from '@/solara-ui'
 import { useQuery } from '@tanstack/vue-query'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'

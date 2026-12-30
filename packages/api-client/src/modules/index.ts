@@ -10,13 +10,9 @@ import { KyrosFilesV0Module } from './kyros/files/v0'
 import { KyrosFilesV1Module } from './kyros/files/v1'
 import { KyrosFlameAnvilV1Module } from './kyros/flameanvil/v1'
 import { LabrinthVersionsV2Module, LabrinthVersionsV3Module } from './labrinth'
-import { LabrinthAttributionInternalModule } from './labrinth/attribution/internal'
 import { LabrinthCollectionsModule } from './labrinth/collections'
-import { LabrinthExternalProjectsInternalModule } from './labrinth/external-projects/internal'
 import { LabrinthGeoIpModule } from './labrinth/geoip'
-import { LabrinthGlobalsInternalModule } from './labrinth/globals/internal'
 import { LabrinthImagesV3Module } from './labrinth/images/v3'
-import { LabrinthModerationInternalModule } from './labrinth/moderation/internal'
 import { LabrinthNotificationsV2Module } from './labrinth/notifications/v2'
 import { LabrinthProjectsV2Module } from './labrinth/projects/v2'
 import { LabrinthProjectsV3Module } from './labrinth/projects/v3'
@@ -27,8 +23,6 @@ import { LabrinthUsersV3Module } from './labrinth/users/v3'
 import { LauncherMetaManifestV0Module } from './launcher-meta/v0'
 import { MclogsInsightsV1Module } from './mclogs/insights/v1'
 import { MclogsLogsV1Module } from './mclogs/logs/v1'
-import { PaperVersionsV3Module } from './paper/v3'
-import { PurpurVersionsV2Module } from './purpur/v2'
 import { SharedInstancesInstancesV1Module } from './shared-instances/instances/v1'
 
 type ModuleConstructor = new (client: AbstractModrinthClient) => AbstractModule
@@ -50,13 +44,9 @@ export const MODULE_REGISTRY = {
 	kyros_files_v0: KyrosFilesV0Module,
 	kyros_files_v1: KyrosFilesV1Module,
 	kyros_flameanvil_v1: KyrosFlameAnvilV1Module,
-	labrinth_attribution_internal: LabrinthAttributionInternalModule,
 	labrinth_collections: LabrinthCollectionsModule,
-	labrinth_external_projects_internal: LabrinthExternalProjectsInternalModule,
 	labrinth_geoip: LabrinthGeoIpModule,
-	labrinth_globals_internal: LabrinthGlobalsInternalModule,
 	labrinth_images_v3: LabrinthImagesV3Module,
-	labrinth_moderation_internal: LabrinthModerationInternalModule,
 	labrinth_notifications_v2: LabrinthNotificationsV2Module,
 	labrinth_projects_v2: LabrinthProjectsV2Module,
 	labrinth_projects_v3: LabrinthProjectsV3Module,
@@ -66,8 +56,6 @@ export const MODULE_REGISTRY = {
 	labrinth_users_v3: LabrinthUsersV3Module,
 	labrinth_versions_v2: LabrinthVersionsV2Module,
 	labrinth_versions_v3: LabrinthVersionsV3Module,
-	paper_versions_v3: PaperVersionsV3Module,
-	purpur_versions_v2: PurpurVersionsV2Module,
 	sharedinstances_instances_v1: SharedInstancesInstancesV1Module,
 } as const satisfies Record<string, ModuleConstructor>
 

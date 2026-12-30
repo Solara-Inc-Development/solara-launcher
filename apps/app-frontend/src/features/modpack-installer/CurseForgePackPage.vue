@@ -11,7 +11,7 @@ import {
 	UpdatedIcon,
 	XIcon,
 } from '@modrinth/assets'
-import { Button, injectNotificationManager } from '@modrinth/ui'
+import { Button, injectNotificationManager } from '@/solara-ui'
 import { configuredXss } from '@modrinth/utils'
 import { openUrl } from '@tauri-apps/plugin-opener'
 import dayjs from 'dayjs'
@@ -331,15 +331,14 @@ onBeforeUnmount(() => {
 				<!-- Hero Banner + Header Card -->
 				<section class="overflow-hidden rounded-2xl border border-solid border-surface-5 bg-surface-3">
 					<div
+						v-if="detail.screenshots[0]?.url || detail.bannerUrl"
 						class="relative h-44 w-full overflow-hidden bg-surface-2"
 					>
 						<img
-							v-if="detail.screenshots[0]?.url || detail.bannerUrl"
 							:src="detail.screenshots[0]?.url || detail.bannerUrl!"
 							:alt="detail.name"
 							class="size-full object-cover"
 						/>
-						<img v-else class="fallback-cover" src="../home/canyon.png" alt="" />
 						<div class="solara-cf-hero-scrim pointer-events-none absolute inset-0" />
 					</div>
 

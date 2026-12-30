@@ -1,4 +1,4 @@
-import { injectNotificationManager } from '@modrinth/ui'
+import { injectNotificationManager } from '@/solara-ui'
 import { useQueryClient } from '@tanstack/vue-query'
 import { ref } from 'vue'
 

@@ -2,10 +2,10 @@ import type { Archon, Labrinth } from '@modrinth/api-client'
 import {
 	type BrowseInstallPlan,
 	type BrowseSelectedProject,
-	createContext,
 	type CreationFlowContextValue,
 	type UpdateChannelPolicy,
 } from '@modrinth/ui'
+import { createContext } from '@/solara-ui'
 import { computed, type ComputedRef, type Ref, ref } from 'vue'
 import { useRoute } from 'vue-router'
 

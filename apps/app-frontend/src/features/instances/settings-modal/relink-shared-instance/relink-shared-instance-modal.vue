@@ -101,15 +101,17 @@
 <script setup lang="ts">
 import { LeftArrowIcon, LinkIcon, SearchIcon, SpinnerIcon, XIcon } from '@modrinth/assets'
 import {
-	Admonition,
-	Button,
 	commonMessages,
 	defineMessages,
-	formatLoaderLabel,
-	Input,
 	NewModal,
 	useVIntl,
 } from '@modrinth/ui'
+import {
+	Admonition,
+	Button,
+	formatLoaderLabel,
+	Input,
+} from '@/solara-ui'
 import { useMutation, useQueryClient } from '@tanstack/vue-query'
 import { computed, ref } from 'vue'
 

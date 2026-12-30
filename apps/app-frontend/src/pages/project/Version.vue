@@ -108,15 +108,15 @@ import {
 	ReportIcon,
 	VersionIcon,
 } from '@modrinth/assets'
-import { BackToParentLink, Button, ButtonLink, TeleportOverflowMenu } from '@modrinth/ui'
+import { BackToParentLink, TeleportOverflowMenu } from '@modrinth/ui'
 import {
 	commonMessages,
 	defineMessages,
 	type DependencyContext,
-	useFormatBytes,
 	useVIntl,
 	VersionPage,
 } from '@modrinth/ui'
+import { useFormatBytes, Button, ButtonLink } from '@/solara-ui'
 import { computed, ref, shallowRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 

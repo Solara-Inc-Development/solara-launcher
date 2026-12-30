@@ -9,21 +9,23 @@ import {
 	StopCircleIcon,
 } from '@modrinth/assets'
 import {
-	Avatar,
-	BulletDivider,
-	Button,
-	type ButtonMenuOption,
 	commonMessages,
 	ContextMenu,
 	defineMessages,
-	injectNotificationManager,
 	SmartClickable,
-	TagItem,
 	TeleportOverflowMenu,
 	useFormatDateTime,
 	useRelativeTime,
 	useVIntl,
 } from '@modrinth/ui'
+import {
+	BulletDivider,
+	TagItem,
+	Button,
+	type ButtonMenuOption,
+	Avatar,
+	injectNotificationManager,
+} from '@/solara-ui'
 import { capitalizeString } from '@modrinth/utils/utils'
 import type { Dayjs } from 'dayjs'
 import { computed, onMounted, ref, useTemplateRef } from 'vue'

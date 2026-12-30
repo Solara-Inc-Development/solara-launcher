@@ -124,7 +124,12 @@
 </template>
 <script setup lang="ts">
 import { CompassIcon, PlusIcon, RefreshCwIcon, SearchIcon } from '@modrinth/assets'
-import { Button } from '@modrinth/ui'
+import {
+	Button,
+	Input,
+	injectNotificationManager,
+	ReadyTransition,
+} from '@/solara-ui'
 import {
 	commonMessages,
 	defineMessages,
@@ -132,9 +137,6 @@ import {
 	FilterPills,
 	GAME_MODES,
 	type GameVersion,
-	injectNotificationManager,
-	Input,
-	ReadyTransition,
 	useReadyState,
 	useVIntl,
 } from '@modrinth/ui'

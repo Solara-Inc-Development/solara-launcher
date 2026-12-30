@@ -32,7 +32,8 @@
 
 <script setup>
 import { SolaraIcon } from '@modrinth/assets'
-import { defineMessages, injectLoadingState, useVIntl } from '@modrinth/ui'
+import { defineMessages, useVIntl } from '@modrinth/ui'
+import { injectLoadingState } from '@/solara-ui'
 import { listen } from '@tauri-apps/api/event'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 

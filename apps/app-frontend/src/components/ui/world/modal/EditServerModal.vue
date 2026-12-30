@@ -1,13 +1,12 @@
 <script setup lang="ts">
 import { SaveIcon, XIcon } from '@modrinth/assets'
 import {
-	Button,
 	commonMessages,
 	defineMessage,
-	injectNotificationManager,
 	NewModal,
 	useVIntl,
 } from '@modrinth/ui'
+import { Button, injectNotificationManager } from '@/solara-ui'
 import { computed, ref } from 'vue'
 
 import HideFromHomeOption from '@/components/ui/world/modal/HideFromHomeOption.vue'

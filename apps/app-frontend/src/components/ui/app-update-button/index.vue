@@ -19,7 +19,8 @@
 
 <script setup lang="ts">
 import { DownloadIcon, RefreshCwIcon } from '@modrinth/assets'
-import { Button, defineMessages, useVIntl } from '@modrinth/ui'
+import { defineMessages, useVIntl } from '@modrinth/ui'
+import { Button } from '@/solara-ui'
 import { computed } from 'vue'
 
 import { appUpdateState } from '@/providers/app-update'

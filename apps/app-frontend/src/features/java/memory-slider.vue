@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { Button, commonMessages, Slider, useVIntl } from '@modrinth/ui'
+import { commonMessages, Slider, useVIntl } from '@modrinth/ui'
+import { Button } from '@/solara-ui'
 import { useQuery } from '@tanstack/vue-query'
 import { computed } from 'vue'
 

@@ -1,0 +1,11 @@
+{
+  "tag": "alpha-V-0.0.131",
+  "commit": "823e4aa797d5d084c62c9960ef4e0540e00c7939",
+  "sha256": {
+    "solaralauncher.exe": "76c379b492d9a61bd943ec7780cb221005a14c22784fabf16e0096d000e3a7d1",
+    "source.zip": "34dec0ac13624f0207ca4e59a3039aba0b0be8ae24286ed010e46f549459cfaa"
+  },
+  "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRM2xoRlMrM3FaaDR4Y292S09yMk1rQVRzQk9OZFhGM04wa0txWHBCMzJzZTNTaEI4dks2L1BkR2RkcnhraHdVV0k1MmQzRlN6dDArcmlkaVJIRkZLNFZKVndMbytPZWdJPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4NTM5NzEyCWZpbGU6c29sYXJhbGF1bmNoZXIuZXhlCXZlcnNpb246MC4wLjEzMS1hbHBoYQpuZ2gvbmFlU2Nma1BEZDlLYVR6Y2JHOG1TZ0dRZ2VoN2M3Y1FkYnlCeklENEQxZVBlWWRpUDV6ck1TK09mVGJ4YkVZb0UzUzFaaCtHL2MrbURRMHJEQT09Cg==",
+  "notes": "Open Create Instance and choose Minecraft Rust to download or play. This update fixes the native file check and picks up your existing Rust downloads and worlds.",
+  "publishedAt": "2026-12-29T10:21:53.470Z"
+}

@@ -341,24 +341,12 @@ async function check(browser, { width, theme, mode }) {
       page
         .locator('.library-land .desk-art .tail')
         .evaluate((el) => getComputedStyle(el).animationName)
-    const harbour = () =>
-      page
-        .locator('.harbour .airship')
-        .evaluate((el) => getComputedStyle(el).animationName)
-    assert.notEqual(await harbour(), 'none')
-    assert.ok((await page.locator('.harbour svg').boundingBox()).height > 64)
+    assert.equal(await page.locator('.harbour').count(), 0)
     assert.notEqual(await headerEffects(), 'none')
-    const mill = page.locator('[aria-label="Manage Willow Creek"]')
-    const rotor = () =>
-      mill
-        .locator('.sails')
-        .evaluate((el) => getComputedStyle(el).animationName)
-    await mill.hover()
-    assert.notEqual(await rotor(), 'none')
+    const play_card_hover = page.locator('[aria-label="Manage Willow Creek"]')
+    await play_card_hover.hover()
     await page.evaluate(() => window.dispatchEvent(new Event('blur')))
-    assert.equal(await harbour(), 'none')
     assert.equal(await headerEffects(), 'none')
-    assert.equal(await rotor(), 'none')
     await page.evaluate(() => window.dispatchEvent(new Event('focus')))
     const play = page.locator('.library-action button').first()
     await play.waitFor()
@@ -404,7 +392,7 @@ async function check(browser, { width, theme, mode }) {
     await page.locator('.solara-app-settings-content > *').first().waitFor()
     await page.waitForTimeout(550)
     await snap('settings')
-    assert.equal(await harbour(), 'none')
+    assert.equal(await page.locator('.harbour').count(), 0)
     assert.equal(await headerEffects(), 'none')
     assert.notEqual(
       await page

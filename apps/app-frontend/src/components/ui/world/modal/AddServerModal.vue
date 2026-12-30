@@ -1,13 +1,12 @@
 <script setup lang="ts">
 import { PlayIcon, PlusIcon, XIcon } from '@modrinth/assets'
 import {
-	Button,
 	commonMessages,
 	defineMessages,
-	injectNotificationManager,
 	NewModal,
 	useVIntl,
 } from '@modrinth/ui'
+import { Button, injectNotificationManager } from '@/solara-ui'
 import { ref } from 'vue'
 
 import ServerModalBody from '@/components/ui/world/modal/ServerModalBody.vue'

@@ -2,12 +2,10 @@
 import {
 	defineMessages,
 	injectAuth,
-	injectNotificationManager,
 	injectUserPreferences,
-	Toggle,
-	useSavable,
 	useVIntl,
 } from '@modrinth/ui'
+import { Toggle, useSavable, injectNotificationManager } from '@/solara-ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { onBeforeUnmount, onMounted } from 'vue'
 

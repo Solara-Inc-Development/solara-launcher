@@ -87,6 +87,11 @@ export default new createRouter({
 			],
 		},
 		{
+			path: '/solara-rust/:id',
+			name: 'SolaraRustInstance',
+			component: () => import('@/pages/instance/SolaraRustInstancePage.vue'),
+		},
+		{
 			path: '/instance/:id',
 			name: 'Instance',
 			component: () => import('@/pages/instance/layout.vue'),

@@ -37,38 +37,6 @@
 			</template>
 		</NewModal>
 
-		<EditUserModal v-if="variant === 'web'" ref="editUserModal" :user="user" :user-id="userId" />
-		<LockUserModal
-			v-if="variant === 'web' && isAdminViewing"
-			ref="lockUserModal"
-			:user="user"
-			:user-id="userId"
-		/>
-		<ForcePasswordResetModal
-			v-if="variant === 'web' && isAdminViewing"
-			ref="forcePasswordResetModal"
-			:user="user"
-			:user-id="userId"
-		/>
-		<Reset2faModal
-			v-if="variant === 'web' && isAdminViewing"
-			ref="reset2faModal"
-			:user="user"
-			:user-id="userId"
-		/>
-		<RestrictUserModal
-			v-if="variant === 'web' && isStaffViewing"
-			ref="restrictUserModal"
-			:user="user"
-			:user-id="userId"
-		/>
-
-		<RevokeSessionsModal
-			v-if="variant === 'web' && isAdminViewing"
-			ref="revokeSessionsModal"
-			:user="user"
-		/>
-
 		<NewModal
 			v-if="variant === 'web' && isStaffViewing"
 			ref="userDetailsModal"
@@ -222,12 +190,6 @@
 					@open-analytics="
 						openPath(`/dashboard/analytics?user=${encodeURIComponent(user.username)}`)
 					"
-					@edit-user="editUserModal?.show()"
-					@toggle-lock="toggleLock"
-					@restrict="restrictUserModal?.show()"
-					@revoke-sessions="revokeSessionsModal?.show()"
-					@force-password-reset="forcePasswordResetModal?.show()"
-					@reset2fa="reset2faModal?.show()"
 				>
 					<template v-if="$slots['header-details']" #badges>
 						<slot name="header-details" :user="user" />
@@ -480,12 +442,6 @@ import {
 	sortProjectTypes,
 } from '#ui/utils'
 
-import EditUserModal from './components/edit-user-modal.vue'
-import ForcePasswordResetModal from './components/force-password-reset-modal.vue'
-import LockUserModal from './components/lock-user-modal.vue'
-import Reset2faModal from './components/reset-2fa-modal.vue'
-import RestrictUserModal from './components/restrict-user-modal.vue'
-import RevokeSessionsModal from './components/revoke-sessions-modal.vue'
 import { blockedUsersQueryKey, injectUserProfile } from './providers'
 import { hasActivePride26Midas, hasPride26Badge, projectUserSorting } from './utils'
 
@@ -707,22 +663,6 @@ const messages = defineMessages({
 	blockUserErrorDescription: {
 		id: 'profile.block-user.error-description',
 		defaultMessage: 'An error occurred while blocking this user. Please try again.',
-	},
-	unlockUserSuccessTitle: {
-		id: 'profile.unlock-user.success-title',
-		defaultMessage: 'Account unlocked',
-	},
-	unlockUserSuccessDescription: {
-		id: 'profile.unlock-user.success-description',
-		defaultMessage: "{username}'s account has been unlocked.",
-	},
-	unlockUserErrorTitle: {
-		id: 'profile.unlock-user.error-title',
-		defaultMessage: 'Failed to unlock account',
-	},
-	unlockUserErrorDescription: {
-		id: 'profile.unlock-user.error-description',
-		defaultMessage: 'An error occurred while unlocking this account. Please try again.',
 	},
 })
 
@@ -1023,13 +963,7 @@ async function retryQueries(): Promise<void> {
 }
 
 const userDetailsModal = ref<ModalRef | null>(null)
-const editUserModal = ref<InstanceType<typeof EditUserModal> | null>(null)
-const lockUserModal = ref<InstanceType<typeof LockUserModal> | null>(null)
-const forcePasswordResetModal = ref<InstanceType<typeof ForcePasswordResetModal> | null>(null)
-const reset2faModal = ref<InstanceType<typeof Reset2faModal> | null>(null)
-const restrictUserModal = ref<InstanceType<typeof RestrictUserModal> | null>(null)
 const blockUserModal = ref<ModalRef | null>(null)
-const revokeSessionsModal = ref<InstanceType<typeof RevokeSessionsModal> | null>(null)
 const isBlockingUser = ref(false)
 const isUnblockingUser = ref(false)
 
@@ -1110,38 +1044,6 @@ async function unblockCurrentUser(): Promise<void> {
 		})
 	} finally {
 		isUnblockingUser.value = false
-	}
-}
-
-async function toggleLock(): Promise<void> {
-	if (!user.value) return
-
-	if (!user.value.lock) {
-		lockUserModal.value?.show()
-		return
-	}
-
-	const lockedUser = user.value
-	try {
-		await client.labrinth.moderation_internal.unlockUser(lockedUser.id)
-		await Promise.all(
-			[...new Set([props.userId, lockedUser.id])].map((id) =>
-				queryClient.invalidateQueries({ queryKey: ['user', id] }),
-			),
-		)
-		notificationManager.addNotification({
-			type: 'success',
-			title: formatMessage(messages.unlockUserSuccessTitle),
-			text: formatMessage(messages.unlockUserSuccessDescription, {
-				username: lockedUser.username,
-			}),
-		})
-	} catch {
-		notificationManager.addNotification({
-			type: 'error',
-			title: formatMessage(messages.unlockUserErrorTitle),
-			text: formatMessage(messages.unlockUserErrorDescription),
-		})
 	}
 }
 </script>

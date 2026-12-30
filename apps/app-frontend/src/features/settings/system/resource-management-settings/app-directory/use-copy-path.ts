@@ -1,4 +1,5 @@
-import { defineMessages, injectNotificationManager, useVIntl } from '@modrinth/ui'
+import { defineMessages, useVIntl } from '@modrinth/ui'
+import { injectNotificationManager } from '@/solara-ui'
 
 const messages = defineMessages({
 	copiedTitle: {

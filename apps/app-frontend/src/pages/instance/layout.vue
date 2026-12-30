@@ -149,10 +149,10 @@ import {
 	ConfirmModal,
 	ContextMenu,
 	defineMessages,
-	injectNotificationManager,
 	useLoadingBarToken,
 	useVIntl,
 } from '@modrinth/ui'
+import { injectNotificationManager } from '@/solara-ui'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { useOnline } from '@vueuse/core'
 import dayjs from 'dayjs'

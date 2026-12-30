@@ -1,0 +1,11 @@
+{
+  "tag": "alpha-V-0.0.129",
+  "commit": "ee19f9e8735a3474c224f0f4b8da7166e7216979",
+  "sha256": {
+    "solaralauncher.exe": "640413d467d1f285a2c7b32d80d197962d50b47c539aec7807b319d6ec3053b0",
+    "source.zip": "65b1c31b081ec88184b624833bbd2b701b986ee9638bbc35c4c6ce4fa7c34b28"
+  },
+  "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRM2xoRlMrM3FaaC9OVEJnRnFQTndBUy8zTFFOc1ZFa1NrUVlmN3BRK2Y2elU5OXJiMVhtY2JWVHRGbWd3RTUxeldJTGM3VWhmUnFEZ2pRajVNVjVnVXZFME52bTBJMFE4PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4NDU4NTI0CWZpbGU6c29sYXJhbGF1bmNoZXIuZXhlCXZlcnNpb246MC4wLjEyOS1hbHBoYQpyTFkxMWpZMk1mRWVkdXhUOWFJVW9IZGx6ZmluVVA3ZjZ6ZWZSVWtJdE5uT0wvS0t4Z3lTejBvMjJsaXdqUzk4UFdjS0pibUlVZGlrL28zSHVUZVBCQT09Cg==",
+  "notes": "Alpha V-0.0.129: Removed the native Solara-Client (Rust) preview and integration from the launcher, restored Developer Options to the clean V-0.0.127 state, and added safe automatic startup cleanup for any leftover solara-client folders.",
+  "publishedAt": "2026-12-28T11:48:45.001Z"
+}

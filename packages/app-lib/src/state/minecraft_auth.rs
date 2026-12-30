@@ -1020,6 +1020,18 @@ impl Credentials {
         )
     }
 
+    pub(crate) async fn verify_native_profile(&self) -> Option<MinecraftProfile> {
+        if self.access_token.trim().is_empty() {
+            return None;
+        }
+        let owned = minecraft_entitlements(&self.access_token).await.ok()?;
+        if owned.items.is_empty() {
+            return None;
+        }
+        let profile = minecraft_profile(&self.access_token).await.ok()?;
+        (profile.id == self.offline_profile.id && !profile.id.is_nil()).then_some(profile)
+    }
+
     #[tracing::instrument(skip(exec))]
     pub async fn get_default_credential(
         exec: impl sqlx::Executor<'_, Database = sqlx::Sqlite> + Copy,
@@ -1666,7 +1678,10 @@ async fn minecraft_profile(
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
-struct MinecraftEntitlements {}
+struct MinecraftEntitlements {
+    #[serde(default)]
+    items: Vec<serde_json::Value>,
+}
 
 #[tracing::instrument(skip(token))]
 async fn minecraft_entitlements(

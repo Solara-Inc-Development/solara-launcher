@@ -4,7 +4,10 @@ use anyhow::{Context, bail};
 use sha1::{Digest as _, Sha1};
 use sha2::Sha256;
 use std::path::Path;
+use std::sync::atomic::{AtomicU64, Ordering};
 use tokio::io::AsyncReadExt;
+
+static TMP_SEQ: AtomicU64 = AtomicU64::new(0);
 
 pub fn sha1_hex(bytes: &[u8]) -> String {
     let mut hasher = Sha1::new();
@@ -88,12 +91,14 @@ pub async fn write_verified_sha1(
         tokio::fs::create_dir_all(parent).await?;
     }
 
+    let seq = TMP_SEQ.fetch_add(1, Ordering::Relaxed);
     let tmp_name = format!(
-        ".{}.{}.tmp",
+        ".{}.{}.{}.tmp",
         dest.file_name()
             .and_then(|s| s.to_str())
             .unwrap_or("artifact"),
-        std::process::id()
+        std::process::id(),
+        seq
     );
     let tmp_path = dest.with_file_name(tmp_name);
     tokio::fs::write(&tmp_path, bytes).await?;

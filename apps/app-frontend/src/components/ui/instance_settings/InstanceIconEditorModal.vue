@@ -3,9 +3,9 @@ import type { IconConfig } from '@modrinth/api-client'
 import {
 	getIconSymbolAsset,
 	IconEditorModal,
-	injectNotificationManager,
 	renderStudioIconDataUrl,
 } from '@modrinth/ui'
+import { injectNotificationManager } from '@/solara-ui'
 import { ref } from 'vue'
 
 import { toError } from '@/helpers/errors'

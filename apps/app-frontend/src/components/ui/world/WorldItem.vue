@@ -20,17 +20,11 @@ import {
 	XIcon,
 } from '@modrinth/assets'
 import {
-	Avatar,
-	BulletDivider,
-	Button,
-	type ButtonMenuOption,
 	commonMessages,
 	ContextMenu,
 	defineMessages,
-	injectNotificationManager,
 	type MessageDescriptor,
 	SmartClickable,
-	TagItem,
 	TeleportOverflowMenu,
 	Tooltip,
 	useFormatDateTime,
@@ -38,6 +32,14 @@ import {
 	useRelativeTime,
 	useVIntl,
 } from '@modrinth/ui'
+import {
+	BulletDivider,
+	TagItem,
+	Button,
+	type ButtonMenuOption,
+	Avatar,
+	injectNotificationManager,
+} from '@/solara-ui'
 import { getPingLevel } from '@modrinth/utils/utils'
 import { autoToHTML } from '@sfirew/minecraft-motd-parser'
 import dayjs from 'dayjs'

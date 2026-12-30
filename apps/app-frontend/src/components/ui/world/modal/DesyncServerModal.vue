@@ -1,6 +1,12 @@
 <script setup lang="ts">
 import { LinkIcon, TrashIcon, XIcon } from '@modrinth/assets'
-import { Button, commonMessages, defineMessages, NewModal, useVIntl } from '@modrinth/ui'
+import {
+	commonMessages,
+	defineMessages,
+	NewModal,
+	useVIntl,
+} from '@modrinth/ui'
+import { Button } from '@/solara-ui'
 import { ref } from 'vue'
 
 import type { DesyncServerMode, ServerWorld } from '@/helpers/worlds'

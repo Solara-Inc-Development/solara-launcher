@@ -8,14 +8,16 @@ import {
 	XIcon,
 } from '@modrinth/assets'
 import {
-	Admonition,
-	Button,
-	type ButtonMenuOption,
 	defineMessages,
-	injectNotificationManager,
 	SplitButton,
 	useVIntl,
 } from '@modrinth/ui'
+import {
+	Admonition,
+	Button,
+	type ButtonMenuOption,
+	injectNotificationManager,
+} from '@/solara-ui'
 import { computed, onMounted, ref } from 'vue'
 
 import { getOS, openPath } from '@/helpers/utils.js'

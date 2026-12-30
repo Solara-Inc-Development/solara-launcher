@@ -1,9 +1,12 @@
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, triggerRef, watch } from 'vue'
 
 import { readPreference, savePreference } from './preferences'
+import aurora from './aurora.png'
 import bastion from './bastion.png'
 import blossom from './blossom.png'
 import canyon from './canyon.png'
+import cavern from './cavern.png'
+import citadel from './citadel.png'
 import day from './day.png'
 import dusk from './dusk.png'
 import embers from './embers.png'
@@ -16,6 +19,7 @@ import lookout from './lookout.png'
 import meadow from './meadow.png'
 import mushroom from './mushroom.png'
 import night from './night.png'
+import shrine from './shrine.png'
 import twilight from './twilight.png'
 
 export const scenes = { day, dusk, night, lookout }
@@ -41,6 +45,10 @@ export const covers = [
 	{ label: 'Endspire', src: endspire },
 	{ label: 'Crimson bastion', src: bastion },
 	{ label: 'Sunlit meadow', src: meadow },
+	{ label: 'Aurora fjord', src: aurora },
+	{ label: 'Sky citadel', src: citadel },
+	{ label: 'Lush cavern', src: cavern },
+	{ label: 'Lantern shrine', src: shrine },
 ]
 const overrides = shallowRef(new Map<string, string>())
 const assignedCovers = shallowRef(new Map<string, number>())
@@ -55,8 +63,7 @@ function baseCoverIndex(id: string): number {
 	for (const char of id) hash = (hash * 31 + char.charCodeAt(0)) >>> 0
 	// Keep world0..world3 mapping cleanly to the original 6 (world0 -> Grove)
 	if (/^world\d+$/.test(id)) return hash % 6
-	const secondary = ((hash >>> 13) ^ (hash >>> 5)) & 1
-	return ((hash % 6) + secondary * 6) % covers.length
+	return ((hash >>> 3) ^ (hash >>> 11)) % covers.length
 }
 
 function recomputeAssignedCovers() {

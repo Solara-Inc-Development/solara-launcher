@@ -15,7 +15,7 @@
 				<button
 					type="button"
 					:disabled="ctx.navigating.value"
-					class="solara-setup-card group flex min-h-[208px] cursor-pointer flex-col justify-between gap-4 rounded-2xl border border-solid border-surface-5 bg-surface-2 p-5 text-left transition-all disabled:cursor-not-allowed disabled:opacity-60"
+					class="solara-setup-card group flex min-h-[208px] cursor-pointer flex-col justify-between gap-4 rounded-2xl border border-solid border-surface-5 bg-surface-2 p-5 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-60"
 					@click="browseModpacks"
 				>
 					<div class="flex flex-col gap-3.5">
@@ -66,7 +66,7 @@
 				<button
 					type="button"
 					:disabled="ctx.navigating.value"
-					class="solara-setup-card group flex min-h-[208px] cursor-pointer flex-col justify-between gap-4 rounded-2xl border border-solid border-surface-5 bg-surface-2 p-5 text-left transition-all disabled:cursor-not-allowed disabled:opacity-60"
+					class="solara-setup-card group flex min-h-[208px] cursor-pointer flex-col justify-between gap-4 rounded-2xl border border-solid border-surface-5 bg-surface-2 p-5 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-60"
 					@click="setSetupType('custom')"
 				>
 					<div class="flex flex-col gap-3.5">

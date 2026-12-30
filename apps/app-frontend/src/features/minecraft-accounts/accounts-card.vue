@@ -98,13 +98,15 @@ import {
 	TrashIcon,
 } from '@modrinth/assets'
 import {
-	Accordion,
-	Avatar,
-	Button,
 	defineMessages,
-	IconButton,
 	useVIntl,
 } from '@modrinth/ui'
+import {
+	Accordion,
+	Button,
+	IconButton,
+	Avatar,
+} from '@/solara-ui'
 
 import { useMinecraftAccounts } from './use-minecraft-accounts'
 

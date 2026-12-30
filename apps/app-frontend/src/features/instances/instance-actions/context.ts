@@ -1,4 +1,4 @@
-import { createContext } from '@modrinth/ui'
+import { createContext } from '@/solara-ui'
 import { useTemplateRef } from 'vue'
 
 import type { GameInstance } from '@/helpers/types'

@@ -4,12 +4,10 @@ import {
 	commonMessages,
 	defineMessages,
 	FilePageLayout,
-	injectNotificationManager,
 	provideFileManager,
-	ReadyTransition,
-	useDebugLogger,
 	useVIntl,
 } from '@modrinth/ui'
+import { useDebugLogger, injectNotificationManager, ReadyTransition } from '@/solara-ui'
 import { useQuery } from '@tanstack/vue-query'
 import { invoke } from '@tauri-apps/api/core'
 import { computed, ref, watch } from 'vue'

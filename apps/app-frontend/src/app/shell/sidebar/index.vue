@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { defineMessages, useScrollIndicator, useVIntl } from '@modrinth/ui'
+import { defineMessages, useVIntl } from '@modrinth/ui'
+import { useScrollIndicator } from '@/solara-ui'
 import { OverlayScrollbars } from 'overlayscrollbars'
 import { computed, onMounted, onScopeDispose, ref } from 'vue'
 

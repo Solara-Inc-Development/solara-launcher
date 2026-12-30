@@ -16,12 +16,12 @@ import {
 	commonSettingsMessages,
 	defineMessage,
 	defineMessages,
-	injectNotificationManager,
 	NewModal,
 	ProgressBar,
 	UnsavedChangesPopup,
 	useVIntl,
 } from '@modrinth/ui'
+import { injectNotificationManager } from '@/solara-ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { getVersion } from '@tauri-apps/api/app'
 import { computed, defineAsyncComponent, ref } from 'vue'

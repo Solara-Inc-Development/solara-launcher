@@ -30,7 +30,6 @@ import {
 	getProjectVersionFilterQuery,
 	getSelectedInstallPreferences,
 	getTargetInstallPreferences,
-	injectNotificationManager,
 	isServerContentEnvironmentProjectType,
 	parseServerContentEnvironment,
 	preferencesDiffer,
@@ -40,9 +39,9 @@ import {
 	stripServerRuntimeInstallFilters,
 	stripServerRuntimeInstallOverrides,
 	useBrowseSearch,
-	useDebugLogger,
 	useVIntl,
 } from '@modrinth/ui'
+import { useDebugLogger, injectNotificationManager } from '@/solara-ui'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import type { Ref } from 'vue'
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'

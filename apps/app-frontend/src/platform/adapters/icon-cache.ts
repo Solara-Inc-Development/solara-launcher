@@ -1,4 +1,4 @@
-import type { IconCacheContext } from '@modrinth/ui'
+import type { IconCacheContext } from '@/solara-ui'
 import { convertFileSrc } from '@tauri-apps/api/core'
 
 import { cacheIconBytes, cacheRemoteIcon } from '@/platform/app-lib/icons/commands'

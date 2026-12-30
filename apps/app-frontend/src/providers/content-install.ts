@@ -3,12 +3,12 @@ import {
 	type ContentInstallInstance,
 	type ContentInstallProjectInfo,
 	type ContentItem,
-	createContext,
 	defineMessage,
 	getLatestMatchingInstallVersion,
 	newestVersionForChannel,
 	useVIntl,
 } from '@modrinth/ui'
+import { createContext } from '@/solara-ui'
 import { openUrl } from '@tauri-apps/plugin-opener'
 import dayjs from 'dayjs'
 import { nextTick, type Ref, ref } from 'vue'

@@ -1,17 +1,15 @@
 <script setup>
 import { FolderOpenIcon, XIcon } from '@modrinth/assets'
 import {
-	Button,
 	commonMessages,
 	defineMessages,
 	FileTreeSelect,
-	injectNotificationManager,
 	injectPopupNotificationManager,
-	Input,
 	NewModal,
 	Textarea,
 	useVIntl,
 } from '@modrinth/ui'
+import { Button, Input, injectNotificationManager } from '@/solara-ui'
 import { save } from '@tauri-apps/plugin-dialog'
 import { ref, shallowRef } from 'vue'
 

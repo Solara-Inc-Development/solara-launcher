@@ -15,7 +15,6 @@ const sharedInstancesBaseUrl = trimTrailingSlash(
 
 export const config = {
 	siteUrl,
-	stripePublishableKey: import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY || '',
 	labrinthBaseUrl,
 	archonBaseUrl,
 	sharedInstancesBaseUrl,

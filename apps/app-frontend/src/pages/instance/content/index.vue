@@ -93,7 +93,6 @@
 import type { Labrinth } from '@modrinth/api-client'
 import { ClipboardCopyIcon, FolderOpenIcon, LockIcon, LockOpenIcon } from '@modrinth/assets'
 import {
-	type ButtonMenuOption,
 	commonMessages,
 	ConfirmDisableModal,
 	ConfirmModpackUpdateModal,
@@ -102,21 +101,24 @@ import {
 	ContentUpdaterModal,
 	dedupeManagedContentItems,
 	defineMessages,
-	injectNotificationManager,
 	type ManagedContentData,
 	ManagedContentModal,
 	type ManagedContentModalState,
 	type ManagedContentProject,
 	type ManagedContentVersion,
 	provideContentManager,
-	ReadyTransition,
 	summarizeManagedContent,
 	UnknownFileWarningModal,
 	type UpdateAllSelection,
-	useDebugLogger,
 	useVIntl,
 	versionChangesGameVersion,
 } from '@modrinth/ui'
+import {
+	useDebugLogger,
+	type ButtonMenuOption,
+	injectNotificationManager,
+	ReadyTransition,
+} from '@/solara-ui'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { open } from '@tauri-apps/plugin-dialog'
 import { openUrl } from '@tauri-apps/plugin-opener'

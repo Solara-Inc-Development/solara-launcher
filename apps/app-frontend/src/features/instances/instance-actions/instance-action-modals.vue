@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { injectNotificationManager } from '@modrinth/ui'
+import { injectNotificationManager } from '@/solara-ui'
 import { computed, nextTick, ref } from 'vue'
 
 import IconEditorModal from '@/components/ui/instance_settings/InstanceIconEditorModal.vue'

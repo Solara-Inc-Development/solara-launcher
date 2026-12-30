@@ -30,7 +30,9 @@ async function readBuild() {
 	}
 }
 
-onMounted(readBuild)
+onMounted(() => {
+	void readBuild()
+})
 
 async function switchChannel() {
 	if (!build.value?.canSwitch || locked.value) return

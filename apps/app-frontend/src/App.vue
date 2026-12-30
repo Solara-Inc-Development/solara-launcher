@@ -18,7 +18,6 @@ import {
 } from '@modrinth/assets'
 import {
 	AccountSwitchOverlay,
-	Admonition,
 	commonMessages,
 	commonSettingsMessages,
 	ContentInstallModal,
@@ -26,22 +25,27 @@ import {
 	CreationFlowModal,
 	defineMessages,
 	I18nDebugPanel,
-	LoadingBar,
 	NotificationPanel,
 	PopupNotificationPanel,
 	provideFileDownload,
-	provideIconCache,
-	provideLoadingState,
+	provideIconCache as provideLegacyIconCache,
+	provideLoadingState as provideLegacyLoadingState,
 	provideModalBehavior,
 	provideModrinthClient,
-	provideNotificationManager,
+	provideNotificationManager as provideLegacyNotificationManager,
 	providePageContext,
 	providePopupNotificationManager,
 	TooltipDirective,
-	useDebugLogger,
-	useFormatBytes,
 	useVIntl,
 } from '@modrinth/ui'
+import {
+	Admonition,
+	LoadingBar,
+	provideIconCache,
+	provideLoadingState,
+	provideNotificationManager,
+	useFormatBytes,
+} from '@/solara-ui'
 import { renderString } from '@modrinth/utils/parse'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { getVersion } from '@tauri-apps/api/app'
@@ -50,22 +54,21 @@ import { listen } from '@tauri-apps/api/event'
 import { getCurrentWindow } from '@tauri-apps/api/window'
 import { fetch as tauriFetch } from '@tauri-apps/plugin-http'
 import { openUrl } from '@tauri-apps/plugin-opener'
-import { type } from '@tauri-apps/plugin-os'
+import { arch, platform, type } from '@tauri-apps/plugin-os'
 import { saveWindowState, StateFlags } from '@tauri-apps/plugin-window-state'
 import { useMediaQuery } from '@vueuse/core'
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { RouterView, useRoute, useRouter } from 'vue-router'
 
-import Harbour from '@/features/home/Harbour.vue'
 import { createRunningGames, provideRunningGames } from '@/app/runtime/running-games'
 import { useRouteLoading } from '@/app/runtime/use-route-loading'
-import { useSharedInstanceLockSync } from '@/app/runtime/use-shared-instance-lock-sync'
 import AppTitleBar from '@/app/shell/title-bar/index.vue'
 import { trackExternalFileDownload } from '@/components/ui/download-manager/external-file-downloads'
 import ErrorModal from '@/components/ui/ErrorModal.vue'
 import AddServerToInstanceModal from '@/components/ui/install_flow/AddServerToInstanceModal.vue'
 import UnknownPackWarningModal from '@/components/ui/install_flow/UnknownPackWarningModal.vue'
 import IconEditorModal from '@/components/ui/instance_settings/InstanceIconEditorModal.vue'
+import SolaraRustOption from '@/features/instances/solara-rust-option.vue'
 import MinecraftAuthErrorModal from '@/components/ui/minecraft-auth-error-modal/MinecraftAuthErrorModal.vue'
 import MinecraftRequiredModal from '@/components/ui/minecraft-required-modal/MinecraftRequiredModal.vue'
 import InstallToPlayModal from '@/components/ui/modal/InstallToPlayModal.vue'
@@ -75,11 +78,11 @@ import UpdateToPlayModal from '@/components/ui/modal/UpdateToPlayModal.vue'
 import PixelGlyph from '@/components/ui/PixelGlyph.vue'
 import NavButton from '@/components/ui/NavButton.vue'
 import QuickInstanceSwitcher from '@/components/ui/QuickInstanceSwitcher.vue'
-import SharedInstanceInviteHandler from '@/components/ui/shared-instances/shared-instance-invite-handler/index.vue'
 import SplashScreen from '@/components/ui/SplashScreen.vue'
 import { useCheckDisableMouseover } from '@/composables/macCssFix.js'
 import { useAppEvent } from '@/composables/use-app-event'
 import { useAppSettings } from '@/composables/use-app-settings.ts'
+import { useAuthServerReachability } from '@/composables/use-auth-server-reachability'
 import { useError } from '@/composables/use-error.js'
 import { useInstanceMetadataRefresh } from '@/composables/use-instance-metadata-refresh'
 import { useQuickInstanceLimit } from '@/composables/use-quick-instance-limit.ts'
@@ -90,8 +93,6 @@ import {
 	createInstanceLaunchState,
 	provideInstanceLaunchState,
 } from '@/features/instances/launch-state'
-import SharedInstanceLockNotice from '@/features/library/shared-instances/shared-instance-lock-notice.vue'
-import SharedInstanceModals from '@/features/library/shared-instances/shared-instance-modals.vue'
 import { provideMinecraftAccounts } from '@/features/minecraft-accounts/context'
 import { useMinecraftAccounts } from '@/features/minecraft-accounts/use-minecraft-accounts'
 import AppSettingsModal from '@/features/settings/app-settings-modal/index.vue'
@@ -188,6 +189,10 @@ const router = useRouter()
 const route = useRoute()
 const { channel: appEventChannel, events: appEvents } = setupAppEventsProvider()
 useInstanceMetadataRefresh(appEvents)
+const showSolaraRust =
+	import.meta.env.VITE_SOLARA_RELEASE_CHANNEL === 'alpha' &&
+	platform() === 'windows' &&
+	arch() === 'x86_64'
 const breadcrumbManager = createBreadcrumbManager()
 provideBreadcrumbManager(breadcrumbManager)
 let fullscreenAdsWindowHold = false
@@ -214,6 +219,7 @@ const storedModrinthAccounts = ref([])
 let credentialsRefreshId = 0
 const notificationManager = new AppNotificationManager()
 provideNotificationManager(notificationManager)
+provideLegacyNotificationManager(notificationManager) // temporary bridge for remaining packages/ui components
 const { handleError, addNotification } = notificationManager
 
 useAppEvent(
@@ -237,6 +243,7 @@ provideModrinthClient(tauriApiClient)
 provideFileDownload(createFileDownload(tauriApiClient, trackExternalFileDownload))
 const iconCache = createIconCache()
 provideIconCache(iconCache)
+provideLegacyIconCache(iconCache) // temporary bridge for remaining packages/ui components
 provideInstanceLaunchState(createInstanceLaunchState())
 const hasPlus = computed(() => true)
 const showAd = computed(() => false)
@@ -350,26 +357,11 @@ watch([os, isFullscreen], ([osName, fullscreen]) => {
 	document.documentElement.classList.toggle('mac-traffic-lights', osName === 'MacOS' && !fullscreen)
 })
 
-const authUnreachableDebug = useDebugLogger('AuthReachableChecker')
-const authServerQuery = useQuery({
-	queryKey: ['authServerReachability'],
-	queryFn: async () => {
-		await check_reachable()
-		authUnreachableDebug('Auth servers are reachable')
-		return true
-	},
-	refetchInterval: 5 * 60 * 1000, // 5 minutes
-	retry: false,
-	refetchOnWindowFocus: false,
-})
-
-const authUnreachable = computed(() => {
-	if (authServerQuery.isError.value && !authServerQuery.isLoading.value) {
-		console.warn('Failed to reach auth servers', authServerQuery.error.value)
-		return true
-	}
-	return false
-})
+const {
+	isUnreachable: authUnreachable,
+	isChecking: authReachabilityChecking,
+	recheck: recheckAuthReachability,
+} = useAuthServerReachability({ listenToWindowEvents: true })
 
 let unlistenEditMenu
 
@@ -693,8 +685,9 @@ const {
 	onSuspensePending,
 	onSuspenseResolve,
 } = useRouteLoading({ stateInitialized, stateFailed })
-useSharedInstanceLockSync()
+// Shared-instance lock polling removed in Phase 2 (local-only runtime).
 provideLoadingState(loading)
+provideLegacyLoadingState(loading) // temporary bridge for remaining packages/ui components
 
 traceStartupStep('Initialize backend state', () => initialize_state(appEventChannel))
 	.then(() => {
@@ -805,8 +798,6 @@ const contentInstallModpackAlreadyInstalledModal = ref()
 const addServerToInstanceModal = ref()
 const incompatibilityWarningModal = ref()
 const installToPlayModal = ref()
-const sharedInstanceInviteHandler = ref()
-const sharedInstanceLockNotice = ref()
 const updateToPlayModal = ref()
 
 const catalogUnavailableModal = ref()
@@ -1263,8 +1254,6 @@ function openServerInviteInviterProfile(inviterName) {
 
 async function handleLiveNotification(notification) {
 	if (!liveNotificationsEnabled || !notification?.body || notification.read) return
-	if (await sharedInstanceInviteHandler.value?.handleNotification(notification)) return
-	if (await sharedInstanceLockNotice.value?.handleNotification(notification)) return
 
 	if (notification.body.type === 'server_invite') {
 		if (displayedServerInviteNotifications.has(notification.id)) return
@@ -1303,8 +1292,6 @@ function clearLiveNotifications() {
 	}
 	displayedServerInviteNotifications.clear()
 	serverInvitePopupNotificationIds.clear()
-	sharedInstanceInviteHandler.value?.clearNotifications()
-	sharedInstanceLockNotice.value?.clearNotifications()
 }
 
 async function handleCommand(e) {
@@ -1344,7 +1331,8 @@ async function handleCommand(e) {
 	} else if (e.event === 'PlayHostingServer') {
 		await serverPlay.play({ serverId: e.server_id, worldId: e.world_id }).catch(handleError)
 	} else if (e.event === 'InstallSharedInstanceInvite') {
-		await sharedInstanceInviteHandler.value?.installFromInviteId(e.invite_id)
+		// Remote shared-instance invites are disabled in Solara local-only mode.
+		return
 	} else if (e.event === 'InstallServer') {
 		await router.push(`/project/${e.id}`)
 		await playServerProject(e.id).catch(handleError)
@@ -1813,7 +1801,19 @@ provideAppUpdateDownloadProgress(appUpdateDownload)
 			:customize-instance-icon="customizeCreationIcon"
 			@create="handleCreate"
 			@browse-modpacks="handleBrowseModpacks"
-		/>
+		>
+			<template #instance-option>
+				<SolaraRustOption
+					v-if="showSolaraRust"
+					@created="
+						(inst) => {
+							installationModal?.hide()
+							void router.push(`/solara-rust/${encodeURIComponent(inst.id)}`)
+						}
+					"
+				/>
+			</template>
+		</CreationFlowModal>
 		<IconEditorModal
 			ref="creationIconEditorModal"
 			:config="creationGeneratedIcon?.config"
@@ -1821,7 +1821,6 @@ provideAppUpdateDownloadProgress(appUpdateDownload)
 		/>
 		<UnknownPackWarningModal ref="unknownPackWarningModal" />
 		<InstanceActionModals ref="instanceActionModals" />
-		<SharedInstanceModals ref="sharedInstanceModals" />
 		<aside
 			aria-label="Primary navigation"
 			class="app-grid-navbar bg-bg-raised flex flex-col items-center px-3 pt-1.5 pb-2.5 gap-1 w-[var(--left-bar-width)]"
@@ -1916,7 +1915,6 @@ provideAppUpdateDownloadProgress(appUpdateDownload)
 			'disable-advanced-rendering': !appTheme.advancedRendering,
 		}"
 	>
-		<Harbour v-if="route.path !== '/'" />
 		<div class="app-viewport flex-grow router-view">
 			<div
 				class="loading-indicator-container h-8 fixed z-50 pointer-events-none"
@@ -1960,6 +1958,20 @@ provideAppUpdateDownloadProgress(appUpdateDownload)
 				class="m-6 mb-0"
 			>
 				{{ formatMessage(messages.authUnreachableBody) }}
+				<template #top-right-actions>
+					<button
+						type="button"
+						class="inline-flex items-center gap-1.5 rounded-lg border border-current/25 bg-transparent px-2.5 py-1 text-xs font-medium text-inherit transition-opacity hover:opacity-85 disabled:cursor-not-allowed disabled:opacity-60"
+						:disabled="authReachabilityChecking"
+						@click="recheckAuthReachability"
+					>
+						<RefreshCwIcon
+							class="h-3.5 w-3.5"
+							:class="{ 'animate-spin': authReachabilityChecking }"
+						/>
+						<span>{{ authReachabilityChecking ? 'Checking...' : 'Retry' }}</span>
+					</button>
+				</template>
 			</Admonition>
 			<RouterView v-slot="{ Component }">
 				<template v-if="Component">
@@ -2022,8 +2034,6 @@ provideAppUpdateDownloadProgress(appUpdateDownload)
 		@create-anyway="handleContentInstallModpackDuplicateCreateAnyway"
 		@go-to-instance="handleContentInstallModpackDuplicateGoToInstance"
 	/>
-	<SharedInstanceInviteHandler ref="sharedInstanceInviteHandler" />
-	<SharedInstanceLockNotice ref="sharedInstanceLockNotice" />
 	<InstallToPlayModal ref="installToPlayModal" :show-external-warnings="false" />
 	<UpdateToPlayModal ref="updateToPlayModal" :show-external-warnings="false" />
 </template>

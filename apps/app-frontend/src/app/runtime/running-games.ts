@@ -1,4 +1,4 @@
-import { createContext } from '@modrinth/ui'
+import { createContext } from '@/solara-ui'
 import { computed, shallowRef } from 'vue'
 
 import { useAppEvent } from '@/composables/use-app-event'
