@@ -1,0 +1,11 @@
+{
+  "tag": "alpha-V-0.0.137",
+  "commit": "e3aab22233e28b61f4efef48bb717d4910b76364",
+  "sha256": {
+    "solaralauncher.exe": "ed38fcc69a1fce914f0f63b1bff2dd3a5074b3ab3c9e4a48aa5325ecbd8feb07",
+    "source.zip": "3f356bbf4c4e4b5fd64005951d0cad66202f2591251b39a978c96582e0a2ebdb"
+  },
+  "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRM2xoRlMrM3FaaDNiN2RGV2E3d0NPUThYQkhhWTZ4NDRwL2ZkL2FvVmR3eXFkRzBpR1M2TUU3UDJrRk9sbk9kRzlyUEFMUllFazZRbktnaCtLY1Q4T1JwTW9ER29ma2dRPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4NjE3MDc0CWZpbGU6c29sYXJhbGF1bmNoZXIuZXhlCXZlcnNpb246MC4wLjEzNy1hbHBoYQpDaXRGTG9tQk5vd0tIUWh0V3VucHc5NHhrZWFYTWhiQk10bzhNSkRkdmRsNGo0OEVkVklWY1RtUktOSFZxU25PQTVwSlhvVWczdnVPWHd2N1B2QW9BZz09Cg==",
+  "notes": "Adds a dedicated Solara-Rust instance page (Overview, Files, live Console), clean version-picker Create Instance flow, version-only Settings (build is always auto-managed), automatic latest-build updates per launch, and strictly isolated fresh runtime downloads per new instance.",
+  "publishedAt": "2026-12-30T07:51:15.070Z"
+}
