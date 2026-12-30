@@ -1,5 +1,5 @@
 name: Build Windows testing candidate
-# Opt-in Alpha candidate: Solara-Rust instances in Library & Quick Access, faster release codegen.
+# Opt-in Alpha candidate: dedicated Solara-Rust instance page, version-only settings, auto-update, and per-instance runtime isolation.
 on:
   workflow_dispatch:
   push:
