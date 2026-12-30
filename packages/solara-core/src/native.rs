@@ -770,6 +770,7 @@ fn unpack_zip_bundle_to(
         let mut zip = zip::ZipArchive::new(Cursor::new(bytes))?;
         ensure!(zip.len() <= MAX_ENTRIES, "Archive has too many entries");
         let mut total_written = 0u64;
+        let mut created_dirs = std::collections::HashSet::<PathBuf>::new();
         for idx in 0..zip.len() {
             let mut entry = zip.by_index(idx)?;
             if let Some(mode) = entry.unix_mode()
@@ -785,21 +786,26 @@ fn unpack_zip_bundle_to(
             };
             let target = temp.join(rel);
             if entry.is_dir() {
-                std::fs::create_dir_all(&target)?;
+                if created_dirs.insert(target.clone()) {
+                    std::fs::create_dir_all(&target)?;
+                }
                 continue;
             }
-            if let Some(dir) = target.parent() {
+            if let Some(dir) = target.parent()
+                && created_dirs.insert(dir.to_path_buf())
+            {
                 std::fs::create_dir_all(dir)?;
             }
             let remaining = MAX_EXTRACTED_BYTES
                 .checked_sub(total_written)
                 .context("Archive exceeds extraction limit")?;
-            let mut out = std::fs::File::create_new(&target)?;
+            let file = std::fs::File::create_new(&target)?;
+            let mut out = std::io::BufWriter::with_capacity(64 * 1024, file);
             let copied =
                 std::io::copy(&mut (&mut entry).take(remaining.saturating_add(1)), &mut out)?;
             ensure!(copied <= remaining, "Archive exceeds extraction limit");
             total_written += copied;
-            out.sync_all()?;
+            out.flush()?;
         }
 
         let client_bin = expected_client_binary_name();
@@ -968,13 +974,15 @@ pub async fn sync_instance_runtime(
         bytes.extend_from_slice(&chunk);
         if let Some(total) = total.filter(|&t| t > 0) {
             let pct = (bytes.len() as f32 / total as f32).clamp(0.0, 1.0);
+            let done_mb = bytes.len() as f64 / (1024.0 * 1024.0);
+            let total_mb = total as f64 / (1024.0 * 1024.0);
             emit_progress(
                 progress.as_ref(),
                 Some(instance_id),
                 "download",
                 Some(pct),
                 format!(
-                    "Downloading Solara-Rust {} ({game_version})…",
+                    "Downloading Solara-Rust {} ({done_mb:.1} / {total_mb:.1} MB)…",
                     resolved.build
                 ),
             );
@@ -996,12 +1004,10 @@ pub async fn sync_instance_runtime(
     })
     .await??;
 
-    // Clear old prepared directory inside this instance if the build updated so resources stay synced.
-    let prepared_root = instance_runtime_dir(paths, instance_id)?.join("prepared");
-    if prepared_root.exists() {
-        let _ = fs::remove_dir_all(&prepared_root).await;
-    }
-
+    // Keep existing prepared/<version>/ resources inside this instance across minor build
+    // updates; `ensure_prepared_for_instance` runs `horizon-prepare --check` and only
+    // re-prepares if the output is actually missing or outdated. Changing the Minecraft
+    // version in Settings clears `runtime/` cleanly.
     save_installed_meta(paths, instance_id, &meta).await?;
     set_instance_installed_build(paths, instance_id, Some(meta.build.clone())).await?;
     emit_progress(
@@ -1222,10 +1228,18 @@ pub async fn ensure_prepared_for_instance(
     progress: Option<NativeProgressCallback>,
 ) -> Result<Option<PathBuf>> {
     let Some(prepare_bin) = meta.prepare_binary.clone() else {
-        return Ok(None);
+        bail!(
+            "Solara-Rust {} ({}) does not include horizon-prepare. Select a newer Minecraft version (such as 26.4.1) in Settings.",
+            meta.build,
+            meta.game_version
+        );
     };
     if !meta.has_prepare_metadata {
-        return Ok(None);
+        bail!(
+            "Solara-Rust {} ({}) is missing Launch API preparation metadata. Select a newer Minecraft version in Settings.",
+            meta.build,
+            meta.game_version
+        );
     }
 
     let game_version = meta.game_version.clone();

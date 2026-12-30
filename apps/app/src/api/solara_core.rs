@@ -33,6 +33,7 @@ pub const SOLARA_NATIVE_PROGRESS_EVENT: &str = "solara-core://native-progress";
 pub const SOLARA_NATIVE_LOG_EVENT: &str = "solara-core://native-log";
 
 static HTTP_CLIENT: OnceLock<reqwest::Client> = OnceLock::new();
+static DOWNLOAD_HTTP_CLIENT: OnceLock<reqwest::Client> = OnceLock::new();
 static DEFAULT_STORE: OnceCell<SolaraStore> = OnceCell::const_new();
 
 fn http_client() -> Result<reqwest::Client> {
@@ -41,6 +42,14 @@ fn http_client() -> Result<reqwest::Client> {
     }
     let client = solara_core::build_http_client()?;
     Ok(HTTP_CLIENT.get_or_init(|| client).clone())
+}
+
+fn download_http_client() -> Result<reqwest::Client> {
+    if let Some(client) = DOWNLOAD_HTTP_CLIENT.get() {
+        return Ok(client.clone());
+    }
+    let client = solara_core::build_download_http_client()?;
+    Ok(DOWNLOAD_HTTP_CLIENT.get_or_init(|| client).clone())
 }
 
 fn resolve_root_dir(root_dir: Option<PathBuf>) -> SolaraPaths {
@@ -224,7 +233,7 @@ pub async fn native_install_instance<R: Runtime>(
     let _guard = NATIVE_LOCK
         .try_lock()
         .map_err(|_| anyhow::anyhow!("Solara-Rust is already busy."))?;
-    let http = http_client()?;
+    let http = download_http_client()?;
     let cb = native_progress_cb(&app);
     let meta = solara_core::native::sync_instance_runtime(
         &resolve_root_dir(None),
@@ -257,7 +266,7 @@ pub async fn native_play_instance<R: Runtime>(
         .parent()
         .and_then(|meta| meta.parent())
         .map(|root| SolaraPaths::new(root.to_path_buf()));
-    let http = http_client()?;
+    let http = download_http_client()?;
     let cb = native_progress_cb(&app);
     let logs = native_log_cb(&app);
     let java_home = resolve_native_java_home().await?;

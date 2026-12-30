@@ -1,5 +1,5 @@
 name: Build Windows testing candidate
-# Opt-in Alpha candidate: dedicated Solara-Rust instance page, version-only settings, auto-update, and per-instance runtime isolation.
+# Opt-in Alpha candidate: fast buffered zip extraction (no per-file fsync), preserve prepared resources across minor builds, and uncapped archive download timeout.
 on:
   workflow_dispatch:
   push:
