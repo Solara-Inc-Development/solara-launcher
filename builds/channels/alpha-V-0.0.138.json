@@ -1,0 +1,11 @@
+{
+  "tag": "alpha-V-0.0.138",
+  "commit": "1a685bbd6dfcf84b3c8673e1ef903686ded2924f",
+  "sha256": {
+    "solaralauncher.exe": "6ae6964e1e9de4e767899063a7edb42d07acf7476503144e91290d123d3f72c5",
+    "source.zip": "0fa67c19722261f1e898abe4721847558642bbe2c9c9602f10e7c35abfe3d002"
+  },
+  "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRM2xoRlMrM3FaaHdPUnNHanF4VnI5U0FWYXU3cHBFRnZyUlI3OEs2SmdUL1ZWREdzNkhUNllYb3ZUVHBnWkY1R05PaGVWRCtIMVRQVmt6cEQ2ckJpc0g2ZnNLS0ZHU2d3PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4NjU4OTA1CWZpbGU6c29sYXJhbGF1bmNoZXIuZXhlCXZlcnNpb246MC4wLjEzOC1hbHBoYQpWNjR6SzJhUmd2WS90aE9wZXo0aHB4SWcxaVFaTmxWOVhPT3BOMkk4dDVZN1RlZU9NY2p1S0p2Smo5NW1Oc0FhQWRRZkU5eFJOeDRLOXlxVllLZVJEZz09Cg==",
+  "notes": "Eliminates per-file fsync zip extraction bottleneck (fixes 20-minute launch delay), preserves prepared Solara-Rust resources across minor build updates, shows live MB download progress, raises archive download timeouts, and surfaces clear errors on builds without horizon-prepare.",
+  "publishedAt": "2026-12-30T19:28:25.886Z"
+}
